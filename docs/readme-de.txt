@@ -5,7 +5,7 @@ Tags: automation, workflow, woocommerce, events
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.5
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -126,7 +126,7 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 
 == Changelog ==
 
-= Unreleased =
+= 0.3.0 =
 * „Nachricht an Benutzer“ hat eine Art: Transaktion (Vorgabe, auch für bestehende Workflows) oder Werbung. Werbenachrichten gehen nur hinaus, wenn ein anderes Plugin die Einwilligung über den Filter workflow_captain_has_consent_v1 bestätigt, nie nach einer Abmeldung und immer mit signiertem Abmeldelink und List-Unsubscribe-Kopfzeilen. Abmeldezeile und Abmeldeseite erscheinen in der Sprache des Empfängers.
 * Englische Quelltexte; deutsche Übersetzungen de_DE (du) und de_DE_formal (Sie) liegen bei und gelten auch für de_AT, de_CH und andere deutsche Sprachvarianten.
 * „Beim Löschen des Plugins alle Daten entfernen“ lässt sich nur mit dem eingetippten Bestätigungswort (LÖSCHEN oder DELETE) einschalten, in WP-CLI mit --confirm; Rückgängig, Import und andere Werkzeuge schalten es nie ein.

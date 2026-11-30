@@ -3,7 +3,7 @@
  * Plugin Name:       Workflow Captain
  * Plugin URI:        https://github.com/hastla007/wp-workflowmaster
  * Description:       Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably.
- * Version:           0.2.0
+ * Version:           0.3.0
  * Requires at least: 7.0
  * Requires PHP:      8.5
  * Author:            Captain Suite
@@ -25,7 +25,7 @@ if ( array() !== \WorkflowCaptain\Requirements::unmet( PHP_VERSION, (string) get
 	return;
 }
 
-define( 'WORKFLOW_CAPTAIN_VERSION', '0.2.0' );
+define( 'WORKFLOW_CAPTAIN_VERSION', '0.3.0' );
 define( 'WORKFLOW_CAPTAIN_DB_VERSION', '5' );
 /*
  * Version of the interface at which adapters register (docs/SPEC-suite-events.md, R-13.7; name confirmed in F-03 on 30.11.2026).
