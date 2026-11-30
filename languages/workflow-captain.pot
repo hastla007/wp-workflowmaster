@@ -49,6 +49,13 @@ msgid_plural "%d days"
 msgstr[0] ""
 msgstr[1] ""
 
+#. translators: %d: number of events
+#: src/Notifications.php:128
+msgid "%d event has failed"
+msgid_plural "%d events have failed"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number of event types
 #: src/Admin/OverviewPage.php:93
 msgid "%d event type"
@@ -70,6 +77,27 @@ msgstr ""
 #: src/Admin/SettingsPage.php:232
 msgid "%d min"
 msgstr ""
+
+#. translators: %d: number of providers
+#: src/Notifications.php:134
+msgid "%d provider was rejected (for example, mismatched contract version)"
+msgid_plural "%d providers were rejected (for example, mismatched contract version)"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of runs
+#: src/Notifications.php:125
+msgid "%d run is paused"
+msgid_plural "%d runs are paused"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of runs
+#: src/Notifications.php:122
+msgid "%d run needs a decision"
+msgid_plural "%d runs need a decision"
+msgstr[0] ""
+msgstr[1] ""
 
 #. translators: %d: number of runs
 #: src/Admin/WorkflowsPage.php:853
@@ -103,6 +131,13 @@ msgstr ""
 #: src/Admin/SettingsPage.php:712
 msgid "%d settings restored."
 msgstr ""
+
+#. translators: %d: number of steps and runs
+#: src/Notifications.php:131
+msgid "%d step or run is stuck"
+msgid_plural "%d steps or runs are stuck"
+msgstr[0] ""
+msgstr[1] ""
 
 #. translators: %s: name of the original workflow
 #: src/Engine/Workflows.php:154
@@ -810,10 +845,6 @@ msgstr ""
 msgid "Events from the Captain products come through adapters in the Pro add-ons. The adapters for WordPress and WooCommerce (from version 11.2.2) are built in and need no license. Without an adapter, open events are paused, not deleted."
 msgstr ""
 
-#: src/Notifications.php:114
-msgid "Events have failed"
-msgstr ""
-
 #: src/Admin/SettingsPage.php:813
 msgid "Events re-queued"
 msgstr ""
@@ -1356,7 +1387,7 @@ msgid "Not executed: test mode \"do not execute anything\"."
 msgstr ""
 
 #. translators: %s: list of addresses
-#: src/Notifications.php:72
+#: src/Notifications.php:73
 msgid "Not saved (invalid or more than ten addresses): %s. The other addresses were saved."
 msgstr ""
 
@@ -1531,7 +1562,7 @@ msgstr ""
 msgid "Privacy & retention"
 msgstr ""
 
-#: src/Security/SafeHttp.php:106
+#: src/Security/SafeHttp.php:119
 msgid "Private address or internal name: the connection needs an exception for exactly this host and port. The test runs from the WordPress server; the firewall, Docker network or reverse proxy must let it through."
 msgstr ""
 
@@ -1586,10 +1617,6 @@ msgstr ""
 
 #: src/Admin/OverviewPage.php:89 src/Admin/OverviewPage.php:142
 msgid "Provider status"
-msgstr ""
-
-#: src/Notifications.php:116
-msgid "Providers were rejected (for example, mismatched contract version)"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:435
@@ -1859,16 +1886,8 @@ msgstr ""
 msgid "Runs and logs:"
 msgstr ""
 
-#: src/Notifications.php:113
-msgid "Runs are paused"
-msgstr ""
-
 #: src/Admin/OverviewPage.php:43
 msgid "Runs in progress"
-msgstr ""
-
-#: src/Notifications.php:112
-msgid "Runs need a decision"
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:205
@@ -2155,10 +2174,6 @@ msgstr ""
 msgid "Steps of the run in order, times in %s"
 msgstr ""
 
-#: src/Notifications.php:115
-msgid "Steps or runs are stuck"
-msgstr ""
-
 #. translators: %d: number of running runs
 #: src/Admin/OverviewPage.php:134
 msgid "Stops all steps immediately. Affected: %d running runs. Overdue steps will then need a decision."
@@ -2335,7 +2350,7 @@ msgstr ""
 msgid "The draft differs; the published version applies."
 msgstr ""
 
-#: src/Notifications.php:118
+#: src/Notifications.php:136
 msgid "The emergency pause is active."
 msgstr ""
 
@@ -2415,7 +2430,7 @@ msgid "The test message could not be handed off. Check the site's mail delivery.
 msgstr ""
 
 #. translators: 1: entered value, 2: lowest value, 3: highest value, 4: stored value
-#: src/Settings.php:97
+#: src/Settings.php:98
 msgid "The value “%1$s” is not between %2$d and %3$d. Saved: %4$d."
 msgstr ""
 
@@ -2473,7 +2488,7 @@ msgstr ""
 msgid "This many of the latest changes (settings, capabilities, emergency pause, approvals) stay visible in the Status tab. Older ones are dropped. The log contains user IDs but no event content."
 msgstr ""
 
-#: src/Notifications.php:125
+#: src/Notifications.php:143
 msgid "This message is sent once a day as long as something is pending. Turn it off under Settings → Notifications."
 msgstr ""
 
@@ -2481,7 +2496,7 @@ msgstr ""
 msgid "This node is the step from the run. The run used the published version; the draft may differ."
 msgstr ""
 
-#: src/Notifications.php:134
+#: src/Notifications.php:152
 msgid "This test message shows that notices from Workflow Captain arrive. It contains no data from events or runs."
 msgstr ""
 
@@ -2795,7 +2810,7 @@ msgstr ""
 msgid "Workflow Captain: Notes"
 msgstr ""
 
-#: src/Notifications.php:124
+#: src/Notifications.php:142
 msgid "Workflow Captain: Please check"
 msgstr ""
 
@@ -2812,7 +2827,7 @@ msgid "Workflow Captain: Tags"
 msgstr ""
 
 #. translators: %s: site name
-#: src/Notifications.php:133
+#: src/Notifications.php:151
 msgid "Workflow Captain: Test message from %s"
 msgstr ""
 
@@ -3383,7 +3398,7 @@ msgid "– no profile –"
 msgstr ""
 
 #. translators: %s: entered address
-#: src/Messages.php:57
+#: src/Messages.php:58
 msgid "“%s” is not a valid e-mail address and was not saved."
 msgstr ""
 
@@ -3400,7 +3415,7 @@ msgstr ""
 msgid "“Send on the next day” keeps every message; “Skip” drops the surplus and notes it in the run."
 msgstr ""
 
-#: src/Security/SafeHttp.php:102
+#: src/Security/SafeHttp.php:115
 msgid "“localhost” is the WordPress server itself, not your computer. If n8n runs in a different container or on a different device, enter its name or network address (for example, the Docker service name)."
 msgstr ""
 

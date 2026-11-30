@@ -139,6 +139,9 @@ None. Workflow Captain does not call any external service.
 * Setup wizard (Workflow Captain → Setup): country profile as a proposal with before/after, sender and footer, a first recipe as a draft. Nothing is saved until "Apply"; every step can be skipped.
 * New setting "Keep tags and notes" (days, 0 = no limit, the previous behaviour).
 * Fixes: the first save of the settings no longer logs every field as changed; sender settings appear in the change log, sender and reply-to addresses are masked there; a daily-limit slot of a failed mail goes back to the day it was taken; schedule list and undo show times in the Workflow Captain time zone; reset knows the sections General and Messages.
+* Fix: the daily notice mail uses the singular or plural per line ("1 run needs a decision") and sets a From name only when WooCommerce has one.
+* Security: invalid addresses and values entered in the settings are shown escaped in the error messages.
+* Security (for add-ons): SafeHttp drops Authorization, Cookie, signature and other secret headers on a redirect to another host, port or scheme, follows 301/302 after POST as GET without body, and refuses with transport:no_curl when cURL cannot pin the checked IP. InboundGuard counts the rate limit only for correctly signed requests (failed attempts separately, answered with too_many_failures), stores nonces atomically, and its transients are named workflow_captain_* so the uninstall removes them.
 
 = 0.2.0 =
 * Minimum versions: PHP 8.5 and WordPress 7.0; below that the plugin stays inactive with a notice. The WooCommerce adapter needs WooCommerce 11.2.2. Site Health recommends an update when the database server is older than MySQL 9.7 or MariaDB 12.3 (no block).

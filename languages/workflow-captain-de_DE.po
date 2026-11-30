@@ -556,10 +556,6 @@ msgstr "Ereignisse und Schritte je Worker-Durchlauf"
 msgid "Events from the Captain products come through adapters in the Pro add-ons. The adapters for WordPress and WooCommerce (from version 11.2.2) are built in and need no license. Without an adapter, open events are paused, not deleted."
 msgstr "Ereignisse der Captain-Produkte kommen über Adapter aus den Pro-Add-ons. Die Adapter für WordPress und WooCommerce (ab Version 11.2.2) sind eingebaut und brauchen keine Lizenz. Ohne Adapter werden offene Ereignisse pausiert, nicht gelöscht."
 
-#: src/Notifications.php:114
-msgid "Events have failed"
-msgstr "Ereignisse sind fehlgeschlagen"
-
 #: src/Admin/SettingsPage.php:620
 msgid "Events re-queued"
 msgstr "Ereignisse wieder eingereiht"
@@ -1067,10 +1063,6 @@ msgstr "Provider nicht verfügbar: kein angemeldeter Adapter liefert dieses Erei
 msgid "Provider status"
 msgstr "Providerstatus"
 
-#: src/Notifications.php:116
-msgid "Providers were rejected (for example, mismatched contract version)"
-msgstr "Provider wurden abgelehnt (zum Beispiel unpassende Vertragsversion)"
-
 #: src/Admin/SettingsPage.php:321
 msgid "Publish and pause workflows"
 msgstr "Workflows veröffentlichen und pausieren"
@@ -1266,17 +1258,9 @@ msgstr "Läuft"
 msgid "Runs"
 msgstr "Läufe"
 
-#: src/Notifications.php:113
-msgid "Runs are paused"
-msgstr "Läufe sind pausiert"
-
 #: src/Admin/OverviewPage.php:43
 msgid "Runs in progress"
 msgstr "Laufende Läufe"
-
-#: src/Notifications.php:112
-msgid "Runs need a decision"
-msgstr "Läufe brauchen eine Entscheidung"
 
 #: src/Admin/WorkflowsPage.php:182
 msgid "Runs of this workflow"
@@ -1447,10 +1431,6 @@ msgstr "Schritt"
 #: src/Admin/SettingsPage.php:622
 msgid "Step resumed"
 msgstr "Schritt fortgesetzt"
-
-#: src/Notifications.php:115
-msgid "Steps or runs are stuck"
-msgstr "Schritte oder Läufe hängen"
 
 #. translators: %d: number of running runs
 #: src/Admin/OverviewPage.php:131
@@ -3268,3 +3248,38 @@ msgstr "Bereiche der Einstellungen"
 #: src/Admin/SettingsPage.php:235
 msgid "Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted."
 msgstr "Festgelegt von %1$s auf „%2$s“. Der Wert im Feld bleibt gespeichert; er gilt erst wieder, wenn diese Festlegung aufgehoben ist."
+
+#. translators: %d: number of runs
+#: src/Notifications.php
+msgid "%d run needs a decision"
+msgid_plural "%d runs need a decision"
+msgstr[0] "%d Lauf braucht eine Entscheidung"
+msgstr[1] "%d Läufe brauchen eine Entscheidung"
+
+#. translators: %d: number of runs
+#: src/Notifications.php
+msgid "%d run is paused"
+msgid_plural "%d runs are paused"
+msgstr[0] "%d Lauf ist pausiert"
+msgstr[1] "%d Läufe sind pausiert"
+
+#. translators: %d: number of events
+#: src/Notifications.php
+msgid "%d event has failed"
+msgid_plural "%d events have failed"
+msgstr[0] "%d Ereignis ist fehlgeschlagen"
+msgstr[1] "%d Ereignisse sind fehlgeschlagen"
+
+#. translators: %d: number of steps and runs
+#: src/Notifications.php
+msgid "%d step or run is stuck"
+msgid_plural "%d steps or runs are stuck"
+msgstr[0] "%d Schritt oder Lauf hängt"
+msgstr[1] "%d Schritte oder Läufe hängen"
+
+#. translators: %d: number of providers
+#: src/Notifications.php
+msgid "%d provider was rejected (for example, mismatched contract version)"
+msgid_plural "%d providers were rejected (for example, mismatched contract version)"
+msgstr[0] "%d Provider wurde abgelehnt (zum Beispiel unpassende Vertragsversion)"
+msgstr[1] "%d Provider wurden abgelehnt (zum Beispiel unpassende Vertragsversion)"

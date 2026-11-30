@@ -92,10 +92,16 @@ final class Notifications {
 			$address = sanitize_email( (string) get_option( 'woocommerce_email_from_address' ) );
 			$name    = wp_specialchars_decode( (string) get_option( 'woocommerce_email_from_name' ), ENT_QUOTES );
 			if ( '' !== $address ) {
-				return array( 'From: ' . str_replace( array( "\r", "\n", '<', '>' ), '', $name ) . ' <' . $address . '>' );
+				return array( self::from_header( $address, $name ) );
 			}
 		}
 		return array();
+	}
+
+	/** From header; without a name only the address (no "From:  <…>" with an empty name, P2-6), the name quoted. */
+	public static function from_header( string $address, string $name ): string {
+		$name = trim( str_replace( array( "\r", "\n", '<', '>', '"' ), '', $name ) );
+		return 'From: ' . ( '' === $name ? '' : '"' . $name . '" ' ) . '<' . str_replace( array( "\r", "\n", '<', '>' ), '', $address ) . '>';
 	}
 
 	/**
@@ -105,16 +111,27 @@ final class Notifications {
 	public static function digest( array $d, string $admin_url, ?array $kinds = null ): ?array {
 		$kinds = $kinds ?? self::KINDS;
 		$lines = array();
+		// One line per kind, with the number in the sentence so each language can use its plural form (P2-6).
 		$add   = static function ( string $kind, int $n, string $text ) use ( &$lines, $kinds ): void {
 			if ( $n > 0 && in_array( $kind, $kinds, true ) ) {
-				$lines[] = sprintf( '- %d %s', $n, $text );
+				$lines[] = '- ' . sprintf( $text, $n );
 			}
 		};
-		$add( 'decisions', (int) ( $d['runs']['action_required'] ?? 0 ), __( 'Runs need a decision', 'workflow-captain' ) );
-		$add( 'paused', (int) ( $d['runs']['paused'] ?? 0 ), __( 'Runs are paused', 'workflow-captain' ) );
-		$add( 'failed', (int) ( $d['events']['dead_letter'] ?? 0 ), __( 'Events have failed', 'workflow-captain' ) );
-		$add( 'stuck', (int) ( $d['stuck']['expired_leases'] ?? 0 ) + (int) ( $d['stuck']['runs_without_steps'] ?? 0 ), __( 'Steps or runs are stuck', 'workflow-captain' ) );
-		$add( 'providers', count( (array) ( $d['adapters']['refused'] ?? array() ) ), __( 'Providers were rejected (for example, mismatched contract version)', 'workflow-captain' ) );
+		$n = (int) ( $d['runs']['action_required'] ?? 0 );
+		/* translators: %d: number of runs */
+		$add( 'decisions', $n, _n( '%d run needs a decision', '%d runs need a decision', $n, 'workflow-captain' ) );
+		$n = (int) ( $d['runs']['paused'] ?? 0 );
+		/* translators: %d: number of runs */
+		$add( 'paused', $n, _n( '%d run is paused', '%d runs are paused', $n, 'workflow-captain' ) );
+		$n = (int) ( $d['events']['dead_letter'] ?? 0 );
+		/* translators: %d: number of events */
+		$add( 'failed', $n, _n( '%d event has failed', '%d events have failed', $n, 'workflow-captain' ) );
+		$n = (int) ( $d['stuck']['expired_leases'] ?? 0 ) + (int) ( $d['stuck']['runs_without_steps'] ?? 0 );
+		/* translators: %d: number of steps and runs */
+		$add( 'stuck', $n, _n( '%d step or run is stuck', '%d steps or runs are stuck', $n, 'workflow-captain' ) );
+		$n = count( (array) ( $d['adapters']['refused'] ?? array() ) );
+		/* translators: %d: number of providers */
+		$add( 'providers', $n, _n( '%d provider was rejected (for example, mismatched contract version)', '%d providers were rejected (for example, mismatched contract version)', $n, 'workflow-captain' ) );
 		if ( ! empty( $d['environment']['emergency_pause'] ) && in_array( 'pause', $kinds, true ) ) {
 			$lines[] = '- ' . __( 'The emergency pause is active.', 'workflow-captain' );
 		}
