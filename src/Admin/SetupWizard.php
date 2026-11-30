@@ -532,7 +532,7 @@ final class SetupWizard {
 		echo '</tbody></table><p class="description">' . esc_html__( 'Selected values are only taken over after you confirm the summary at the end.', 'workflow-captain' ) . '</p></div>';
 	}
 
-	/** Step 2: sender, reply address and footer (Messages); empty keeps today's behaviour. */
+	/** Step 2: sender, reply address and footer (Messages); empty keeps today's behavior. */
 	private function step_messages( array $plan, array $current, array $errors ): void {
 		self::hidden( $plan, 'messages' );
 		$texts  = SettingsRegistry::texts();
@@ -545,7 +545,7 @@ final class SetupWizard {
 			}
 		}
 		echo self::error_summary( $links ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- error_summary() escapes.
-		echo '<p>' . esc_html__( 'Empty fields keep today’s behaviour: the sender of WordPress or your mail plugin, replies to the sender, no footer.', 'workflow-captain' ) . '</p>';
+		echo '<p>' . esc_html__( 'Empty fields keep today’s behavior: the sender of WordPress or your mail plugin, replies to the sender, no footer.', 'workflow-captain' ) . '</p>';
 		echo '<input type="hidden" name="msg_set" value="1"><table class="form-table" role="presentation">';
 		foreach ( self::MESSAGE_KEYS as $key ) {
 			$f         = SettingsRegistry::field( $key );

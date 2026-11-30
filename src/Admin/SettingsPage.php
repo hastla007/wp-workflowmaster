@@ -368,7 +368,7 @@ final class SettingsPage {
 		if ( $invalid ) {
 			echo '<p id="wfc-recipients-error" class="wfc-field-error" style="color:#b32d2e">' . esc_html( $errors['wfc-recipients'] ) . '</p>';
 		}
-		/* translators: %s: e-mail address of the site */
+		/* translators: %s: email address of the site */
 		echo '<p id="wfc-recipients-help" class="description">' . esc_html( $texts['recipients'][1] . ' ' . sprintf( __( 'Currently that is %s.', 'workflow-captain' ), (string) get_option( 'admin_email' ) ) . ' ' . __( 'The sender is WooCommerce\'s sender when WooCommerce is active, otherwise WordPress\'s.', 'workflow-captain' ) ) . '</p>';
 		if ( $active['recipients'] !== $c['recipients'] ) {
 			echo '<p class="description">' . esc_html( self::filter_note( 'recipients', $active['recipients'] ) ) . '</p>';

@@ -538,7 +538,7 @@ msgstr ""
 msgid "Current page"
 msgstr ""
 
-#. translators: %s: e-mail address of the site
+#. translators: %s: email address of the site
 #: src/Admin/SettingsPage.php:372
 msgid "Currently that is %s."
 msgstr ""
@@ -697,7 +697,7 @@ msgstr ""
 
 #. translators: %s: period for finished runs (e.g. "30 days")
 #: src/Privacy/PolicyText.php:60
-msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end."
+msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and canceled runs are deleted %s after they end; runs that still wait are kept until they end."
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:223
@@ -721,11 +721,11 @@ msgid "Emergency pause turned on"
 msgstr ""
 
 #: src/Admin/SetupWizard.php:548
-msgid "Empty fields keep today’s behaviour: the sender of WordPress or your mail plugin, replies to the sender, no footer."
+msgid "Empty fields keep today’s behavior: the sender of WordPress or your mail plugin, replies to the sender, no footer."
 msgstr ""
 
 #: src/SettingsRegistry.php:362
-msgid "Empty: the sender WordPress or your mail plugin sets (today’s behaviour). Use an address of your own domain, otherwise messages may land in spam."
+msgid "Empty: the sender WordPress or your mail plugin sets (today’s behavior). Use an address of your own domain, otherwise messages may land in spam."
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:137
@@ -2086,7 +2086,7 @@ msgid "Show proposal"
 msgstr ""
 
 #: src/SettingsRegistry.php:367
-msgid "Shows a grey line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all."
+msgid "Shows a gray line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all."
 msgstr ""
 
 #: src/Engine/Actions/NotifyAdmin.php:60
@@ -3388,7 +3388,7 @@ msgstr ""
 
 #. translators: %s: entered address
 #: src/Messages.php:57
-msgid "“%s” is not a valid e-mail address and was not saved."
+msgid "“%s” is not a valid email address and was not saved."
 msgstr ""
 
 #. translators: %s: the confirmation word, shown as is (LÖSCHEN or DELETE), never translated

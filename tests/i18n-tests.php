@@ -80,3 +80,12 @@ foreach ( array( 'en_US' => 'Unsubscribe', 'de_AT' => 'Abmelden' ) as $wfc_site_
 	check( "P5-1 site {$wfc_site_locale}: the unsubscribe line is Sie for de_AT and de_CH, du for de_CH_informal and de_DE, English for en_US", 'Wenn Sie diese Nachrichten nicht mehr erhalten möchten: X' === ( $wfc_l['line_de_AT'] ?? '' ) && 'Wenn Sie diese Nachrichten nicht mehr erhalten möchten: X' === ( $wfc_l['line_de_CH'] ?? '' ) && 'Wenn du diese Nachrichten nicht mehr erhalten möchtest: X' === ( $wfc_l['line_de_CH_informal'] ?? '' ) && 'Wenn du diese Nachrichten nicht mehr erhalten möchtest: X' === ( $wfc_l['line_de_DE'] ?? '' ) && 'To stop receiving these messages: X' === ( $wfc_l['line_en_US'] ?? '' ) );
 	check( "P5-1 site {$wfc_site_locale}: after the switches the site language is back", $wfc_site_title === ( $wfc_l['site'] ?? '' ) && $wfc_site_title === ( $wfc_l['after'] ?? '' ) );
 }
+
+// Final review P5-9: the English source texts use US spelling like WordPress (email, behavior, gray, canceled).
+$wfc_uk = array();
+foreach ( preg_split( '/\R/', (string) file_get_contents( dirname( __DIR__ ) . '/languages/workflow-captain.pot' ) ) as $wfc_line ) {
+	if ( str_starts_with( $wfc_line, 'msgid' ) && preg_match( '/\b(e-mail|behaviour|grey|colour|cancelled|favour|licence)\b/i', $wfc_line ) ) {
+		$wfc_uk[] = $wfc_line;
+	}
+}
+check( 'P5-9 no British spelling or "e-mail" in the source texts', array() === $wfc_uk );
