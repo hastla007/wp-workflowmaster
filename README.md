@@ -10,7 +10,7 @@ Dieses Repository gehört zum künftigen kostenlosen Kern-Plugin **Workflow Capt
 
 | Datei | Zweck |
 |---|---|
-| [`docs/SPEC-suite-events.md`](docs/SPEC-suite-events.md) | **Normativ.** Die eine gemeinsame Spezifikation dafür, wie die Plugins der Captain Suite zusammenarbeiten: Ereignisse, Umschlag, Zustellung, Befehle, Lizenzen. Version 1.0.0-draft.15, Entwurf zur Abnahme. |
+| [`docs/SPEC-suite-events.md`](docs/SPEC-suite-events.md) | **Normativ.** Die eine gemeinsame Spezifikation dafür, wie die Plugins der Captain Suite zusammenarbeiten: Ereignisse, Umschlag, Zustellung, Befehle, Lizenzen. Version 1.0.0, abgenommen am 30.11.2026 (Abschnitte 5 und 12 unter Vorbehalt der Rechtsprüfung). |
 | [`docs/SETTINGS-ANALYSE.md`](docs/SETTINGS-ANALYSE.md) | Einstellungen für den Verkauf: Analyse, Entscheidungen E-S1 bis E-S8, Free/Pro, Hinweistexte (Aufgaben SET-WC in `TODO.md`). |
 | [`docs/ENTSCHEIDUNGSVORLAGE.md`](docs/ENTSCHEIDUNGSVORLAGE.md) | Alle offenen Entscheidungen mit Empfehlung (was die Antwort freigibt) und die externen Blocker. |
 | [`docs/SPEC-open-questions.md`](docs/SPEC-open-questions.md) | Offene Fragen zur Spezifikation mit Empfehlung und die Widersprüche zwischen den Entscheidungen. |

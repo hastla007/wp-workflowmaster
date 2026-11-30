@@ -1,5 +1,7 @@
 # Entscheidungsvorlage: Abnahme der Suite-Spezifikation (WF-SPEC-01)
 
+> **Entschieden am 30.11.2026: Empfehlungen übernehmen (alle Blöcke a).** Antwort der Inhaberin: „Empfehlungen übernehmen“. Das gilt für F-10, F-06, F-08, F-02, F-03, F-14, F-21, W-3/W-4/W-8, F-11 (Rest), F-16, F-24 und F-19 (Rest). Die Hinweise „Rechtsprüfung“ zu F-02 und F-21 bleiben; Abschnitte 5 und 12 der Spezifikation stehen weiter unter dem Vorbehalt D8. Eingearbeitet in [`SPEC-suite-events.md`](SPEC-suite-events.md) Version **1.0.0** und in [`SPEC-open-questions.md`](SPEC-open-questions.md). Der Rest dieser Vorlage bleibt als Nachweis stehen.
+
 Stand: 30.11.2026, zu [`SPEC-suite-events.md`](SPEC-suite-events.md) Version **1.0.0-draft.14**. Vorbereitet, nicht entschieden.
 
 Diese Vorlage enthält alles, was die Inhaberin für die Abnahme der Spezifikation (Version 1.0.0) noch beantworten muss. Die Begründungen und die Belege mit Commits stehen in [`SPEC-open-questions.md`](SPEC-open-questions.md). Gelesen wurden die `main`-Stände vom 30.11.2026: Voucher `0c1c12e`, Pass `9ad14e4`, Affiliate `ea9d127`, Form `9127fad`, Review `9216de8`, Course `6571f35`, captain-pro `252e470`, Lizenzserver `f0c8a41`.
@@ -162,12 +164,12 @@ Rechtsprüfung (siehe oben), Supportkapazität, Screenreader-Prüfung durch eine
 
 ## Was nach der Abnahme passiert
 
-- [ ] Antworten in [`SPEC-open-questions.md`](SPEC-open-questions.md) mit Datum eintragen; Status-Zeile: keine offenen Fragen.
-- [ ] Spezifikation: Version **1.0.0**, Status „Abgenommen am …“, Zeile in Abschnitt 16; die Änderungen aus den Blöcken oben und aus „redaktionell“ einarbeiten.
-- [ ] `spec_version` in `catalog/suite-events-v1.json` und `catalog/actions-v1.json` auf `1.0.0`. Der Umschlag trägt weiter `1.0` (`Envelope\Builder::SPEC_VERSION`), das Schema bleibt `-v1`: kein Code ändert sich.
-- [ ] **R-13.2** ersetzen: Ab 1.0.0 ist die Spezifikation stabil. Jede Änderung braucht eine neue Version nach R-13.1 und eine Zeile in Abschnitt 16. Ein Ereignis des Katalogs wird nur nach Abkündigung (R-3.7) und mit neuer MAJOR-Version entfernt oder umgedeutet. Was eine Änderung nach 1.0.0 bedeutet, steht in R-13.1 (MAJOR / MINOR / PATCH).
-- [ ] **SDK.md:** Zeile „Stand“ auf Spezifikation 1.0.0; „nicht stabil (R-13.2)“ wird „stabil nach R-13.1; Abkündigung nach R-3.7“. Die Vertragskonstante des Kerns (`WORKFLOW_CAPTAIN_CONTRACT_VERSION` = `0.2.0`) ist eine eigene Version (Abschnitt 13) und ändert sich mit der Abnahme nicht.
-- [ ] `PROVIDERS.md`, `KOMPATIBILITAET.md`, `ANFORDERUNGEN-andere-repos.md`: Verweise „1.0.0-draft.…“ auf 1.0.0.
-- [ ] `TODO.md`: WF-SPEC-01 abhaken, Zählung.
-- [ ] Antworten an die anderen Repositories: captain-pro (F-06/F-09-Texte), Course Captain (F-16, F-24), Pass/Affiliate/Form/Lizenzserver (Frist aus F-03), Voucher (F-11).
-- [ ] `php tests/run.php` und `python3 bin/validate-spec-examples.py` grün.
+- [x] Antworten in [`SPEC-open-questions.md`](SPEC-open-questions.md) mit Datum eintragen; Status-Zeile: keine offenen Fragen. *(30.11.2026)*
+- [x] *(30.11.2026)* Spezifikation: Version **1.0.0**, Status „Abgenommen am …“, Zeile in Abschnitt 16; die Änderungen aus den Blöcken oben und aus „redaktionell“ einarbeiten.
+- [x] *(30.11.2026)* `spec_version` in `catalog/suite-events-v1.json` und `catalog/actions-v1.json` auf `1.0.0`. Der Umschlag trägt weiter `1.0` (`Envelope\Builder::SPEC_VERSION`), das Schema bleibt `-v1`: kein Code ändert sich.
+- [x] *(30.11.2026)* **R-13.2** ersetzen: Ab 1.0.0 ist die Spezifikation stabil. Jede Änderung braucht eine neue Version nach R-13.1 und eine Zeile in Abschnitt 16. Ein Ereignis des Katalogs wird nur nach Abkündigung (R-3.7) und mit neuer MAJOR-Version entfernt oder umgedeutet. Was eine Änderung nach 1.0.0 bedeutet, steht in R-13.1 (MAJOR / MINOR / PATCH).
+- [x] *(30.11.2026)* **SDK.md:** Zeile „Stand“ auf Spezifikation 1.0.0; „nicht stabil (R-13.2)“ wird „stabil nach R-13.1; Abkündigung nach R-3.7“. Die Vertragskonstante des Kerns (`WORKFLOW_CAPTAIN_CONTRACT_VERSION` = `0.2.0`) ist eine eigene Version (Abschnitt 13) und ändert sich mit der Abnahme nicht.
+- [x] *(30.11.2026, dazu `README.md`)* `PROVIDERS.md`, `KOMPATIBILITAET.md`, `ANFORDERUNGEN-andere-repos.md`: Verweise „1.0.0-draft.…“ auf 1.0.0.
+- [x] *(30.11.2026)* `TODO.md`: WF-SPEC-01 abhaken, Zählung.
+- [ ] Antworten an die anderen Repositories: captain-pro (F-06/F-09-Texte), Course Captain (F-16, F-24), Pass/Affiliate/Form/Lizenzserver (Frist aus F-03), Voucher (F-11). *Vorbereitet am 30.11.2026 als ABN-1 bis ABN-5 in [`ANFORDERUNGEN-andere-repos.md`](ANFORDERUNGEN-andere-repos.md); Versand über die Koordinationssitzung.*
+- [x] *(30.11.2026)* `php tests/run.php` und `python3 bin/validate-spec-examples.py` grün.

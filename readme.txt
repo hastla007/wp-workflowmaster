@@ -84,6 +84,10 @@ The table upgrade remembers its progress. If it is interrupted, the worker waits
 
 Not guaranteed. Several runs can run at the same time. If you need an order, choose "runs one after the other" at the trigger: then a new run waits per object (for example per order) or per user until the older one has finished.
 
+= Can an event get lost? =
+
+Rarely. If the server stops after a plugin has saved its change but before Workflow Captain has stored the event, that event is missing and nothing fetches it later. Once an event is stored, it is processed at least once. Do not use a workflow as the only place where a legal duty is met.
+
 = Which versions of the Captain plugins work together? =
 
 The compatibility matrix lists, per plugin, the version and the contract version from which events arrive: https://github.com/hastla007/wp-workflowmaster/blob/main/docs/KOMPATIBILITAET.md. An adapter only registers with a matching contract; otherwise the page **Workflow Captain → Provider** shows why.
