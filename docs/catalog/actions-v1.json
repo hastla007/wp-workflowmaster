@@ -31,7 +31,11 @@
         "mail_failed",
         "unclear_outcome"
       ],
-      "network_safe": true
+      "network_safe": true,
+      "skip_reasons": [
+        "recipient_not_allowed",
+        "no_recipient"
+      ]
     },
     {
       "key": "notify.user",

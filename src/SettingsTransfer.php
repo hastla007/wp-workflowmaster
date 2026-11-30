@@ -401,7 +401,7 @@ final class SettingsTransfer {
 
 	/**
 	 * Restores the backup once: only the fields of undo_plan()'s "revert". Returns the changed keys, or null when there
-	 * is nothing to undo.
+	 * is nothing to undo. With an empty "revert" nothing is written and the backup is kept.
 	 */
 	public static function undo(): ?array {
 		$plan = self::undo_plan();
@@ -412,7 +412,10 @@ final class SettingsTransfer {
 		foreach ( $plan['revert'] as $key => $pair ) {
 			$values[ $key ] = $pair[1];
 		}
-		$changed = array() === $values ? array() : self::apply( $values, 'undo' );
+		if ( array() === $values ) {
+			return array(); // Nothing to restore: the backup is kept, like WP-CLI and the settings page (recheck P1).
+		}
+		$changed = self::apply( $values, 'undo' );
 		delete_option( self::BACKUP_OPTION );
 		return $changed;
 	}

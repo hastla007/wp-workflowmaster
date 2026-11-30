@@ -297,7 +297,6 @@ msgstr "Eigene Connectoren freigeben"
 msgid "Archive"
 msgstr "Archivieren"
 
-
 #: src/Admin/WorkflowsPage.php:817
 msgid "Archived"
 msgstr "Archiviert"
@@ -3636,6 +3635,24 @@ msgstr "Bitte Folgendes korrigieren:"
 
 msgid "Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably."
 msgstr "Automatisierungsbaukasten der Captain Suite: Ereignisse speichern, Workflows im visuellen Editor bauen und zuverlässig ausführen."
+
+msgid "Nothing to restore: every field of the last change was changed again since then or is locked."
+msgstr "Nichts wiederherzustellen: Jedes Feld der letzten Änderung wurde seitdem erneut geändert oder ist gesperrt."
+
+msgid "locked by an add-on with the quiet time off; the other end alone cannot switch the quiet time on"
+msgstr "von einem Add-on gesperrt, die Ruhezeit ist aus; das andere Ende allein kann die Ruhezeit nicht einschalten"
+
+msgid "(held: the workflow is paused)"
+msgstr "(angehalten: Der Workflow ist pausiert)"
+
+msgid "Held"
+msgstr "Angehalten"
+
+msgid "Held: the workflow is paused. Its open steps continue when the workflow is resumed."
+msgstr "Angehalten: Der Workflow ist pausiert. Seine offenen Schritte laufen weiter, wenn der Workflow fortgesetzt wird."
+
+msgid "Wait: the next step runs at %s."
+msgstr "Warten: Der nächste Schritt läuft am %s."
 
 msgid "Archive workflow? It will no longer start new runs; runs and logs are kept. Its open runs finish."
 msgstr "Workflow archivieren? Er startet keine neuen Läufe mehr; Läufe und Protokolle bleiben erhalten. Seine offenen Läufe laufen zu Ende."
