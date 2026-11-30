@@ -613,7 +613,10 @@ final class SettingsPage {
 		submit_button( __( 'Set to defaults', 'workflow-captain' ), 'secondary', 'submit', false, array( 'id' => 'wfc-reset-submit', 'onclick' => 'return confirm(' . wp_json_encode( __( 'Set the settings of the selected section to their default values? You can undo this for 30 days, until the next import or reset.', 'workflow-captain' ) ) . ')' ) );
 		echo '</form>';
 		$backup = \WorkflowCaptain\SettingsTransfer::backup();
-		if ( null !== $backup ) {
+		$plan   = null === $backup ? null : \WorkflowCaptain\SettingsTransfer::undo_plan();
+		// No button when undo would restore nothing (every field changed again or locked): the click would only delete
+		// the backup (recheck P1). The note below still names the fields that are kept.
+		if ( null !== $plan && array() !== $plan['revert'] ) {
 			echo '<form method="post" action="' . $post . '" style="display:inline-block"><input type="hidden" name="action" value="workflow_captain_settings_undo">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $post is esc_url() above.
 			wp_nonce_field( 'workflow_captain_settings_undo' );
 			$when = wp_date( (string) get_option( 'date_format' ) . ' ' . (string) get_option( 'time_format' ), (int) $backup['at'], Time::zone() );
@@ -632,10 +635,13 @@ final class SettingsPage {
 				)
 			);
 			echo '</form>';
+		}
+		if ( null !== $plan ) {
 			// Undo leaves fields changed again since then alone (final review P1): name them before the click.
-			$plan = \WorkflowCaptain\SettingsTransfer::undo_plan();
-			$kept = null === $plan ? array() : array_keys( $plan['kept'] + $plan['locked'] );
-			if ( array() !== $kept ) {
+			$kept = array_keys( $plan['kept'] + $plan['locked'] );
+			if ( array() !== $kept && array() === $plan['revert'] ) {
+				echo '<p class="description">' . esc_html__( 'Nothing to restore: every field of the last change was changed again since then or is locked.', 'workflow-captain' ) . '</p>';
+			} elseif ( array() !== $kept ) {
 				/* translators: %s: list of settings */
 				echo '<p class="description">' . esc_html( sprintf( __( 'Undo keeps the current value of: %s (changed again since then, or locked).', 'workflow-captain' ), implode( ', ', array_map( static fn( $k ): string => self::field_label( (string) $k ), $kept ) ) ) ) . '</p>';
 			}
@@ -745,6 +751,7 @@ final class SettingsPage {
 			'not_text'            => __( 'not text', 'workflow-captain' ),
 			'locked'              => __( 'locked by an add-on, it cannot be changed here', 'workflow-captain' ),
 			'pair_incomplete'     => __( 'select “Quiet time from” and “Quiet time until” together; one alone leaves the quiet time off', 'workflow-captain' ),
+			'pair_locked'         => __( 'locked by an add-on with the quiet time off; the other end alone cannot switch the quiet time on', 'workflow-captain' ),
 		);
 		return $texts[ $code ] ?? $code;
 	}
@@ -768,9 +775,15 @@ final class SettingsPage {
 	/** Restores the backup of the last reset or import once (SET-WC-23). */
 	public function handle_undo(): void {
 		self::guard( 'workflow_captain_settings_undo' );
-		$changed = \WorkflowCaptain\SettingsTransfer::undo();
-		/* translators: %d: number of restored settings */
-		add_settings_error( Settings::OPTION, 'wfc-undo', null === $changed ? __( 'There is nothing to undo.', 'workflow-captain' ) : sprintf( _n( '%d setting restored.', '%d settings restored.', count( $changed ), 'workflow-captain' ), count( $changed ) ), null === $changed ? 'error' : 'success' );
+		$plan = \WorkflowCaptain\SettingsTransfer::undo_plan();
+		if ( null !== $plan && array() === $plan['revert'] ) {
+			// Like WP-CLI: nothing to restore, the backup is kept (recheck P1).
+			add_settings_error( Settings::OPTION, 'wfc-undo', __( 'Nothing to restore: every field of the last change was changed again since then or is locked.', 'workflow-captain' ), 'error' );
+		} else {
+			$changed = \WorkflowCaptain\SettingsTransfer::undo();
+			/* translators: %d: number of restored settings */
+			add_settings_error( Settings::OPTION, 'wfc-undo', null === $changed ? __( 'There is nothing to undo.', 'workflow-captain' ) : sprintf( _n( '%d setting restored.', '%d settings restored.', count( $changed ), 'workflow-captain' ), count( $changed ) ), null === $changed ? 'error' : 'success' );
+		}
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
 		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
 		exit;

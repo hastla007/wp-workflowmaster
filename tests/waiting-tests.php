@@ -247,5 +247,5 @@ check( 'test run: the hold action is listed, executes nothing and stores nothing
 
 $main = (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' );
 $boot = (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Plugin.php' );
-check( 'contract: WORKFLOW_CAPTAIN_CONTRACT_VERSION is 0.4.0 (0.2.0 Suspend/Halt/Waiting, 0.3.0 setting source/lock and unsubscribe hooks, 0.4.0 connector runtime off by default)', str_contains( $main, "define( 'WORKFLOW_CAPTAIN_CONTRACT_VERSION', '0.4.0' );" ) );
+check( 'contract: WORKFLOW_CAPTAIN_CONTRACT_VERSION is 0.4.1 (0.2.0 Suspend/Halt/Waiting, 0.3.0 setting source/lock and unsubscribe hooks, 0.4.0 connector runtime only with a strict true, on by default; 0.4.1 replay before quota, header allowlist)', str_contains( $main, "define( 'WORKFLOW_CAPTAIN_CONTRACT_VERSION', '0.4.1' );" ) );
 check( 'hook: workflow_captain_waiting_v1 is announced on init, priority 20, once per request', str_contains( $boot, "add_action( 'init', array( \$this, 'announce_waiting' ), 20 );" ) && str_contains( $boot, "did_action( 'workflow_captain_waiting_v1' )" ) && 1 === substr_count( $boot, "do_action( 'workflow_captain_waiting_v1'" ) );

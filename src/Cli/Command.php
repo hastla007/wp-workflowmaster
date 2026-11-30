@@ -405,6 +405,10 @@ final class Command {
 					\WP_CLI::error( 'Usage: wp workflow-captain settings profile <' . implode( '|', \WorkflowCaptain\CountryProfiles::keys() ) . '> [--apply=<keys>] [--dry-run]' );
 				}
 				$diff = \WorkflowCaptain\CountryProfiles::diff( $profile, $current );
+				$why  = array(
+					'pair_incomplete' => ' (select quiet_hours_start and quiet_hours_end together; one alone leaves the quiet time off)',
+					'pair_locked'     => ' (locked by an add-on with the quiet time off; the other end alone cannot switch the quiet time on)',
+				);
 				foreach ( $diff as $key => $row ) {
 					$mark = '' === $row[3] ? '' : '  [' . $note( $key, array( $row[3], $row[4] ) ) . ']';
 					\WP_CLI::line( sprintf( '%s: %s -> %s%s%s', $key, $display( $key, $row[0] ), $display( $key, $row[1] ), $row[2] ? '' : '  [unchecked - legal review]', $mark ) );
@@ -413,10 +417,10 @@ final class Command {
 				if ( array() === $selected || isset( $assoc['dry-run'] ) ) {
 					list( , $errors ) = \WorkflowCaptain\CountryProfiles::selection( $profile, $selected, $current );
 					foreach ( $errors as $key => $code ) {
-						\WP_CLI::warning( $key . ': ' . $code );
+						\WP_CLI::warning( $key . ': ' . $code . ( $why[ $code ] ?? '' ) );
 					}
 					$open = count( array_filter( $diff, static fn( array $row ): bool => 'locked' !== $row[3] ) );
-					\WP_CLI::success( sprintf( '%d proposed changes (dry run, nothing written). Apply: --apply=<key1,key2> (quiet_hours_start and quiet_hours_end together)', $open ) );
+					\WP_CLI::success( sprintf( '%d proposed changes (dry run, nothing written). Apply: --apply=<key1,key2> (quiet_hours_start and quiet_hours_end together, unless one end is locked by an add-on)', $open ) );
 					return;
 				}
 				foreach ( $selected as $key ) {
@@ -426,7 +430,7 @@ final class Command {
 				}
 				list( $changed, $errors ) = \WorkflowCaptain\CountryProfiles::apply( $profile, $selected );
 				foreach ( $errors as $key => $code ) {
-					\WP_CLI::warning( $key . ': ' . $code );
+					\WP_CLI::warning( $key . ': ' . $code . ( $why[ $code ] ?? '' ) );
 				}
 				if ( array() !== $errors ) {
 					\WP_CLI::error( 'Nothing was changed.' );

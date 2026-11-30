@@ -1,6 +1,6 @@
 # Optionen, Tabellen und Datenflächen
 
-Stand: Plugin 0.2.x. Aufgaben WF-SET-01, WF-SET-14 und WF-SEO-01 in [`../TODO.md`](../TODO.md).
+Stand: Plugin 0.3.x. Aufgaben WF-SET-01, WF-SET-14 und WF-SEO-01 in [`../TODO.md`](../TODO.md).
 
 ## Optionen (je Website, `autoload = no`; Ausnahme: fünf mit `autoload = yes`)
 
@@ -15,7 +15,7 @@ Autoloaded sind nur die fünf kleinen Optionen, die jede Anfrage liest, auch im 
 | `workflow_captain_audit` | letzte 50 (einstellbar 10–500, `audit_keep`) sicherheitsrelevante Änderungen: Zeit, Benutzer-ID, Art (Einstellungen, Rechte, Notfallpause), geänderte Schlüssel | leer | `Audit::record()` | ja |
 | `workflow_captain_messages` | Absender (Name, Adresse), Antwortadresse und Fußzeile der Nachrichten aus Workflows (SET-WC-10); Absender und Antwortadresse für alle Nachrichten, die Fußzeile nur für Nachrichten an Kunden | leer = heutiges Verhalten | Einstellungen → Nachrichten | ja |
 | `workflow_captain_notify` | Empfänger (bis zu zehn Adressen) und Arten der täglichen Hinweis-Mail | leer = Adresse der Website, alle Arten | Einstellungen → Benachrichtigungen | ja |
-| `workflow_captain_settings_backup` | Stand vor dem letzten Import, Zurücksetzen oder Rückgängig der Einstellungen (Zeit, Benutzer-ID, Quelle, Werte inkl. Empfänger), 30 Tage für „Rückgängig“, danach von der täglichen Wartung gelöscht | leer | `SettingsTransfer::apply()` | ja |
+| `workflow_captain_settings_backup` | Stand vor der letzten Änderung durch Import, Zurücksetzen, WP-CLI `set`, Länderprofil oder Einrichtungsassistent (Zeit, Benutzer-ID, Quelle, Werte inkl. Empfänger, dazu `set`: je geschriebenem Feld ein Fingerabdruck (Schlüssel-Hash) des neuen Werts, damit „Rückgängig“ später geänderte Felder stehen lässt; die Datenschutz-Löschung entfernt den Fingerabdruck einer gelöschten Adresse). „Rückgängig“ stellt einmal wieder her und löscht die Sicherung; 30 Tage, danach von der täglichen Wartung gelöscht | leer | `SettingsTransfer::apply()` | ja |
 | `workflow_captain_unsubscribe_key` | eigener Signaturschlüssel des Abmelde-Links dieser Website (64 Hex-Zeichen, nicht autoloaded) | wird beim ersten Abmelde-Link angelegt | `Unsubscribe::key()` | ja |
 | `workflow_captain_setup` | Stand des Einrichtungsassistenten (SET-WC-27): `state` = `done` (abgeschlossen) oder `dismissed` (Hinweis ausgeblendet) und Zeitpunkt; ohne Benutzer-ID und ohne Adressen. Fehlt die Option, zeigen Übersicht und Plugin-Seite den Hinweis „Einrichtung starten“ | leer = Hinweis sichtbar | `SetupWizard::close()` (nur `manage_workflow_captain`, POST mit Nonce) | ja |
 | `workflow_captain_rejected` | Zahl abgelehnter Umschläge und die letzten Regelcodes, nie Werte | leer | `Plugin::record_rejection()` | ja |

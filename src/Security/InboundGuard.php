@@ -67,13 +67,14 @@ final class InboundGuard {
 		if ( ! hash_equals( self::sign( $c['secret'], (int) $ts, $nonce, $raw_body ), strtolower( (string) ( $h['signature'] ?? '' ) ) ) ) {
 			return $this->failed( $key, $h, $now, $limit, 'bad_signature' );
 		}
-		// The quota of the connection counts only correctly signed requests: strangers cannot use it up.
-		if ( ( $this->count )( 'rate:' . $key . ':' . intdiv( $now, 60 ), 60 ) > $limit ) {
-			return self::deny( 'rate_limited', 429 );
-		}
-		// Only after a valid signature, so a stranger cannot burn nonces of the sender.
+		// Only after a valid signature, so a stranger cannot burn nonces of the sender; before the quota, so the replay
+		// of one captured request cannot use the quota up either (recheck after the final review, P4 A).
 		if ( ! ( $this->remember )( 'nonce:' . $key . ':' . $nonce, 2 * self::WINDOW ) ) {
 			return self::deny( 'replay', 409 );
+		}
+		// The quota of the connection counts only new, correctly signed requests: strangers cannot use it up.
+		if ( ( $this->count )( 'rate:' . $key . ':' . intdiv( $now, 60 ), 60 ) > $limit ) {
+			return self::deny( 'rate_limited', 429 );
 		}
 		if ( ! in_array( (string) ( $h['trigger'] ?? '' ), (array) ( $c['triggers'] ?? array() ), true ) ) {
 			return self::deny( 'trigger_not_allowed', 403 );

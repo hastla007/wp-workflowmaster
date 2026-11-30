@@ -121,14 +121,18 @@ final class SafeHttp {
 		return '';
 	}
 
+	/** Headers that carry no secret and may follow a redirect to another origin (everything else is dropped). */
+	const CROSS_ORIGIN_HEADERS = array( 'accept', 'accept-language', 'content-type', 'content-length', 'content-encoding', 'user-agent' );
+
 	/**
-	 * Headers without those that may carry a secret, for a redirect to another origin.
+	 * Headers for a redirect to another origin: only the harmless ones of CROSS_ORIGIN_HEADERS. An allowlist, because
+	 * signatures and keys come under many names (X-Webhook-Hmac, X-Hub-Sig, X-Access …; recheck after the final review).
 	 *
 	 * @param array<string,string> $headers
 	 * @return array<string,string>
 	 */
 	public static function without_secrets( array $headers ): array {
-		return array_filter( $headers, static fn( $name ) => ! preg_match( '/auth|cookie|token|key|secret|signature|session|password|credential/i', (string) $name ), ARRAY_FILTER_USE_KEY );
+		return array_filter( $headers, static fn( $name ) => in_array( strtolower( (string) $name ), self::CROSS_ORIGIN_HEADERS, true ), ARRAY_FILTER_USE_KEY );
 	}
 
 	/** Scheme, host and port of a URL (default port filled in), for the same-origin test of redirects. */
@@ -144,6 +148,10 @@ final class SafeHttp {
 			return $location;
 		}
 		$b = wp_parse_url( $base );
+		if ( str_starts_with( $location, '//' ) ) {
+			// Scheme-relative ("//host/path", RFC 3986 4.2): another host with the scheme of the base.
+			return $b['scheme'] . ':' . $location;
+		}
 		$origin = $b['scheme'] . '://' . $b['host'] . ( isset( $b['port'] ) ? ':' . $b['port'] : '' );
 		return str_starts_with( $location, '/' ) ? $origin . $location : $origin . '/' . ltrim( $location, '/' );
 	}

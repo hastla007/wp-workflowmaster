@@ -38,10 +38,10 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 * Schedule: daily, weekly or monthly at a time in the site's time zone. A missed time is caught up at most once.
 * Inbound triggers: an add-on can register triggers with fixed, typed fields. Workflow Captain checks every call again and stores it like any other event. Accepting calls from outside (signed webhooks, n8n) is not part of the free plugin.
 
-**Captain Suite and custom connectors (with Workflow Captain Pro)**
+**Captain Suite (with Workflow Captain Pro) and custom connectors**
 
 * Pass Captain, Voucher Captain, Affiliate Captain and the vendor's license server deliver their events through adapters that come with the add-on Workflow Captain Pro. A Captain product also needs its own Pro add-on. The compatibility matrix lists which versions work together (see FAQ).
-* Custom connectors are separate plugins that register under a public contract. They run when Workflow Captain Pro is active and must be enabled under "Custom connectors". Each connector checks its own license.
+* Custom connectors are separate plugins that register under a public contract. They run in the free plugin until Workflow Captain Pro is published; from then on they need Workflow Captain Pro. Each connector must be enabled under "Custom connectors" and checks its own license.
 * Without an adapter, new events of a provider are kept as paused. Nothing is deleted and nothing is caught up on its own.
 
 **Operations**
@@ -165,7 +165,7 @@ None. Workflow Captain does not call any external service.
 * "Message to user" can have up to ten language versions: the recipient's profile language picks one, and placeholders with |date, |day, |number and |money write in that language.
 * Pro hints (a gray line of text at the end of a settings tab, can be switched off; no ads, no data sent) and fields of add-ons in the settings tabs.
 * Faster front end: the five small options every request reads are autoloaded; all other options stay not autoloaded.
-* Developer: adapter contract 0.4.0. Contract 0.2.0 added Suspend, Halt and Waiting and the hooks workflow_captain_waiting_v1, workflow_captain_has_consent_v1 and workflow_captain_settings_fields_v1; contract 0.3.0 adds workflow_captain_setting_source_v1, workflow_captain_setting_locked_v1 and workflow_captain_unsubscribed_v1; contract 0.4.0 accepts only a strict true from workflow_captain_connector_runtime_allowed_v1, lets InboundGuard count the rate limit only after a valid signature (new reason too_many_failures, 429) and lets SafeHttp refuse requests it cannot pin (transport:no_curl, transport:no_pin). Every hook names its plugin and contract version (@since and docs/SDK.md).
+* Developer: adapter contract 0.4.1. Contract 0.2.0 added Suspend, Halt and Waiting and the hooks workflow_captain_waiting_v1, workflow_captain_has_consent_v1 and workflow_captain_settings_fields_v1; contract 0.3.0 adds workflow_captain_setting_source_v1, workflow_captain_setting_locked_v1 and workflow_captain_unsubscribed_v1; contract 0.4.0 accepts only a strict true from workflow_captain_connector_runtime_allowed_v1, lets InboundGuard count the rate limit only after a valid signature (new reason too_many_failures, 429) and lets SafeHttp refuse requests it cannot pin (transport:no_curl, transport:no_pin); contract 0.4.1 checks replays before the rate limit (a replayed request no longer uses up the quota) and lets only harmless headers follow a redirect to another origin. Every hook names its plugin and contract version (@since and docs/SDK.md).
 * Fix: the unsubscribe page and line are German again for recipients with de_AT, de_CH, de_CH_informal and other German locales (the German fallback was lost after switching to the recipient's language).
 * Fix: without the PHP extension intl, numbers and amounts for Switzerland and Liechtenstein are written as 1’234.56 (before: 1.234,56).
 * Setup wizard: "Skip this step" and "Back" work even with an invalid address in the form; errors are listed at the top of the step, announced to screen readers and linked to their fields.
@@ -175,6 +175,12 @@ None. Workflow Captain does not call any external service.
 * Editor: "Show in editor" in the notice after saving, importing or publishing selects the node without reloading the page, so its fields stay marked as invalid and get the focus; opened in a new tab, the draft is checked again. The link names the node for screen readers.
 * Settings: a field an add-on locks says so ("This value is locked (by …) and cannot be changed here") with the value by name, linked to the field group; notes on filtered fields show the value by name too (e.g. "Off" instead of -1, weekdays instead of 127).
 * Editor: a stored value that is not one of a field's options is shown as "— (invalid: …)" instead of looking like the first valid option.
+* Undo on the settings page is offered only when it would restore something; when every field was changed again since then or is locked, it says "Nothing to restore" and keeps the backup (as WP-CLI does).
+* Privacy: erasing an email address also removes its fingerprint from the settings backup for "undo".
+* Country profiles: when an add-on locks one end of the quiet time, the other end can be taken over alone if the locked end has a value; if the locked end leaves the quiet time off, the profile says so (pair_locked) instead of asking for both ends.
+* Run views: a run of a paused workflow says "Held: the workflow is paused" (also in the run list).
+* Run view: "Test run" shows the test mode in effect for an open run (the stricter of its start mode and the site's mode now).
+* Run view: a wait step shows the time the next step runs in the Workflow Captain time zone, also in the column "Waiting until".
 
 = 0.2.0 =
 * Minimum versions: PHP 8.5 and WordPress 7.0; below that the plugin stays inactive with a notice. The WooCommerce adapter needs WooCommerce 11.2.2. Site Health recommends an update when the database server is older than MySQL 9.7 or MariaDB 12.3 (no block).
