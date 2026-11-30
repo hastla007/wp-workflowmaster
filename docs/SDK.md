@@ -1,6 +1,6 @@
 # Workflow Captain – Entwickler-SDK
 
-Stand: Plugin 0.2.0, Spezifikation [`SPEC-suite-events.md`](SPEC-suite-events.md) 1.0.0-draft.7. Die Schnittstellen sind vor Version 1.0.0 der Spezifikation **nicht stabil** (R-13.2); ihre Version steht in `WORKFLOW_CAPTAIN_CONTRACT_VERSION` (seit diesem Stand `0.2.0`: MINOR-Erhöhung für `Suspend`, `Halt`, `Waiting`, die Hooks `workflow_captain_waiting_v1`, `workflow_captain_has_consent_v1` und `workflow_captain_settings_fields_v1` sowie die optionalen Directory-Schnittstellen `Engine\Marketing`, `Engine\MessageFooter` und `Engine\UserLocale`, Abschnitt 3a; Adapter und Connectoren mit `0.1.0` bleiben gültig).
+Stand: Plugin 0.2.0, Spezifikation [`SPEC-suite-events.md`](SPEC-suite-events.md) 1.0.0-draft.15 (Verweis nachgezogen am 30.11.2026). Die Schnittstellen sind vor Version 1.0.0 der Spezifikation **nicht stabil** (R-13.2); ihre Version steht in `WORKFLOW_CAPTAIN_CONTRACT_VERSION` (seit diesem Stand `0.2.0`: MINOR-Erhöhung für `Suspend`, `Halt`, `Waiting`, die Hooks `workflow_captain_waiting_v1`, `workflow_captain_has_consent_v1` und `workflow_captain_settings_fields_v1` sowie die optionalen Directory-Schnittstellen `Engine\Marketing`, `Engine\MessageFooter` und `Engine\UserLocale`, Abschnitt 3a; Adapter und Connectoren mit `0.1.0` bleiben gültig).
 
 ## 1. Bausteine
 

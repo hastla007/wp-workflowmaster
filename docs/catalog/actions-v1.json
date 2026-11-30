@@ -1,6 +1,6 @@
 {
   "$comment": "Machine-readable part of docs/SPEC-suite-events.md 8.1 and 8.5 (WF-INT-01). Checked by tests/engine-tests.php against the action classes of the core. network_safe: the action may run in a run from another site of the same multisite network (spec section 17, R-17.4; Engine\\NetworkSafe).",
-  "spec_version": "1.0.0-draft.14",
+  "spec_version": "1.0.0-draft.15",
   "pause_reasons": [
     "action_unavailable",
     "not_authorized",
@@ -203,7 +203,7 @@
         "not_authorized"
       ],
       "provider_call": "ReviewCaptain\\Plugin::instance()->workflow()->plan_request()",
-      "status": "Spezifikation 1.0.0-draft.9 (F-23); Adapter in Workflow Captain Pro, Planer in Review Captain Pro noch nicht am Filter review_captain_request_planner_v1 angemeldet",
+      "status": "Spezifikation 1.0.0-draft.9 (F-23); Adapter in Workflow Captain Pro (Suite\\ReviewCommand); Planer Requests\\WorkflowPlanner von Review Captain Pro am Filter review_captain_request_planner_v1 angemeldet (Stand 30.11.2026, captain-pro main 252e470, addons/review-captain-pro/src/Requests/Module.php:186)",
       "network_safe": false
     },
     {
@@ -221,7 +221,7 @@
         "not_authorized"
       ],
       "provider_call": "ReviewCaptain\\Plugin::instance()->workflow()->cancel_request()",
-      "status": "Spezifikation 1.0.0-draft.9 (F-23); Adapter in Workflow Captain Pro, Planer in Review Captain Pro noch nicht am Filter review_captain_request_planner_v1 angemeldet",
+      "status": "Spezifikation 1.0.0-draft.9 (F-23); Adapter in Workflow Captain Pro (Suite\\ReviewCommand); Planer Requests\\WorkflowPlanner von Review Captain Pro am Filter review_captain_request_planner_v1 angemeldet (Stand 30.11.2026, captain-pro main 252e470, addons/review-captain-pro/src/Requests/Module.php:186)",
       "network_safe": false
     }
   ]

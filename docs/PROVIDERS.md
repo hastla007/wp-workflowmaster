@@ -1,6 +1,6 @@
 # Anbieterübersicht
 
-Stand: 16.11.2026 (Abend), Plugin 0.2.x, Workflow Captain Pro 0.1.0 (Entwicklungsstand), Spezifikation 1.0.0-draft.7. Für Betreiber, Vertrieb und Support. Technische Einzelheiten: [`SPEC-suite-events.md`](SPEC-suite-events.md), Versionen: [`KOMPATIBILITAET.md`](KOMPATIBILITAET.md), Ereignisse und Felder: [`catalog/suite-events-v1.json`](catalog/suite-events-v1.json).
+Stand: 16.11.2026 (Abend), Ergänzungen bis 23.11.2026, Plugin 0.2.x, Workflow Captain Pro 0.1.0 (Entwicklungsstand), Spezifikation 1.0.0-draft.15 (Verweis nachgezogen am 30.11.2026; die Stände der Anbieter unten sind nicht am 30.11.2026 geprüft, dafür gilt Abschnitt 0 und 3.1 der Spezifikation). Für Betreiber, Vertrieb und Support. Technische Einzelheiten: [`SPEC-suite-events.md`](SPEC-suite-events.md), Versionen: [`KOMPATIBILITAET.md`](KOMPATIBILITAET.md), Ereignisse und Felder: [`catalog/suite-events-v1.json`](catalog/suite-events-v1.json).
 
 ## Wer liefert was
 
