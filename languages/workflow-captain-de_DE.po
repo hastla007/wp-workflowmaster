@@ -297,10 +297,6 @@ msgstr "Eigene Connectoren freigeben"
 msgid "Archive"
 msgstr "Archivieren"
 
-#: src/Admin/WorkflowsPage.php:478
-msgid "Archive workflow? It will no longer start new runs; runs and logs are kept."
-msgstr "Workflow archivieren? Er startet keine neuen Läufe mehr; Läufe und Protokolle bleiben erhalten."
-
 #: src/Admin/WorkflowsPage.php:817
 msgid "Archived"
 msgstr "Archiviert"
@@ -3666,3 +3662,15 @@ msgstr "Angehalten: Der Workflow ist pausiert. Seine offenen Schritte laufen wei
 
 msgid "Wait: the next step runs at %s."
 msgstr "Warten: Der nächste Schritt läuft am %s."
+
+msgid "Archive workflow? It will no longer start new runs; runs and logs are kept. Its open runs finish."
+msgstr "Workflow archivieren? Er startet keine neuen Läufe mehr; Läufe und Protokolle bleiben erhalten. Seine offenen Läufe laufen zu Ende."
+
+msgid "Archive workflow? It will no longer start new runs; runs and logs are kept. It is paused, so its open runs stay held: resume or cancel each one in its run view."
+msgstr "Workflow archivieren? Er startet keine neuen Läufe mehr; Läufe und Protokolle bleiben erhalten. Er ist pausiert, daher bleiben seine offenen Läufe angehalten: Setze jeden in seiner Laufansicht fort oder brich ihn ab."
+
+msgid "Archiving a paused workflow keeps its open runs held: each needs a decision and is resumed or canceled in its run view. Archiving an active workflow lets its open runs finish."
+msgstr "Archivieren eines pausierten Workflows hält seine offenen Läufe weiter an: Jeder wartet auf eine Entscheidung und wird in seiner Laufansicht fortgesetzt oder abgebrochen. Archivieren eines aktiven Workflows lässt seine offenen Läufe zu Ende laufen."
+
+msgid "The workflow was archived while it was paused, so this run stays held. Resume or cancel it here."
+msgstr "Der Workflow wurde archiviert, während er pausiert war, daher bleibt dieser Lauf angehalten. Setze ihn hier fort oder brich ihn ab."
