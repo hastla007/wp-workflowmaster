@@ -87,7 +87,7 @@ final class ConnectorRegistry {
 		/**
 		 * Whether the runtime for own connectors may run on this site (WF-CONNECTOR-12). Free by default while Workflow
 		 * Captain Pro is not published (decision of the owner 30.11.2026); the switch to false (F-18a) comes with Workflow
-		 * Captain Pro. Pro returns true only with its license. Only a strict true allows the runtime (contract 0.4.0).
+		 * Captain Pro. Pro returns true with its right and passes the core's value on without it (owner, 30.11.2026). Only a strict true allows the runtime (contract 0.4.0).
 		 * The core checks no license.
 		 *
 		 * @since 0.3.0 (contract 0.2.0)
