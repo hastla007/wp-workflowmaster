@@ -994,6 +994,16 @@ check( 'scheduler: with Action Scheduler the WP-Cron plan is cleared and AS plan
 list( $api, $log ) = fake_scheduler_api( true, false, true );
 check( 'scheduler: already planned in AS, nothing happens', Scheduler::ACTION_SCHEDULER === Scheduler::ensure( $api ) && array() === $log->getArrayCopy() );
 list( $api, $log ) = fake_scheduler_api( false, false, false );
+// Final review P6-3: front-end pages no longer check the queue plan (3 Action Scheduler queries); admin, cron, WP-CLI do.
+$wfc_sched = array();
+foreach ( array( 'frontend', 'admin', 'cron', 'cli' ) as $wfc_where ) {
+	$wfc_so = array();
+	exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/support/schedule-child.php' ) . ' ' . $wfc_where . ' 2>&1', $wfc_so );
+	$wfc_sched[ $wfc_where ] = json_decode( implode( "\n", $wfc_so ), true );
+}
+check( 'P6-3 a front-end page on init does not query the queue plan, only the (autoloaded) WP-Cron entry of the daily maintenance', array( 'wp_next_scheduled:workflow_captain_daily_maintenance' ) === $wfc_sched['frontend'] );
+check( 'P6-3 admin, cron and WP-CLI still check and repair the queue plan', in_array( 'as_next_scheduled_action', (array) $wfc_sched['admin'], true ) && in_array( 'as_next_scheduled_action', (array) $wfc_sched['cron'], true ) && in_array( 'as_next_scheduled_action', (array) $wfc_sched['cli'], true ) );
+check( 'P6-3 activation and update plan the queue directly (schedule_events() with its default)', str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/src/Install.php' ), 'Plugin::schedule_events();' ) && str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/src/Plugin.php' ), "add_action( 'init', array( self::class, 'schedule_events_on_init' ) );" ) );
 check( 'scheduler: without Action Scheduler WP-Cron is planned', Scheduler::WP_CRON === Scheduler::ensure( $api ) && array( 'wp_schedule' ) === $log->getArrayCopy() );
 
 // ----- WF-SET-07: separate retention for runs -----------------------------------------------------------------

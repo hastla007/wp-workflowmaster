@@ -24,6 +24,12 @@ final class Privacy {
 	 * `workflow_captain_retention_max_days` (never below 1).
 	 */
 	public static function max_days(): int {
+		/**
+		 * Longest retention in days an add-on allows (never below 1).
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param int $days Default 180.
+		 */
 		return max( 1, (int) apply_filters( 'workflow_captain_retention_max_days', \WorkflowCaptain\SettingsRegistry::RETENTION_MAX ) );
 	}
 
@@ -372,7 +378,7 @@ final class Privacy {
 		 * tags and notes ("tags_notes", 0 = none, SET-WC-34). Since 0.3.0 the setting can also lengthen the period up
 		 * to the maximum (180 days, E-S7 = F-04).
 		 *
-		 * @since 0.1.0
+		 * @since 0.1.0 (contract 0.1.0)
 		 */
 		$days = min( self::max_days(), (int) apply_filters( 'workflow_captain_retention_days', $default, $group ) );
 		return 'tags_notes' === $group ? max( 0, $days ) : max( 1, $days );

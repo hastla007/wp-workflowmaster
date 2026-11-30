@@ -123,7 +123,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of changed settings
-#: src/Admin/SetupWizard.php:608
+#: src/Admin/SetupWizard.php:664
 msgid "%d setting changed."
 msgid_plural "%d settings changed."
 msgstr[0] ""
@@ -188,7 +188,7 @@ msgstr ""
 msgid "%s is too long."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:557
+#: src/Admin/SetupWizard.php:613
 msgid "(empty)"
 msgstr ""
 
@@ -224,7 +224,7 @@ msgstr ""
 msgid "A connector is a separate plugin that connects a project to Workflow Captain. It stays off until you approve it here. Until then, its events are not stored and its actions are not offered. Personal data fields stay off even after approval until you switch them on one by one."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:762 src/Admin/SetupWizard.php:458
+#: src/Admin/SettingsPage.php:762 src/Admin/SetupWizard.php:511
 msgid "A country profile only proposes values. You see the current and the proposed value and choose which to take over; nothing is changed without your selection. Values marked “unchecked” have not been legally reviewed yet: check them with your legal advisor before you use them."
 msgstr ""
 
@@ -262,7 +262,7 @@ msgstr ""
 msgid "A node has no valid ID (1 to 64 letters, digits, _ or -)."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:529
+#: src/Admin/SetupWizard.php:585
 msgid "A recipe is added as a draft and never runs on its own. Review it, start a test run, then publish."
 msgstr ""
 
@@ -278,7 +278,7 @@ msgstr ""
 msgid "A rule needs a single value."
 msgstr ""
 
-#: src/SettingsRegistry.php:343
+#: src/SettingsRegistry.php:360
 msgid "A step that is overdue for longer (for example because WP-Cron did not run) is not executed automatically but shown for a decision."
 msgstr ""
 
@@ -351,7 +351,7 @@ msgstr ""
 msgid "Add note"
 msgstr ""
 
-#: src/SettingsRegistry.php:364
+#: src/SettingsRegistry.php:381
 msgid "Added below every “Message to user”, for example your contact details and links to your legal notice and privacy policy. Placeholders: {site_name}, {site_url}, {privacy_policy_url}. Empty: no footer. Check the wording with your legal advisor."
 msgstr ""
 
@@ -359,7 +359,7 @@ msgstr ""
 msgid "Administrators always have all capabilities. Shop managers do not get any capabilities automatically."
 msgstr ""
 
-#: src/SettingsRegistry.php:344
+#: src/SettingsRegistry.php:361
 msgid "After this, the worker does not start any new step; a step already started runs to completion. Keeps page loads short when WP-Cron runs on visitor traffic."
 msgstr ""
 
@@ -420,11 +420,11 @@ msgstr ""
 msgid "Apart from the emails described above, Workflow Captain itself sends no data to other services."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:570 src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:479
+#: src/Admin/SettingsPage.php:570 src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:528
 msgid "Apply"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:580
+#: src/Admin/SetupWizard.php:636
 msgid "Apply and finish setup"
 msgstr ""
 
@@ -473,7 +473,7 @@ msgstr ""
 msgid "At most %d rules per condition, including groups."
 msgstr ""
 
-#: src/SettingsRegistry.php:359
+#: src/SettingsRegistry.php:376
 msgid "At most this many messages from all workflows together to one customer per calendar day of the site. 0: no limit."
 msgstr ""
 
@@ -489,11 +489,16 @@ msgstr ""
 msgid "Automated workflows"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:386
+#. Description of the plugin
+#: workflow-captain.php
+msgid "Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably."
+msgstr ""
+
+#: src/Admin/SetupWizard.php:410
 msgid "Back"
 msgstr ""
 
-#: src/Privacy/Privacy.php:96
+#: src/Privacy/Privacy.php:102
 msgid "Backup of the settings for “undo” (kept 30 days)"
 msgstr ""
 
@@ -509,7 +514,7 @@ msgstr ""
 msgid "Cancel run"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:389
+#: src/Admin/SetupWizard.php:385
 msgid "Cancel setup – nothing is changed"
 msgstr ""
 
@@ -525,7 +530,7 @@ msgstr ""
 msgid "Capabilities saved."
 msgstr ""
 
-#: src/SettingsRegistry.php:343
+#: src/SettingsRegistry.php:360
 msgid "Catch-up limit in hours"
 msgstr ""
 
@@ -533,7 +538,7 @@ msgstr ""
 msgid "Change"
 msgstr ""
 
-#: src/SettingsRegistry.php:354
+#: src/SettingsRegistry.php:371
 msgid "Change log entries"
 msgstr ""
 
@@ -545,7 +550,7 @@ msgstr ""
 msgid "Changes from the import"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:555
+#: src/Admin/SetupWizard.php:611
 msgid "Changes of the setup"
 msgstr ""
 
@@ -626,7 +631,7 @@ msgstr ""
 msgid "Correlation %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:761 src/Admin/SetupWizard.php:423 src/Admin/SetupWizard.php:457
+#: src/Admin/SettingsPage.php:761 src/Admin/SetupWizard.php:470 src/Admin/SetupWizard.php:504
 msgid "Country profile"
 msgstr ""
 
@@ -635,7 +640,7 @@ msgstr ""
 msgid "Created (%s)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:479 src/Admin/SetupWizard.php:555
+#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:528 src/Admin/SetupWizard.php:611
 msgid "Current"
 msgstr ""
 
@@ -643,7 +648,7 @@ msgstr ""
 msgid "Current page"
 msgstr ""
 
-#. translators: %s: e-mail address of the site
+#. translators: %s: email address of the site
 #: src/Admin/SettingsPage.php:394
 msgid "Currently that is %s."
 msgstr ""
@@ -660,7 +665,7 @@ msgstr ""
 msgid "Customer"
 msgstr ""
 
-#: src/SettingsRegistry.php:366
+#: src/SettingsRegistry.php:383
 msgid "Daily notice email to the site operator address"
 msgstr ""
 
@@ -696,15 +701,15 @@ msgstr ""
 msgid "Decision: a run stops when it is unclear whether a message has already gone out, or when a step is overdue for too long. A person continues or cancels it."
 msgstr ""
 
-#: src/SettingsRegistry.php:349
+#: src/SettingsRegistry.php:366
 msgid "Default 30 days, at most 180. Check with your legal advisor which retention period applies to your business."
 msgstr ""
 
-#: src/SettingsRegistry.php:350
+#: src/SettingsRegistry.php:367
 msgid "Default 30 days, at most 180; applies to completed, failed and canceled runs, open ones are kept. Logs contain no message content or event data except the copy in the run."
 msgstr ""
 
-#: src/SettingsRegistry.php:351
+#: src/SettingsRegistry.php:368
 msgid "Default 90 days, at most 180. The defaults are a suggestion pending legal review."
 msgstr ""
 
@@ -720,23 +725,23 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: src/SettingsRegistry.php:355
+#: src/SettingsRegistry.php:372
 msgid "Delete all data when the plugin is deleted"
 msgstr ""
 
-#: src/SettingsRegistry.php:349
+#: src/SettingsRegistry.php:366
 msgid "Delete completed events after (days)"
 msgstr ""
 
-#: src/SettingsRegistry.php:350
+#: src/SettingsRegistry.php:367
 msgid "Delete completed runs with step log after (days)"
 msgstr ""
 
-#: src/SettingsRegistry.php:351
+#: src/SettingsRegistry.php:368
 msgid "Delete failed and paused events after (days)"
 msgstr ""
 
-#: src/SettingsRegistry.php:352
+#: src/SettingsRegistry.php:369
 msgid "Delete tags and notes after (days)"
 msgstr ""
 
@@ -813,7 +818,7 @@ msgstr ""
 msgid "Else"
 msgstr ""
 
-#: src/Privacy/Privacy.php:108
+#: src/Privacy/Privacy.php:114
 msgid "Email address"
 msgstr ""
 
@@ -829,12 +834,12 @@ msgstr ""
 msgid "Emergency pause turned on"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:496
-msgid "Empty fields keep today’s behaviour: the sender of WordPress or your mail plugin, replies to the sender, no footer."
+#: src/Admin/SetupWizard.php:552
+msgid "Empty fields keep today’s behavior: the sender of WordPress or your mail plugin, replies to the sender, no footer."
 msgstr ""
 
-#: src/SettingsRegistry.php:362
-msgid "Empty: the sender WordPress or your mail plugin sets (today’s behaviour). Use an address of your own domain, otherwise messages may land in spam."
+#: src/SettingsRegistry.php:379
+msgid "Empty: the sender WordPress or your mail plugin sets (today’s behavior). Use an address of your own domain, otherwise messages may land in spam."
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:142 src/Admin/WorkflowsPage.php:315
@@ -883,7 +888,7 @@ msgstr ""
 msgid "European Union (general)"
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:173 src/Admin/WorkflowsPage.php:251 src/Admin/WorkflowsPage.php:749 src/Admin/WorkflowsPage.php:851 src/Privacy/Privacy.php:200 src/Privacy/Privacy.php:222
+#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:173 src/Admin/WorkflowsPage.php:251 src/Admin/WorkflowsPage.php:749 src/Admin/WorkflowsPage.php:851 src/Privacy/Privacy.php:206 src/Privacy/Privacy.php:228
 msgid "Event"
 msgstr ""
 
@@ -923,7 +928,7 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
-#: src/SettingsRegistry.php:340
+#: src/SettingsRegistry.php:357
 msgid "Events and steps per worker pass"
 msgstr ""
 
@@ -943,7 +948,7 @@ msgstr ""
 msgid "Events:"
 msgstr ""
 
-#: src/Plugin.php:489
+#: src/Plugin.php:521
 msgid "Every minute (Workflow Captain)"
 msgstr ""
 
@@ -999,7 +1004,7 @@ msgstr ""
 msgid "Filter"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:580
+#: src/Admin/SetupWizard.php:636
 msgid "Finish setup"
 msgstr ""
 
@@ -1011,7 +1016,7 @@ msgstr ""
 msgid "First page"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:425 src/Admin/SetupWizard.php:528 src/Admin/SetupWizard.php:530
+#: src/Admin/SetupWizard.php:472 src/Admin/SetupWizard.php:584 src/Admin/SetupWizard.php:586
 msgid "First recipe"
 msgstr ""
 
@@ -1023,7 +1028,7 @@ msgstr ""
 msgid "Flow (JSON)"
 msgstr ""
 
-#: src/SettingsRegistry.php:364
+#: src/SettingsRegistry.php:381
 msgid "Footer of messages to customers"
 msgstr ""
 
@@ -1032,7 +1037,7 @@ msgstr ""
 msgid "For an email address, export and erasure also cover the settings of Workflow Captain: the recipients of the daily notice email, the sender and reply-to address of the messages and the backup of the settings for “undo”, which is kept for %s. On erasure the address is removed from the recipients and from the backup; a sender or reply-to address in the current settings is kept, because it is an operating setting, and the erasure report says so."
 msgstr ""
 
-#: src/SettingsRegistry.php:365
+#: src/SettingsRegistry.php:382
 msgid "For schedules, delays in days, the quiet time, the calendar day of the daily limit and the times shown in these pages. Empty: the time zone of WordPress (Settings → General). Stored times stay in UTC; a change applies from the next step on."
 msgstr ""
 
@@ -1040,7 +1045,7 @@ msgstr ""
 msgid "For support: “Events → Download diagnostics”. The file contains no personal data and no secrets."
 msgstr ""
 
-#: src/SettingsRegistry.php:345
+#: src/SettingsRegistry.php:362
 msgid "For test environments and trying things out. “Redirect messages”: every message from a workflow goes to the first recipient of the notice email (otherwise to the site’s address), with “[Test]” in the subject. “Do not execute anything”: workflows run, but no step takes effect; each step is only logged as skipped. The constant WORKFLOW_CAPTAIN_TEST_MODE in wp-config.php takes precedence."
 msgstr ""
 
@@ -1104,7 +1109,7 @@ msgstr ""
 msgid "How execution works"
 msgstr ""
 
-#: src/SettingsRegistry.php:346
+#: src/SettingsRegistry.php:363
 msgid "How often an event or step is retried after a temporary error, with growing intervals (1 min to 24 hrs). After that, an event is shown as failed and a step needs a decision. Messages with an unclear outcome are never retried automatically."
 msgstr ""
 
@@ -1160,7 +1165,7 @@ msgstr ""
 msgid "In the editor, only serialization (one run per object at a time) can be set per workflow; the limits above apply to all workflows."
 msgstr ""
 
-#: src/SettingsRegistry.php:370
+#: src/SettingsRegistry.php:387
 msgid "In the workflow editor you can then also choose all users with these roles as recipients (at most 50 addresses per message). With nothing selected: the site’s address or the holders of the fixed capabilities."
 msgstr ""
 
@@ -1277,15 +1282,15 @@ msgstr ""
 msgid "Loop stopped"
 msgstr ""
 
-#: src/SettingsRegistry.php:341
+#: src/SettingsRegistry.php:358
 msgid "Maximum concurrent steps on this site"
 msgstr ""
 
-#: src/SettingsRegistry.php:342
+#: src/SettingsRegistry.php:359
 msgid "Maximum concurrent steps per workflow"
 msgstr ""
 
-#: src/SettingsRegistry.php:348
+#: src/SettingsRegistry.php:365
 msgid "Maximum depth of a chain of workflows"
 msgstr ""
 
@@ -1305,11 +1310,11 @@ msgstr ""
 msgid "Messages"
 msgstr ""
 
-#: src/SettingsRegistry.php:356
+#: src/SettingsRegistry.php:373
 msgid "Messages from workflows to customers (“Message to user”) are not sent during the quiet time; they wait until it ends. Off, or the same hour as “until”: no quiet time. Times in the time zone of Workflow Captain. Messages to the site operator are not held back."
 msgstr ""
 
-#: src/SettingsRegistry.php:359
+#: src/SettingsRegistry.php:376
 msgid "Messages per customer and day"
 msgstr ""
 
@@ -1325,7 +1330,7 @@ msgstr ""
 msgid "Monday"
 msgstr ""
 
-#: src/SettingsRegistry.php:340
+#: src/SettingsRegistry.php:357
 msgid "More per pass works through a backlog faster but makes each pass longer. Choose a smaller value if memory is low or your host allows only short run times."
 msgstr ""
 
@@ -1337,7 +1342,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: src/SettingsRegistry.php:361
+#: src/SettingsRegistry.php:378
 msgid "Name shown as sender of messages from workflows. Used together with the sender address."
 msgstr ""
 
@@ -1349,7 +1354,7 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:557 src/Admin/SetupWizard.php:555 src/Admin/WorkflowsPage.php:554
+#: src/Admin/SettingsPage.php:557 src/Admin/SetupWizard.php:611 src/Admin/WorkflowsPage.php:554
 msgid "New"
 msgstr ""
 
@@ -1369,7 +1374,7 @@ msgstr ""
 msgid "Newer entries"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:382
+#: src/Admin/SetupWizard.php:397
 msgid "Next"
 msgstr ""
 
@@ -1449,11 +1454,11 @@ msgstr ""
 msgid "No provider known yet."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:531
+#: src/Admin/SetupWizard.php:587
 msgid "No recipe"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:572
+#: src/Admin/SetupWizard.php:628
 msgid "No recipe will be added."
 msgstr ""
 
@@ -1461,7 +1466,7 @@ msgstr ""
 msgid "No runs."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:553
+#: src/Admin/SetupWizard.php:609
 msgid "No setting will be changed."
 msgstr ""
 
@@ -1550,19 +1555,19 @@ msgstr ""
 msgid "Not sent: this recipient group is no longer released."
 msgstr ""
 
-#: src/Admin/ViolationTexts.php:107 src/Admin/WorkflowsPage.php:83 src/Privacy/Privacy.php:282
+#: src/Admin/ViolationTexts.php:107 src/Admin/WorkflowsPage.php:83 src/Privacy/Privacy.php:288
 msgid "Note"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:594
+#: src/Admin/SetupWizard.php:650
 msgid "Nothing was changed."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:602
+#: src/Admin/SetupWizard.php:658
 msgid "Nothing was changed:"
 msgstr ""
 
-#: src/SettingsRegistry.php:369
+#: src/SettingsRegistry.php:386
 msgid "Notice types"
 msgstr ""
 
@@ -1574,7 +1579,7 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:852 src/Privacy/Privacy.php:201 src/Privacy/Privacy.php:223
+#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:852 src/Privacy/Privacy.php:207 src/Privacy/Privacy.php:229
 msgid "Object"
 msgstr ""
 
@@ -1586,7 +1591,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: src/SettingsRegistry.php:355
+#: src/SettingsRegistry.php:372
 msgid "Off (default): When the plugin is deleted, events, runs, workflows and settings are kept so that a reinstall can pick up where it left off. On: When the plugin is deleted, all Workflow Captain tables, settings and capabilities on this site are permanently removed. Switching it on needs the confirmation word below."
 msgstr ""
 
@@ -1594,11 +1599,11 @@ msgstr ""
 msgid "Older entries"
 msgstr ""
 
-#: src/SettingsRegistry.php:358
+#: src/SettingsRegistry.php:375
 msgid "On other days, messages to customers wait for the next sending day. At least one day."
 msgstr ""
 
-#: src/SettingsRegistry.php:353
+#: src/SettingsRegistry.php:370
 msgid "On: Credentials (for example from an add-on's connections) are only stored if WORKFLOW_CAPTAIN_SECRET_KEY is set in wp-config.php. Without your own key, encryption depends on the WordPress salts; if they change, stored secrets are lost. Stored values remain readable."
 msgstr ""
 
@@ -1625,7 +1630,7 @@ msgstr ""
 msgid "Only runs with: %s."
 msgstr ""
 
-#: src/SettingsRegistry.php:366
+#: src/SettingsRegistry.php:383
 msgid "Only sent when decisions are waiting, events have failed, work is stuck or the emergency pause is on. Without event contents."
 msgstr ""
 
@@ -1633,7 +1638,7 @@ msgstr ""
 msgid "Only the selected values are changed. You can undo this for 30 days, until the next import, reset or profile."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:610
+#: src/Admin/SetupWizard.php:666
 msgid "Open the new draft"
 msgstr ""
 
@@ -1714,7 +1719,11 @@ msgstr ""
 msgid "Placeholders such as {{data.total_minor}} write the raw value: amounts in the smallest currency unit, times in UTC. Add a modifier to write them in the language of the message: {{data.total_minor|money}}, {{occurred_at|date}}, {{data.count|number}}."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:549
+#: src/Admin/SetupWizard.php:432
+msgid "Please correct the following:"
+msgstr ""
+
+#: src/Admin/SetupWizard.php:605
 msgid "Please correct this first; nothing can be applied:"
 msgstr ""
 
@@ -1726,7 +1735,7 @@ msgstr ""
 msgid "Possibly a duplicate: these recipients already get an email from the core plugin for the same occasion."
 msgstr ""
 
-#: src/SettingsRegistry.php:342
+#: src/SettingsRegistry.php:359
 msgid "Prevents a single workflow from taking all slots; the others still get their turn."
 msgstr ""
 
@@ -1750,11 +1759,11 @@ msgstr ""
 msgid "Processing"
 msgstr ""
 
-#: src/Admin/ProvidersPage.php:133 src/Privacy/Privacy.php:271 src/Privacy/Privacy.php:283
+#: src/Admin/ProvidersPage.php:133 src/Privacy/Privacy.php:277 src/Privacy/Privacy.php:289
 msgid "Product"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:764 src/Admin/SetupWizard.php:459
+#: src/Admin/SettingsPage.php:764 src/Admin/SetupWizard.php:512
 msgid "Profile"
 msgstr ""
 
@@ -1771,19 +1780,19 @@ msgid "Promotional messages contain a link to unsubscribe. If it is used, the ti
 msgstr ""
 
 #. translators: %s: name of the country profile
-#: src/Admin/SettingsPage.php:775 src/Admin/SetupWizard.php:473
+#: src/Admin/SettingsPage.php:775 src/Admin/SetupWizard.php:522
 msgid "Proposal of the profile %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:479
+#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:528
 msgid "Proposed"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:479
+#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:528
 msgid "Proposed changes of the country profile"
 msgstr ""
 
-#: src/SettingsRegistry.php:341
+#: src/SettingsRegistry.php:358
 msgid "Protects the server when many events arrive at once. Further steps wait until a slot is free."
 msgstr ""
 
@@ -1811,11 +1820,11 @@ msgstr ""
 msgid "Queue selected again"
 msgstr ""
 
-#: src/SettingsRegistry.php:356
+#: src/SettingsRegistry.php:373
 msgid "Quiet time from"
 msgstr ""
 
-#: src/SettingsRegistry.php:357
+#: src/SettingsRegistry.php:374
 msgid "Quiet time until"
 msgstr ""
 
@@ -1839,7 +1848,7 @@ msgstr ""
 msgid "Recipe added as draft by the setup assistant"
 msgstr ""
 
-#: src/Privacy/Privacy.php:92
+#: src/Privacy/Privacy.php:98
 msgid "Recipient of the daily notice email"
 msgstr ""
 
@@ -1847,7 +1856,7 @@ msgstr ""
 msgid "Recipient or buyer"
 msgstr ""
 
-#: src/Engine/Actions/NotifyAdmin.php:75 src/SettingsRegistry.php:368
+#: src/Engine/Actions/NotifyAdmin.php:75 src/SettingsRegistry.php:385
 msgid "Recipients"
 msgstr ""
 
@@ -1908,15 +1917,15 @@ msgstr ""
 msgid "Repeat"
 msgstr ""
 
-#: src/SettingsRegistry.php:363
+#: src/SettingsRegistry.php:380
 msgid "Replies to messages from workflows go here. Empty: to the sender."
 msgstr ""
 
-#: src/SettingsRegistry.php:363
+#: src/SettingsRegistry.php:380
 msgid "Reply address"
 msgstr ""
 
-#: src/Privacy/Privacy.php:170
+#: src/Privacy/Privacy.php:176
 msgid "Reply-to address of the messages"
 msgstr ""
 
@@ -1963,7 +1972,7 @@ msgstr ""
 msgid "Retried interrupted database update"
 msgstr ""
 
-#: src/SettingsRegistry.php:346
+#: src/SettingsRegistry.php:363
 msgid "Retries after a temporary error"
 msgstr ""
 
@@ -1971,7 +1980,7 @@ msgstr ""
 msgid "Retry, resume, cancel"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:479 src/Admin/SetupWizard.php:555
+#: src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:528 src/Admin/SetupWizard.php:611
 msgid "Review"
 msgstr ""
 
@@ -1992,7 +2001,7 @@ msgstr ""
 msgid "Roles & capabilities"
 msgstr ""
 
-#: src/SettingsRegistry.php:370
+#: src/SettingsRegistry.php:387
 msgid "Roles as recipients of “Message to site operator”"
 msgstr ""
 
@@ -2046,7 +2055,7 @@ msgstr ""
 msgid "Run not found."
 msgstr ""
 
-#: src/SettingsRegistry.php:344
+#: src/SettingsRegistry.php:361
 msgid "Run time per worker pass in seconds"
 msgstr ""
 
@@ -2163,7 +2172,7 @@ msgstr ""
 msgid "Select event %d"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:487
+#: src/Admin/SetupWizard.php:536
 msgid "Selected values are only taken over after you confirm the summary at the end."
 msgstr ""
 
@@ -2175,23 +2184,23 @@ msgstr ""
 msgid "Send test message"
 msgstr ""
 
-#: src/SettingsRegistry.php:362
+#: src/SettingsRegistry.php:379
 msgid "Sender address"
 msgstr ""
 
-#: src/Privacy/Privacy.php:167
+#: src/Privacy/Privacy.php:173
 msgid "Sender address of the messages"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:424 src/Admin/SetupWizard.php:495
+#: src/Admin/SetupWizard.php:471 src/Admin/SetupWizard.php:544
 msgid "Sender and footer"
 msgstr ""
 
-#: src/SettingsRegistry.php:361
+#: src/SettingsRegistry.php:378
 msgid "Sender name"
 msgstr ""
 
-#: src/Privacy/Privacy.php:100
+#: src/Privacy/Privacy.php:106
 msgid "Sender or reply-to address in the backup of the settings for “undo” (kept 30 days)"
 msgstr ""
 
@@ -2199,11 +2208,11 @@ msgstr ""
 msgid "Sender, footer and time zone"
 msgstr ""
 
-#: src/SettingsRegistry.php:358
+#: src/SettingsRegistry.php:375
 msgid "Sending days"
 msgstr ""
 
-#: src/Privacy/Privacy.php:272 src/Privacy/Privacy.php:284
+#: src/Privacy/Privacy.php:278 src/Privacy/Privacy.php:290
 msgid "Set (UTC)"
 msgstr ""
 
@@ -2232,7 +2241,7 @@ msgstr ""
 msgid "Set to defaults"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:557 src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:479 src/Admin/SetupWizard.php:555
+#: src/Admin/SettingsPage.php:557 src/Admin/SettingsPage.php:782 src/Admin/SetupWizard.php:528 src/Admin/SetupWizard.php:611
 msgid "Setting"
 msgstr ""
 
@@ -2260,7 +2269,7 @@ msgstr ""
 msgid "Settings imported"
 msgstr ""
 
-#: src/Admin/SettingsExtras.php:133
+#: src/Admin/SettingsExtras.php:140
 msgid "Settings of add-ons"
 msgstr ""
 
@@ -2276,7 +2285,7 @@ msgstr ""
 msgid "Settings sections"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:616
+#: src/Admin/SetupWizard.php:672
 msgid "Settings → Status (undo, change log)"
 msgstr ""
 
@@ -2288,7 +2297,7 @@ msgstr ""
 msgid "Setup"
 msgstr ""
 
-#: src/SettingsRegistry.php:367
+#: src/SettingsRegistry.php:384
 msgid "Show Pro hints"
 msgstr ""
 
@@ -2300,12 +2309,12 @@ msgstr ""
 msgid "Show preview"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:769 src/Admin/SetupWizard.php:464
+#: src/Admin/SettingsPage.php:769 src/Admin/SetupWizard.php:517
 msgid "Show proposal"
 msgstr ""
 
-#: src/SettingsRegistry.php:367
-msgid "Shows a grey line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all."
+#: src/SettingsRegistry.php:384
+msgid "Shows a gray line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all."
 msgstr ""
 
 #: src/Engine/Actions/NotifyAdmin.php:60
@@ -2324,11 +2333,11 @@ msgstr ""
 msgid "Skip the message"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:383
+#: src/Admin/SetupWizard.php:399
 msgid "Skip this step"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:291 src/Admin/SetupWizard.php:603
+#: src/Admin/SetupWizard.php:291 src/Admin/SetupWizard.php:659
 msgid "Start setup"
 msgstr ""
 
@@ -2345,11 +2354,11 @@ msgstr ""
 msgid "Started (%s)"
 msgstr ""
 
-#: src/Privacy/Privacy.php:225
+#: src/Privacy/Privacy.php:231
 msgid "Started (UTC)"
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/SchedulesPage.php:119 src/Admin/WorkflowsPage.php:580 src/Admin/WorkflowsPage.php:749 src/Admin/WorkflowsPage.php:882 src/Privacy/Privacy.php:203 src/Privacy/Privacy.php:224
+#: src/Admin/EventsPage.php:134 src/Admin/SchedulesPage.php:119 src/Admin/WorkflowsPage.php:580 src/Admin/WorkflowsPage.php:749 src/Admin/WorkflowsPage.php:882 src/Privacy/Privacy.php:209 src/Privacy/Privacy.php:230
 msgid "State"
 msgstr ""
 
@@ -2361,7 +2370,7 @@ msgstr ""
 msgid "Step"
 msgstr ""
 
-#: src/SettingsRegistry.php:347
+#: src/SettingsRegistry.php:364
 msgid "Step log"
 msgstr ""
 
@@ -2389,11 +2398,11 @@ msgstr[1] ""
 msgid "Storage"
 msgstr ""
 
-#: src/SettingsRegistry.php:353
+#: src/SettingsRegistry.php:370
 msgid "Store secrets only with your own key"
 msgstr ""
 
-#: src/Privacy/Privacy.php:109
+#: src/Privacy/Privacy.php:115
 msgid "Stored as"
 msgstr ""
 
@@ -2430,7 +2439,7 @@ msgstr ""
 msgid "Suggestion – have it checked legally before use."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:426 src/Admin/SetupWizard.php:543
+#: src/Admin/SetupWizard.php:473 src/Admin/SetupWizard.php:599
 msgid "Summary"
 msgstr ""
 
@@ -2446,7 +2455,7 @@ msgstr ""
 msgid "System/WP-CLI"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:81 src/Admin/WorkflowsPage.php:82 src/Privacy/Privacy.php:270
+#: src/Admin/WorkflowsPage.php:81 src/Admin/WorkflowsPage.php:82 src/Privacy/Privacy.php:276
 msgid "Tag"
 msgstr ""
 
@@ -2454,7 +2463,7 @@ msgstr ""
 msgid "Tag: use 1 to 64 lowercase letters, digits, _ or -, starting with a letter or digit."
 msgstr ""
 
-#: src/SettingsRegistry.php:352
+#: src/SettingsRegistry.php:369
 msgid "Tags and notes that workflows set on objects (for example an order or a ticket). 0 (default): no period, they stay until a workflow removes them. Otherwise the daily maintenance deletes those set longer ago than this; a workflow that asks for the tag then no longer finds it. At most 180 days. Check with your legal advisor which period applies."
 msgstr ""
 
@@ -2492,7 +2501,7 @@ msgstr ""
 msgid "Test message handed over. If it does not arrive, check the site's mail delivery."
 msgstr ""
 
-#: src/SettingsRegistry.php:345
+#: src/SettingsRegistry.php:362
 msgid "Test mode"
 msgstr ""
 
@@ -2552,7 +2561,7 @@ msgstr ""
 msgid "The action is no longer available (add-on or connector inactive)."
 msgstr ""
 
-#: src/Privacy/Privacy.php:152
+#: src/Privacy/Privacy.php:158
 msgid "The address is set as sender or reply-to address of Workflow Captain’s messages and was kept, because it is an operating setting. Change it under Settings → Messages."
 msgstr ""
 
@@ -2690,12 +2699,12 @@ msgstr ""
 msgid "The provider of the action changed its contract since publishing."
 msgstr ""
 
-#: src/SettingsRegistry.php:357
+#: src/SettingsRegistry.php:374
 msgid "The quiet time may span midnight, for example 22:00 to 07:00."
 msgstr ""
 
 #. translators: %s: name of the recipe
-#: src/Admin/SetupWizard.php:574
+#: src/Admin/SetupWizard.php:630
 msgid "The recipe “%s” will be added as a draft. It does not run until you publish it."
 msgstr ""
 
@@ -2707,11 +2716,11 @@ msgstr ""
 msgid "The sender is WooCommerce's sender when WooCommerce is active, otherwise WordPress's."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:594 src/Admin/SetupWizard.php:606
+#: src/Admin/SetupWizard.php:650 src/Admin/SetupWizard.php:662
 msgid "The setup is finished."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:793 src/Admin/SetupWizard.php:487
+#: src/Admin/SettingsPage.php:793 src/Admin/SetupWizard.php:536
 msgid "The start and end of the quiet time are taken over together."
 msgstr ""
 
@@ -2811,7 +2820,7 @@ msgstr ""
 msgid "This is the link of a test message. Nothing was changed."
 msgstr ""
 
-#: src/SettingsRegistry.php:354
+#: src/SettingsRegistry.php:371
 msgid "This many of the latest changes (settings, capabilities, emergency pause, approvals) stay visible in the Status tab. Older ones are dropped. The log contains user IDs but no event content."
 msgstr ""
 
@@ -2872,7 +2881,7 @@ msgstr ""
 msgid "Time zone"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:518 src/SettingsRegistry.php:365
+#: src/Admin/SettingsPage.php:518 src/SettingsRegistry.php:382
 msgid "Time zone of Workflow Captain"
 msgstr ""
 
@@ -2885,7 +2894,7 @@ msgstr ""
 msgid "Timestamp (%s)"
 msgstr ""
 
-#: src/Privacy/Privacy.php:202
+#: src/Privacy/Privacy.php:208
 msgid "Timestamp (UTC)"
 msgstr ""
 
@@ -2984,7 +2993,7 @@ msgstr ""
 msgid "Unsubscribe"
 msgstr ""
 
-#: src/Privacy/Privacy.php:295
+#: src/Privacy/Privacy.php:301
 msgid "Unsubscribed (UTC)"
 msgstr ""
 
@@ -2996,7 +3005,7 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
-#: src/SettingsRegistry.php:368
+#: src/SettingsRegistry.php:385
 msgid "Up to ten addresses, separated by commas. Empty: the site's address."
 msgstr ""
 
@@ -3117,7 +3126,7 @@ msgstr ""
 msgid "Weeks"
 msgstr ""
 
-#: src/SettingsRegistry.php:348
+#: src/SettingsRegistry.php:365
 msgid "When a workflow triggers an event that starts another workflow, a chain is created. More deeply nested events are stored but start nothing (loop protection)."
 msgstr ""
 
@@ -3130,7 +3139,7 @@ msgstr ""
 msgid "When something is stuck"
 msgstr ""
 
-#: src/SettingsRegistry.php:360
+#: src/SettingsRegistry.php:377
 msgid "When the limit is reached"
 msgstr ""
 
@@ -3164,7 +3173,7 @@ msgstr ""
 msgid "Workflow Captain is connected to the WordPress tools for exporting and erasing personal data. The export contains the stored events and runs that name the user (as the person who triggered them, as the object or in their data, for example as customer) with their data, tags and notes on the user account and the time of unsubscribing. On erasure, or when a user account is deleted, the user ID is removed from stored events and runs; where the user is the object or is named in their data, the data are removed too. Tags and notes on the user account and the message counters are deleted. The unsubscribe from promotional messages is kept, so that none are sent again."
 msgstr ""
 
-#: src/Privacy/Privacy.php:320
+#: src/Privacy/Privacy.php:326
 msgid "Workflow Captain keeps the unsubscribe from promotional messages, so that none are sent again. It is deleted with the user account."
 msgstr ""
 
@@ -3173,11 +3182,11 @@ msgstr ""
 msgid "Workflow Captain requires PHP %1$s and WordPress %2$s or newer; this site uses PHP %3$s and WordPress %4$s. The plugin stays inactive; saved data is kept."
 msgstr ""
 
-#: src/Privacy/Privacy.php:208
+#: src/Privacy/Privacy.php:214
 msgid "Workflow Captain: Events"
 msgstr ""
 
-#: src/Privacy/Privacy.php:279
+#: src/Privacy/Privacy.php:285
 msgid "Workflow Captain: Notes"
 msgstr ""
 
@@ -3185,15 +3194,15 @@ msgstr ""
 msgid "Workflow Captain: Please check"
 msgstr ""
 
-#: src/Privacy/Privacy.php:217
+#: src/Privacy/Privacy.php:223
 msgid "Workflow Captain: Runs"
 msgstr ""
 
-#: src/Privacy/Privacy.php:105
+#: src/Privacy/Privacy.php:111
 msgid "Workflow Captain: Settings"
 msgstr ""
 
-#: src/Privacy/Privacy.php:267
+#: src/Privacy/Privacy.php:273
 msgid "Workflow Captain: Tags"
 msgstr ""
 
@@ -3202,31 +3211,31 @@ msgstr ""
 msgid "Workflow Captain: Test message from %s"
 msgstr ""
 
-#: src/Plugin.php:77
+#: src/Plugin.php:109
 msgid "Workflow Captain: Test mode “Execute nothing” is active. Workflows run, but no step has any effect."
 msgstr ""
 
-#: src/Plugin.php:77
+#: src/Plugin.php:109
 msgid "Workflow Captain: Test mode “Redirect messages” is active. Messages from workflows go to the test address."
 msgstr ""
 
-#: src/Plugin.php:87
+#: src/Plugin.php:119
 msgid "Workflow Captain: The database comes from a newer version of the plugin. Events and steps are not processed until the newer version is installed again. Nothing was deleted."
 msgstr ""
 
-#: src/Plugin.php:67
+#: src/Plugin.php:99
 msgid "Workflow Captain: The emergency pause is active. Events are saved, but no step is executed."
 msgstr ""
 
-#: src/Privacy/Privacy.php:292
+#: src/Privacy/Privacy.php:298
 msgid "Workflow Captain: Unsubscribed from promotional messages"
 msgstr ""
 
-#: src/Privacy/Privacy.php:65 src/Privacy/Privacy.php:77
+#: src/Privacy/Privacy.php:71 src/Privacy/Privacy.php:83
 msgid "Workflow Captain: notice recipients"
 msgstr ""
 
-#: src/Privacy/Privacy.php:61 src/Privacy/Privacy.php:73
+#: src/Privacy/Privacy.php:67 src/Privacy/Privacy.php:79
 msgid "Workflow Captain: saved events"
 msgstr ""
 
@@ -3312,11 +3321,11 @@ msgstr ""
 msgid "You can start the setup later at any time under Workflow Captain → Setup."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:583
+#: src/Admin/SetupWizard.php:639
 msgid "You can undo the changed settings for 30 days in Settings → Status, until the next import, reset or profile."
 msgstr ""
 
-#: src/Admin/ConnectorsPage.php:35 src/Admin/EventsPage.php:37 src/Admin/EventsPage.php:51 src/Admin/SettingsPage.php:427 src/Admin/SettingsPage.php:487 src/Admin/SettingsPage.php:624 src/Admin/SetupWizard.php:337 src/Admin/TemplatesPage.php:97 src/Admin/WorkflowsPage.php:408 src/Admin/WorkflowsPage.php:419 src/Admin/WorkflowsPage.php:432 src/Admin/WorkflowsPage.php:438 src/Admin/WorkflowsPage.php:449 src/Admin/WorkflowsPage.php:465 src/Admin/WorkflowsPage.php:483 src/Admin/WorkflowsPage.php:512 src/Admin/WorkflowsPage.php:526 src/Plugin.php:453 src/Plugin.php:468
+#: src/Admin/ConnectorsPage.php:35 src/Admin/EventsPage.php:37 src/Admin/EventsPage.php:51 src/Admin/SettingsPage.php:427 src/Admin/SettingsPage.php:487 src/Admin/SettingsPage.php:624 src/Admin/SetupWizard.php:337 src/Admin/TemplatesPage.php:97 src/Admin/WorkflowsPage.php:408 src/Admin/WorkflowsPage.php:419 src/Admin/WorkflowsPage.php:432 src/Admin/WorkflowsPage.php:438 src/Admin/WorkflowsPage.php:449 src/Admin/WorkflowsPage.php:465 src/Admin/WorkflowsPage.php:483 src/Admin/WorkflowsPage.php:512 src/Admin/WorkflowsPage.php:526 src/Plugin.php:485 src/Plugin.php:500
 msgid "You do not have permission to do this."
 msgstr ""
 
@@ -3345,7 +3354,7 @@ msgstr ""
 msgid "Your rights:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:777 src/Admin/SetupWizard.php:476
+#: src/Admin/SettingsPage.php:777 src/Admin/SetupWizard.php:525
 msgid "Your settings already match this profile. Nothing to change."
 msgstr ""
 
@@ -3381,7 +3390,7 @@ msgstr ""
 msgid "any rule (OR)"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:534 src/Admin/TemplatesPage.php:79
+#: src/Admin/SetupWizard.php:590 src/Admin/TemplatesPage.php:79
 msgid "available"
 msgstr ""
 
@@ -3530,7 +3539,7 @@ msgstr ""
 msgid "no adapter (add-on missing, inactive or unlicensed)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:789 src/Admin/SetupWizard.php:450
+#: src/Admin/SettingsPage.php:789 src/Admin/SetupWizard.php:497
 msgid "no legal weight"
 msgstr ""
 
@@ -3563,7 +3572,7 @@ msgstr ""
 msgid "not a whole number"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:534 src/Admin/TemplatesPage.php:79
+#: src/Admin/SetupWizard.php:590 src/Admin/TemplatesPage.php:79
 msgid "not available – you can create a draft, but publishing requires the provider"
 msgstr ""
 
@@ -3705,7 +3714,7 @@ msgstr ""
 msgid "setting vcap_expiry_reminder_days (0 = off, default); can also be turned off under WooCommerce → Settings → Emails"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:612
+#: src/Admin/SetupWizard.php:668
 msgid "the editor shows what is still needed before publishing."
 msgstr ""
 
@@ -3737,7 +3746,7 @@ msgstr ""
 msgid "too long"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:789 src/Admin/SetupWizard.php:450
+#: src/Admin/SettingsPage.php:789 src/Admin/SetupWizard.php:497
 msgid "unchecked – legal review"
 msgstr ""
 
@@ -3777,7 +3786,7 @@ msgstr ""
 msgid "yes – system cron required: wp workflow-captain process"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:566
+#: src/Admin/SetupWizard.php:622
 msgid "your own entry"
 msgstr ""
 
@@ -3785,13 +3794,13 @@ msgstr ""
 msgid "{{data.issued_tickets}} issued tickets are affected. Pass Captain informs the guests itself; this notice is in addition."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:459
+#: src/Admin/SetupWizard.php:512
 msgid "– no profile –"
 msgstr ""
 
 #. translators: %s: entered address
 #: src/Messages.php:58
-msgid "“%s” is not a valid e-mail address and was not saved."
+msgid "“%s” is not a valid email address and was not saved."
 msgstr ""
 
 #. translators: %s: the confirmation word, shown as is (LÖSCHEN or DELETE), never translated
@@ -3799,7 +3808,7 @@ msgstr ""
 msgid "“Delete all data when the plugin is deleted” was not switched on: type %s to confirm."
 msgstr ""
 
-#: src/SettingsRegistry.php:347
+#: src/SettingsRegistry.php:364
 msgid "“Detailed” additionally notes which rule of a condition held (field and operator, never the value) and how long each action took. For finding a problem; it switches back to “Normal” by itself after 7 days."
 msgstr ""
 
@@ -3815,7 +3824,7 @@ msgstr ""
 msgid "“Runs one after another” has an invalid value."
 msgstr ""
 
-#: src/SettingsRegistry.php:360
+#: src/SettingsRegistry.php:377
 msgid "“Send on the next day” keeps every message; “Skip” drops the surplus and notes it in the run."
 msgstr ""
 

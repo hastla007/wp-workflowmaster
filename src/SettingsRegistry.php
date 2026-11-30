@@ -141,10 +141,10 @@ final class SettingsRegistry {
 				$zone = is_scalar( $value ) ? trim( (string) $value ) : '';
 				return in_array( $zone, \DateTimeZone::listIdentifiers(), true ) ? $zone : '';
 			case self::TYPE_TEXT:
-				$text = is_scalar( $value ) ? trim( preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', strip_tags( (string) $value ) ) ?? '' ) : '';
+				$text = is_scalar( $value ) ? trim( preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', self::strip_all_tags( (string) $value ) ) ?? '' ) : '';
 				return self::cut( $text, $f['max'] );
 			case self::TYPE_TEXTAREA:
-				$text = is_scalar( $value ) ? str_replace( array( "\r\n", "\r" ), "\n", strip_tags( (string) $value ) ) : '';
+				$text = is_scalar( $value ) ? str_replace( array( "\r\n", "\r" ), "\n", self::strip_all_tags( (string) $value ) ) : '';
 				return self::cut( trim( preg_replace( '/[\x00-\x08\x0B-\x1F\x7F]+/u', '', $text ) ?? '' ), $f['max'] );
 			case self::TYPE_EMAILS:
 				$list = array();
@@ -232,6 +232,17 @@ final class SettingsRegistry {
 	}
 
 	/** Text shortened to $max characters (multibyte-safe). */
+	/**
+	 * wp_strip_all_tags() (also drops the content of script and style). The fallback only runs outside WordPress, in
+	 * the tests; Plugin Check, final review P6-4.
+	 */
+	public static function strip_all_tags( string $text ): string {
+		if ( function_exists( 'wp_strip_all_tags' ) ) {
+			return wp_strip_all_tags( $text );
+		}
+		return trim( strip_tags( (string) preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $text ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- fallback outside WordPress (tests), same result as wp_strip_all_tags().
+	}
+
 	public static function cut( string $text, int $max ): string {
 		return function_exists( 'mb_substr' ) ? mb_substr( $text, 0, $max, 'UTF-8' ) : substr( $text, 0, $max );
 	}
@@ -300,6 +311,12 @@ final class SettingsRegistry {
 		if ( 'delete_data_on_uninstall' === $key || ! function_exists( 'apply_filters' ) ) {
 			return $value;
 		}
+		/**
+		 * The value in effect of one setting (workflow_captain_setting_<key>), checked like a saved value.
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param mixed $value The saved value.
+		 */
 		$filtered = apply_filters( 'workflow_captain_setting_' . $key, $value );
 		if ( $filtered === $value ) {
 			return $value;
@@ -359,12 +376,12 @@ final class SettingsRegistry {
 			'daily_limit'        => array( __( 'Messages per customer and day', 'workflow-captain' ), __( 'At most this many messages from all workflows together to one customer per calendar day of the site. 0: no limit.', 'workflow-captain' ) ),
 			'daily_limit_action' => array( __( 'When the limit is reached', 'workflow-captain' ), __( '“Send on the next day” keeps every message; “Skip” drops the surplus and notes it in the run.', 'workflow-captain' ) ),
 			'sender_name'        => array( __( 'Sender name', 'workflow-captain' ), __( 'Name shown as sender of messages from workflows. Used together with the sender address.', 'workflow-captain' ) ),
-			'sender_email'       => array( __( 'Sender address', 'workflow-captain' ), __( 'Empty: the sender WordPress or your mail plugin sets (today’s behaviour). Use an address of your own domain, otherwise messages may land in spam.', 'workflow-captain' ) ),
+			'sender_email'       => array( __( 'Sender address', 'workflow-captain' ), __( 'Empty: the sender WordPress or your mail plugin sets (today’s behavior). Use an address of your own domain, otherwise messages may land in spam.', 'workflow-captain' ) ),
 			'reply_to'           => array( __( 'Reply address', 'workflow-captain' ), __( 'Replies to messages from workflows go here. Empty: to the sender.', 'workflow-captain' ) ),
 			'message_footer'     => array( __( 'Footer of messages to customers', 'workflow-captain' ), __( 'Added below every “Message to user”, for example your contact details and links to your legal notice and privacy policy. Placeholders: {site_name}, {site_url}, {privacy_policy_url}. Empty: no footer. Check the wording with your legal advisor.', 'workflow-captain' ) ),
 			'timezone'           => array( __( 'Time zone of Workflow Captain', 'workflow-captain' ), __( 'For schedules, delays in days, the quiet time, the calendar day of the daily limit and the times shown in these pages. Empty: the time zone of WordPress (Settings → General). Stored times stay in UTC; a change applies from the next step on.', 'workflow-captain' ) ),
 			'notify_daily'       => array( __( 'Daily notice email to the site operator address', 'workflow-captain' ), __( 'Only sent when decisions are waiting, events have failed, work is stuck or the emergency pause is on. Without event contents.', 'workflow-captain' ) ),
-			'show_pro_hints'     => array( __( 'Show Pro hints', 'workflow-captain' ), __( 'Shows a grey line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all.', 'workflow-captain' ) ),
+			'show_pro_hints'     => array( __( 'Show Pro hints', 'workflow-captain' ), __( 'Shows a gray line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all.', 'workflow-captain' ) ),
 			'recipients'         => array( __( 'Recipients', 'workflow-captain' ), __( 'Up to ten addresses, separated by commas. Empty: the site\'s address.', 'workflow-captain' ) ),
 			'kinds'              => array( __( 'Notice types', 'workflow-captain' ), '' ),
 			'notify_admin_roles' => array( __( 'Roles as recipients of “Message to site operator”', 'workflow-captain' ), __( 'In the workflow editor you can then also choose all users with these roles as recipients (at most 50 addresses per message). With nothing selected: the site’s address or the holders of the fixed capabilities.', 'workflow-captain' ) ),

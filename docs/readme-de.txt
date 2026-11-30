@@ -126,6 +126,51 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 
 == Changelog ==
 
+= Unreleased =
+* „Nachricht an Benutzer“ hat eine Art: Transaktion (Vorgabe, auch für bestehende Workflows) oder Werbung. Werbenachrichten gehen nur hinaus, wenn ein anderes Plugin die Einwilligung über den Filter workflow_captain_has_consent_v1 bestätigt, nie nach einer Abmeldung und immer mit signiertem Abmeldelink und List-Unsubscribe-Kopfzeilen. Abmeldezeile und Abmeldeseite erscheinen in der Sprache des Empfängers.
+* Englische Quelltexte; deutsche Übersetzungen de_DE (du) und de_DE_formal (Sie) liegen bei und gelten auch für de_AT, de_CH und andere deutsche Sprachvarianten.
+* „Beim Löschen des Plugins alle Daten entfernen“ lässt sich nur mit dem eingetippten Bestätigungswort (LÖSCHEN oder DELETE) einschalten, in WP-CLI mit --confirm; Rückgängig, Import und andere Werkzeuge schalten es nie ein.
+* `wp workflow-captain process` ohne `--limit` nutzt jetzt die Einstellung „Ereignisse und Schritte je Worker-Durchlauf“ (Vorgabe 25) statt fest 100. Mit `--limit=100` im System-Cron bleibt der bisherige Durchsatz.
+* Das Speichern der Einstellungsseiten braucht jetzt das Recht manage_workflow_captain (wie Import, Zurücksetzen und Rückgängig).
+* Datenschutz: Export und Löschung personenbezogener Daten von WordPress erfassen jetzt Adressen in den Empfängern der Hinweise und in der Sicherung der Einstellungen.
+* Datenschutz: Export und Löschung erfassen jetzt auch Markierungen und Notizen an einem Benutzer, und der Export nennt eine Abmeldung (bleibt bei einer Löschung erhalten, damit keine Werbung mehr hinausgeht; verschwindet mit dem Konto).
+* Datenschutz: ein Textvorschlag für die Datenschutzerklärung (Einstellungen → Datenschutz, markiert „vor der Verwendung rechtlich prüfen lassen“), mit den Aufbewahrungsfristen aus den Einstellungen.
+* Einrichtungsassistent (Workflow Captain → Einrichtung): Länderprofil als Vorschlag mit vorher/nachher, Absender und Fußzeile, ein erstes Rezept als Entwurf. Gespeichert wird erst mit „Übernehmen und Einrichtung abschließen“; jeder Schritt lässt sich überspringen.
+* Neue Einstellung „Markierungen und Notizen löschen nach (Tagen)“ (0 = keine Frist, das bisherige Verhalten).
+* Mitgelieferte Vorlagen schreiben Beträge und Zeiten mit den Modifikatoren |money und |date (vorher: „15000 EUR“, eine rohe UTC-Zeit); ihre Markierungen sind englisch (redeemed, canceled). Der Hinweis im Editor nennt die Modifikatoren.
+* Neue Vorlage für den kostenlosen Kern: „Bestellung bezahlt: Kunden danken und Shop-Manager benachrichtigen“ (WooCommerce). Ein neuer Workflow beginnt mit einem englischen Beispiel auf einem verfügbaren Auslöser statt mit einem deutschen Beispiel von Pass Captain.
+* Hilfe, readme und Editor sagen, dass „Bestellung bezahlt“ bei Überweisung, Scheck und Nachnahme nie auslöst, und nennen stattdessen den Statuswechsel auf „In Bearbeitung“.
+* Veröffentlichen, Speichern und Importieren zeigen Befunde als Sätze mit dem Knoten und einem Link „Im Editor zeigen“ statt nur als Codes; der Editor markiert das betroffene Feld (aria-invalid). Das Feld „Empfänger“ hat einen Hilfetext.
+* Von einem Add-on gesperrte Einstellungen werden nie als Änderung gemeldet: `wp workflow-captain settings set` lehnt sie ab, `list` und `get` zeigen die Sperre, und Import-Vorschau, Länderprofil und Einrichtungsassistent markieren gesperrte und von einem Filter gesetzte Felder mit dem wirksamen Wert.
+* Länderprofile übernehmen die Ruhezeit nur mit Beginn und Ende zusammen; die Zeitzone wird nicht vorgeschlagen, wenn die wirksame schon passt, eine leere Zeitzone erscheint als „Zeitzone von WordPress (…)“ und ist nie vorausgewählt.
+* Rückgängig (Einstellungsseite und `wp workflow-captain settings undo`, das jetzt die Änderungen auflistet und vorher fragt; `--yes` überspringt das) stellt nur Felder wieder her, die noch den Wert des Imports, Zurücksetzens oder Profils haben; seitdem erneut geänderte Felder behalten ihren Wert.
+* Das Speichern eines Einstellungsreiters überschreibt die anderen Reiter nicht mehr mit den Werten vom Laden der Seite.
+* Der Reiter „Status“ zeigt alle aufbewahrten Einträge des Änderungsprotokolls (Einstellung „Einträge im Änderungsprotokoll“, bis 500), 25 je Seite.
+* Korrekturen: Ein gesperrtes „Schrittprotokoll“ schreibt keinen täglichen Eintrag „zurückgeschaltet“ mehr; Beschriftungen „Zeitzone der Website“ heißen jetzt „Zeitzone von Workflow Captain“; Zahlentexte nutzen Einzahl und Mehrzahl.
+* Datenschutz: Export und Löschung finden jetzt auch einen Benutzer, der in den Daten eines Ereignisses genannt ist (zum Beispiel `customer_user_id` von WooCommerce-Bestellungen, `author_user_id`) oder dessen Objekt ist, in gespeicherten Ereignissen und in Läufen, auch beim Löschen eines Benutzerkontos; die Daten dieser Ereignisse und Laufkopien werden geleert. Der Export eines Laufs nennt die Daten seiner Ereigniskopie.
+* Datenschutz: Export und Löschung für eine E-Mail-Adresse erfassen auch eine Absender- oder Antwortadresse in der Sicherung der Einstellungen für „Rückgängig“; die Löschung leert sie dort, damit Rückgängig sie nicht zurückbringt.
+* Datenschutz: Ereignisse eines unbekannten Typs, nach erneutem Lesen verworfene und von der Schleifengrenze gestoppte Ereignisse behalten Benutzer-ID und Daten nicht mehr. Der Vorschlag für die Datenschutzerklärung und diese readme sagen jetzt, wann die Benutzer-ID entfernt wird, und nennen die Adressen im Export der Einstellungen.
+* Pausieren eines Workflows hält jetzt auch seine offenen Läufe an (keine weiteren Nachrichten); Fortsetzen lässt sie weiterlaufen. Archivierte Workflows beenden ihre offenen Läufe weiter.
+* Der Testmodus gilt je Lauf: Ein im Testmodus gestarteter Lauf bleibt bis zum Ende ein Testlauf, auch wenn der Testmodus inzwischen ausgeschaltet wird (Einschalten wirkt weiter sofort). Die Laufansicht zeigt „Testlauf“.
+* Laufansichten: Schritte, die wegen der Ruhezeit oder der Tagesgrenze zurückgestellt sind, sagen das mit der Zeit, bis zu der sie warten; Gründe und Fehler wie mail_failed werden in Worten erklärt (der Code bleibt sichtbar); „Eingetreten“ steht in der Zeitzone von Workflow Captain.
+* Korrektur: Die tägliche Hinweis-Mail nutzt je Zeile Einzahl oder Mehrzahl („1 Lauf braucht eine Entscheidung“) und setzt einen Absendernamen nur, wenn WooCommerce einen hat.
+* Sicherheit: Ungültige Adressen und Werte, die in den Einstellungen eingegeben wurden, erscheinen in den Fehlermeldungen als reiner Text (escaped).
+* Sicherheit (für Add-ons): SafeHttp lässt Authorization, Cookie, Signatur und andere geheime Kopfzeilen bei einer Weiterleitung auf einen anderen Host, Port oder ein anderes Schema weg, folgt 301/302 nach POST als GET ohne Body und lehnt mit transport:no_curl ab, wenn cURL die geprüfte IP nicht festhalten kann. InboundGuard zählt die Ratenbegrenzung nur für korrekt signierte Anfragen (Fehlversuche getrennt, beantwortet mit too_many_failures), speichert Nonces atomar, und seine Transients heißen workflow_captain_*, damit die Deinstallation sie entfernt.
+* Korrekturen: Das erste Speichern der Einstellungen protokolliert nicht mehr jedes Feld als geändert; Absender-Einstellungen erscheinen im Änderungsprotokoll, Absender- und Antwortadresse sind dort maskiert; ein Platz der Tagesgrenze geht bei einer fehlgeschlagenen Mail an den Tag zurück, an dem er genommen wurde; Zeitplanliste und Rückgängig zeigen Zeiten in der Zeitzone von Workflow Captain; Zurücksetzen kennt die Bereiche Allgemein und Nachrichten.
+* Versandregeln für Nachrichten an Kunden: Ruhezeit, Versandtage und eine Grenze für Nachrichten je Kunde und Tag. Außerhalb des Fensters wartet eine Nachricht; über der Grenze wartet sie auf den nächsten Tag oder wird übersprungen (Einstellung).
+* Absendername, Absenderadresse, Antwortadresse und eine Fußzeile für Nachrichten (Einstellungen → Nachrichten); leere Felder behalten das bisherige Verhalten.
+* Eigene Zeitzone von Workflow Captain für Zeitpläne, Wartezeiten in Tagen, die Ruhezeit, die Tagesgrenze und die Zeiten im Admin (leer: die Zeitzone von WordPress).
+* Ausführliches Schrittprotokoll zur Fehlersuche; es schaltet sich nach 7 Tagen von selbst auf normal zurück.
+* „Nachricht an Benutzer“ kann bis zu zehn Sprachfassungen haben: Die Profilsprache des Empfängers wählt eine aus, und Platzhalter mit |date, |day, |number und |money schreiben in dieser Sprache.
+* Pro-Hinweise (eine graue Textzeile am Ende eines Einstellungsreiters, abschaltbar; keine Werbung, keine Daten werden gesendet) und Felder von Add-ons in den Einstellungsreitern.
+* Für Entwickler: Adapter-Vertrag 0.3.0. Vertrag 0.2.0 brachte Suspend, Halt und Waiting und die Hooks workflow_captain_waiting_v1, workflow_captain_has_consent_v1 und workflow_captain_settings_fields_v1; Vertrag 0.3.0 ergänzt workflow_captain_setting_source_v1, workflow_captain_setting_locked_v1 und workflow_captain_unsubscribed_v1. Jeder Hook nennt seine Plugin- und Vertragsversion (@since und docs/SDK.md).
+* Korrektur: Abmeldeseite und Abmeldezeile sind wieder deutsch für Empfänger mit de_AT, de_CH, de_CH_informal und anderen deutschen Sprachvarianten (die deutsche Ersatzsprache ging nach dem Wechsel in die Sprache des Empfängers verloren).
+* Korrektur: Ohne die PHP-Erweiterung intl stehen Zahlen und Beträge für die Schweiz und Liechtenstein als 1’234.56 (vorher 1.234,56).
+* Einrichtungsassistent: „Schritt überspringen“ und „Zurück“ funktionieren auch bei einer ungültigen Adresse im Formular; Fehler stehen oben im Schritt, werden Screenreadern angesagt und verlinken auf ihr Feld.
+* Die Beschreibung auf der Seite „Plugins“ ist englisch und übersetzt.
+* Seiten im Frontend prüfen den Plan der Worker-Warteschlange nicht mehr (mit Action Scheduler drei Datenbankabfragen weniger); Admin, Cron und WP-CLI tun es weiter.
+* Plugin Check meldet keine Fehler (wp_strip_all_tags() statt strip_tags(), Begründungen für die übrigen Escape-Hinweise).
+
 = 0.2.0 =
 * Mindestversionen: PHP 8.5 und WordPress 7.0; darunter bleibt das Plugin mit einem Hinweis inaktiv. Der WooCommerce-Adapter braucht WooCommerce 11.2.2. Website-Zustand empfiehlt ein Update, wenn der Datenbankserver älter als MySQL 9.7 bzw. MariaDB 12.3 ist (keine Sperre).
 * Workflow-Engine: Workflows, Versionen, Läufe, Schritte, Bedingungen, Wartezeiten, Aktionen der Version 1.

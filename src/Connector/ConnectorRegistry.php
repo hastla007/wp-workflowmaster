@@ -88,7 +88,7 @@ final class ConnectorRegistry {
 		 * Whether the runtime for own connectors may run on this site (WF-CONNECTOR-12). Free by default until F-18a
 		 * is answered; an add-on such as Workflow Captain Pro may switch it off. The core checks no license.
 		 *
-		 * @since 0.2.0
+		 * @since 0.3.0 (contract 0.2.0)
 		 * @param bool   $allowed
 		 * @param string $key Connector key.
 		 */

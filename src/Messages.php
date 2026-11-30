@@ -1,7 +1,7 @@
 <?php
 /**
  * Sender, reply address and footer of messages from workflows (SET-WC-10, decision S6: free in every core; white
- * label stays with an add-on). Empty fields keep today's behaviour: WordPress' sender (or the one an SMTP or shop
+ * label stays with an add-on). Empty fields keep today's behavior: WordPress' sender (or the one an SMTP or shop
  * plugin sets), no Reply-To, no footer.
  *
  * - Sender and reply address apply to every message a workflow sends (notify.user and notify.admin).
@@ -55,7 +55,7 @@ final class Messages {
 				if ( '' !== $raw && '' === $clean[ $key ] && ! in_array( 'wfc-' . $key, $codes, true ) ) {
 					// settings_errors() prints the message as HTML: the entered text is escaped here (P4-3).
 					/* translators: %s: entered address */
-					add_settings_error( Settings::OPTION, 'wfc-' . $key, sprintf( __( '“%s” is not a valid e-mail address and was not saved.', 'workflow-captain' ), esc_html( $raw ) ), 'error' );
+					add_settings_error( Settings::OPTION, 'wfc-' . $key, sprintf( __( '“%s” is not a valid email address and was not saved.', 'workflow-captain' ), esc_html( $raw ) ), 'error' );
 				}
 			}
 		}

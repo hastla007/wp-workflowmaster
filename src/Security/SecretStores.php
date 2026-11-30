@@ -25,6 +25,12 @@ final class SecretStores {
 
 	/** @return array<string,array{context:string,load:callable,save:callable}> */
 	public static function registered(): array {
+		/**
+		 * Stores of encrypted secrets of add-ons, for re-encryption after a key change.
+		 *
+		 * @since 0.2.0 (contract 0.1.0)
+		 * @param array $stores Default empty; each with context, load and save.
+		 */
 		$stores = function_exists( 'apply_filters' ) ? apply_filters( 'workflow_captain_secret_stores', array() ) : array();
 		return array_filter( is_array( $stores ) ? $stores : array(), static fn( $s ) => is_array( $s ) && is_string( $s['context'] ?? null ) && is_callable( $s['load'] ?? null ) && is_callable( $s['save'] ?? null ) );
 	}

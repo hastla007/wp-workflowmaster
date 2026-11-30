@@ -39,7 +39,7 @@ final class TemplatesPage {
 			/**
 			 * Additional template files (absolute paths to JSON in the export format of Workflow Captain).
 			 *
-			 * @since 0.2.0
+			 * @since 0.2.0 (contract 0.1.0)
 			 * @param string[] $files
 			 */
 			$files = function_exists( 'apply_filters' ) ? (array) apply_filters( 'workflow_captain_templates', $files ) : $files;

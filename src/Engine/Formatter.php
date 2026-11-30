@@ -132,6 +132,17 @@ final class Formatter {
 		return number_format( $value, $decimals, $point, $thousands );
 	}
 
+	/** Fallback without ext-intl: language and region of a locale ("de_CH_informal" → de, CH). */
+	private static function parts( string $locale ): array {
+		$parts = explode( '_', $locale );
+		return array( strtolower( $parts[0] ), strtoupper( $parts[1] ?? '' ) );
+	}
+
+	/** Switzerland and Liechtenstein write 1’234.56, also in German and Italian (as ext-intl does), final review P3-8. */
+	private static function swiss( string $locale ): bool {
+		return in_array( self::parts( $locale )[1], array( 'CH', 'LI' ), true );
+	}
+
 	private static function money( float $major, string $currency, int $exp, string $locale ): string {
 		if ( self::intl() ) {
 			$f = new \NumberFormatter( $locale, \NumberFormatter::CURRENCY );
@@ -142,13 +153,21 @@ final class Formatter {
 				return $out;
 			}
 		}
-		$number = self::number( $major, $exp, $locale );
-		return str_starts_with( $locale, 'en' ) ? $currency . ' ' . $number : $number . ' ' . $currency;
+		list( $lang )   = self::parts( $locale );
+		$swiss          = self::swiss( $locale );
+		list( , $group ) = self::separators( $locale );
+		// Amounts in Swiss French have a decimal point, unlike plain numbers there (CLDR, as ext-intl writes them).
+		$number = $swiss ? number_format( $major, $exp, '.', $group ) : self::number( $major, $exp, $locale );
+		$first  = 'en' === $lang || ( $swiss && in_array( $lang, array( 'de', 'it' ), true ) );
+		return $first ? $currency . ' ' . $number : $number . ' ' . $currency;
 	}
 
 	/** Fallback without ext-intl: [decimal point, thousands separator] of a language. */
 	private static function separators( string $locale ): array {
-		$lang = strtok( $locale, '_' );
+		list( $lang ) = self::parts( $locale );
+		if ( self::swiss( $locale ) ) {
+			return 'fr' === $lang ? array( ',', "\u{202F}" ) : array( '.', "\u{2019}" );
+		}
 		if ( in_array( $lang, array( 'de', 'es', 'it', 'nl', 'pt', 'da', 'tr', 'id' ), true ) ) {
 			return array( ',', '.' );
 		}

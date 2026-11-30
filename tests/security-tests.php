@@ -375,3 +375,18 @@ $GLOBALS['wfc_test_settings_errors'] = array();
 $wfc_msgs = implode( "\n", array_column( $GLOBALS['wfc_test_settings_errors'], 'message' ) );
 check( 'P4-3 settings errors: entered sender, reply-to, recipients and numbers are escaped', 4 <= count( $GLOBALS['wfc_test_settings_errors'] ) && ! preg_match( '/<(img|svg|script|b)\b/i', $wfc_msgs ) && str_contains( $wfc_msgs, '&lt;img src=x' ) && str_contains( $wfc_msgs, '&lt;svg' ) && str_contains( $wfc_msgs, '&lt;b onmouseover' ) );
 $GLOBALS['wfc_test_settings_errors'] = array();
+// Final review P6-4 (Plugin Check): no bare strip_tags() in shipped code, Time::html() and the Deferred exceptions of
+// Pacing carry a reasoned phpcs:ignore. The real Plugin Check runs on a test site (docs/RELEASE-CHECKLIST.md).
+$wfc_pc_bad = array();
+$wfc_pc_it  = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( __DIR__ ) . '/src', FilesystemIterator::SKIP_DOTS ) );
+foreach ( $wfc_pc_it as $wfc_pc_file ) {
+	foreach ( file( (string) $wfc_pc_file ) as $wfc_pc_no => $wfc_pc_line ) {
+		if ( preg_match( '/(?<![\w:>])strip_tags\(/', $wfc_pc_line ) && ! str_contains( $wfc_pc_line, 'phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags --' ) ) {
+			$wfc_pc_bad[] = basename( (string) $wfc_pc_file ) . ':' . ( $wfc_pc_no + 1 );
+		}
+	}
+}
+check( 'P6-4 shipped code uses wp_strip_all_tags() (fallback for the tests only, with reason)', array() === $wfc_pc_bad );
+check( 'P6-4 strip_all_tags() drops tags and trims', 'a b' === \WorkflowCaptain\SettingsRegistry::strip_all_tags( ' a <b>b</b> ' ) );
+$wfc_pc_pacing = (string) file_get_contents( dirname( __DIR__ ) . '/src/Engine/Pacing.php' );
+check( 'P6-4 both Deferred exceptions of Pacing carry a reasoned phpcs:ignore', 2 === substr_count( $wfc_pc_pacing, 'throw new Deferred(' ) && 2 === substr_count( $wfc_pc_pacing, '// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped --' ) );

@@ -247,7 +247,7 @@ final class SettingsPage {
 		$source = function_exists( 'apply_filters' ) ? apply_filters( 'workflow_captain_setting_source_v1', '', $key ) : '';
 		if ( is_string( $source ) && '' !== trim( $source ) ) {
 			/* translators: 1: who sets the value (e.g. the network administrator), 2: value in effect */
-			return sprintf( __( 'Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted.', 'workflow-captain' ), trim( function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $source ) : strip_tags( $source ) ), '' === $value ? '–' : $value );
+			return sprintf( __( 'Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted.', 'workflow-captain' ), trim( \WorkflowCaptain\SettingsRegistry::strip_all_tags( $source ) ), '' === $value ? '–' : $value );
 		}
 		/* translators: 1: filter name, 2: value in effect */
 		return sprintf( __( 'The filter %1$s sets this value to “%2$s”. The value in the field stays saved; it applies again only without the filter.', 'workflow-captain' ), 'workflow_captain_setting_' . $key, '' === $value ? '–' : $value );
@@ -390,7 +390,7 @@ final class SettingsPage {
 		if ( $invalid ) {
 			echo '<p id="wfc-recipients-error" class="wfc-field-error" style="color:#b32d2e">' . esc_html( $errors['wfc-recipients'] ) . '</p>';
 		}
-		/* translators: %s: e-mail address of the site */
+		/* translators: %s: email address of the site */
 		echo '<p id="wfc-recipients-help" class="description">' . esc_html( $texts['recipients'][1] . ' ' . sprintf( __( 'Currently that is %s.', 'workflow-captain' ), (string) get_option( 'admin_email' ) ) . ' ' . __( 'The sender is WooCommerce\'s sender when WooCommerce is active, otherwise WordPress\'s.', 'workflow-captain' ) ) . '</p>';
 		if ( $active['recipients'] !== $c['recipients'] ) {
 			echo '<p class="description">' . esc_html( self::filter_note( 'recipients', $active['recipients'] ) ) . '</p>';
@@ -873,7 +873,7 @@ final class SettingsPage {
 		/**
 		 * Labels of audit entries written by add-ons (key => label); core labels cannot be replaced.
 		 *
-		 * @since 0.2.0
+		 * @since 0.3.0 (contract 0.2.0)
 		 * @param array<string,string> $labels
 		 */
 		$extra = apply_filters( 'workflow_captain_audit_labels_v1', array() );

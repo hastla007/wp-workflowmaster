@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Workflow Captain
  * Plugin URI:        https://github.com/hastla007/wp-workflowmaster
- * Description:       Automatisierungsbaukasten der Captain Suite. Diese Fassung enthält den Ereignis-Abnehmer (Consumer): Speicher, Wiederholung, Schleifenschutz und die Anmeldeschnittstelle für Adapter.
+ * Description:       Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably.
  * Version:           0.2.0
  * Requires at least: 7.0
  * Requires PHP:      8.5
@@ -84,10 +84,9 @@ add_action(
 		load_plugin_textdomain( 'workflow-captain', false, dirname( plugin_basename( WORKFLOW_CAPTAIN_FILE ) ) . '/languages' );
 		// Other German locales (de_AT, de_CH, de_CH_informal …) have no file of their own; WordPress would show English.
 		// "informal" variants get du (de_DE), all others Sie (de_DE_formal), round 2 P6. Own files still win.
-		$locale = determine_locale();
-		if ( ! is_textdomain_loaded( 'workflow-captain' ) && str_starts_with( $locale, 'de_' ) ) {
-			load_textdomain( 'workflow-captain', WORKFLOW_CAPTAIN_PATH . 'languages/workflow-captain-' . \WorkflowCaptain\Plugin::german_fallback( $locale ) . '.mo', $locale );
-		}
+		\WorkflowCaptain\Plugin::load_german_fallback( determine_locale() );
 	},
 	0
 );
+// switch_to_locale() and switch_to_user_locale() reload the text domain without the fallback (final review P5-1).
+add_action( 'change_locale', array( '\WorkflowCaptain\Plugin', 'load_german_fallback' ) );

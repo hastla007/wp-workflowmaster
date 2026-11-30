@@ -2842,7 +2842,7 @@ msgstr "„Am nächsten Tag senden“ behält jede Nachricht; „Überspringen�
 msgid "Choose at least one sending day. The days were not changed."
 msgstr "Wähle mindestens einen Sendetag. Die Tage wurden nicht geändert."
 
-msgid "Empty: the sender WordPress or your mail plugin sets (today’s behaviour). Use an address of your own domain, otherwise messages may land in spam."
+msgid "Empty: the sender WordPress or your mail plugin sets (today’s behavior). Use an address of your own domain, otherwise messages may land in spam."
 msgstr "Leer: der Absender, den WordPress oder dein Mail-Plugin setzt (bisheriges Verhalten). Verwende eine Adresse deiner eigenen Domain, sonst landen Nachrichten leicht im Spam."
 
 msgid "Added below every “Message to user”, for example your contact details and links to your legal notice and privacy policy. Placeholders: {site_name}, {site_url}, {privacy_policy_url}. Empty: no footer. Check the wording with your legal advisor."
@@ -2867,7 +2867,7 @@ msgid "Sender name"
 msgstr "Absendername"
 
 #, php-format
-msgid "“%s” is not a valid e-mail address and was not saved."
+msgid "“%s” is not a valid email address and was not saved."
 msgstr "„%s“ ist keine gültige E-Mail-Adresse und wurde nicht gespeichert."
 
 #, php-format
@@ -3046,7 +3046,7 @@ msgstr "Einstellungen von Add-ons"
 msgid "Show Pro hints"
 msgstr "Pro-Hinweise zeigen"
 
-msgid "Shows a grey line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all."
+msgid "Shows a gray line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all."
 msgstr "Zeigt am Ende eines Reiters eine graue Textzeile, wenn ein kostenpflichtiges Add-on für diesen Reiter mehr bietet. Nur Text, keine Werbung, es werden keine Daten gesendet. Aus: gar keine Hinweise."
 
 msgid "Add language version"
@@ -3253,7 +3253,7 @@ msgid "Changes of the setup"
 msgstr "Änderungen der Einrichtung"
 
 #: src/Admin/SetupWizard.php:471
-msgid "Empty fields keep today’s behaviour: the sender of WordPress or your mail plugin, replies to the sender, no footer."
+msgid "Empty fields keep today’s behavior: the sender of WordPress or your mail plugin, replies to the sender, no footer."
 msgstr "Leere Felder behalten das heutige Verhalten: Absender von WordPress oder deinem Mail-Plugin, Antworten an den Absender, keine Fußzeile."
 
 #: src/Admin/SetupWizard.php:545
@@ -3633,3 +3633,9 @@ msgstr "Ja: Nachrichten gehen an die Testadresse."
 
 msgid "Yes: no step takes effect, steps are only logged."
 msgstr "Ja: Kein Schritt wirkt, die Schritte werden nur protokolliert."
+
+msgid "Please correct the following:"
+msgstr "Bitte Folgendes korrigieren:"
+
+msgid "Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably."
+msgstr "Automatisierungsbaukasten der Captain Suite: Ereignisse speichern, Workflows im visuellen Editor bauen und zuverlässig ausführen."

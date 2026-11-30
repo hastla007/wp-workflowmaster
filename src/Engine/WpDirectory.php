@@ -80,7 +80,7 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 		/**
 		 * Whether a user consented to promotional messages from this site.
 		 *
-		 * @since 0.3.0
+		 * @since 0.3.0 (contract 0.2.0)
 		 * @param bool  $consent Default false.
 		 * @param int   $user_id WordPress user ID.
 		 * @param array $context workflow_id and event (type of the triggering event).

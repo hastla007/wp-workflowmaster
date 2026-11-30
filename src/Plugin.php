@@ -24,6 +24,38 @@ final class Plugin {
 		return str_contains( $locale, 'informal' ) ? 'de_DE' : 'de_DE_formal';
 	}
 
+	/**
+	 * Loads the German fallback file for a German locale without a file of its own (de_AT, de_CH, de_CH_informal …).
+	 *
+	 * Runs on init and on the action change_locale: switch_to_locale() and switch_to_user_locale() reload the text
+	 * domain just in time, which finds no file for de_AT and would show English (unsubscribe page and line, final
+	 * review P5-1). A file of its own for the locale (in languages/ or from translate.wordpress.org) always wins.
+	 */
+	public static function load_german_fallback( $locale ): void {
+		$locale = (string) $locale;
+		if ( ! str_starts_with( $locale, 'de_' ) || is_textdomain_loaded( 'workflow-captain' ) || self::has_own_translation( $locale ) ) {
+			return;
+		}
+		// Drops the empty placeholder the just-in-time loader left behind; reloadable, so a later switch loads again.
+		unload_textdomain( 'workflow-captain', true );
+		load_textdomain( 'workflow-captain', WORKFLOW_CAPTAIN_PATH . 'languages/workflow-captain-' . self::german_fallback( $locale ) . '.mo', $locale );
+	}
+
+	/**
+	 * Whether a file for exactly this locale exists. The registry names the folder where WordPress found one
+	 * (wp-content/languages/plugins first), but falls back to the plugin's own folder when it found none.
+	 */
+	private static function has_own_translation( string $locale ): bool {
+		global $wp_textdomain_registry;
+		$path = WORKFLOW_CAPTAIN_PATH . 'languages/';
+		if ( $wp_textdomain_registry instanceof \WP_Textdomain_Registry ) {
+			$found = $wp_textdomain_registry->get( 'workflow-captain', $locale );
+			$path  = is_string( $found ) ? trailingslashit( $found ) : $path;
+		}
+		$file = $path . 'workflow-captain-' . $locale;
+		return is_readable( $file . '.mo' ) || is_readable( $file . '.l10n.php' );
+	}
+
 
 	const ADAPTERS_OPTION = 'workflow_captain_adapters';
 	const REJECTED_OPTION = 'workflow_captain_rejected';
@@ -90,7 +122,7 @@ final class Plugin {
 			);
 		}
 		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
-		add_action( 'init', array( self::class, 'schedule_events' ) );
+		add_action( 'init', array( self::class, 'schedule_events_on_init' ) );
 		add_action( 'init', array( $this, 'register_adapters' ), 20 );
 		add_action( 'init', array( $this, 'register_connectors' ), 20 );
 		add_action( 'init', array( $this, 'announce_waiting' ), 20 );
@@ -137,7 +169,7 @@ final class Plugin {
 		/**
 		 * Workflow Captain has booted. Adapters register on "workflow_captain_register_adapters_v1" (init, priority 20).
 		 *
-		 * @since 0.1.0
+		 * @since 0.1.0 (contract 0.1.0)
 		 */
 		do_action( 'workflow_captain_loaded', $this );
 	}
@@ -148,7 +180,7 @@ final class Plugin {
 			/**
 			 * The workflow engine that starts runs for stored events. Until it exists nothing starts.
 			 *
-			 * @since 0.1.0
+			 * @since 0.1.0 (contract 0.1.0)
 			 * @param Dispatcher $dispatcher
 			 */
 			$dispatcher = apply_filters( 'workflow_captain_dispatcher', $this->engine() );
@@ -186,7 +218,7 @@ final class Plugin {
 			/**
 			 * Register further actions: $registry->add( new My_Action() ). Only commands of SPEC-suite-events 8.1.
 			 *
-			 * @since 0.2.0
+			 * @since 0.2.0 (contract 0.1.0)
 			 * @param \WorkflowCaptain\Engine\ActionRegistry $registry
 			 */
 			do_action( 'workflow_captain_actions_v1', $actions );
@@ -197,7 +229,7 @@ final class Plugin {
 			 * Runs whose definition lives outside this site (network workflows of a multisite network, spec section 17):
 			 * an add-on sets resolver, gate and observer. Without them such runs pause ("foreign_unavailable").
 			 *
-			 * @since 0.2.0
+			 * @since 0.3.0 (contract 0.2.0)
 			 * @param \WorkflowCaptain\Engine\ForeignRuns $foreign
 			 */
 			do_action( 'workflow_captain_foreign_runs_v1', $this->engine->foreign() );
@@ -273,7 +305,7 @@ final class Plugin {
 		 * Register own connectors here: $registry->add( $manifest, new My_Connector_Adapter() ). Format of the manifest:
 		 * docs/CONNECTOR-CONTRACT.md. A connector stays off until the operator enables it.
 		 *
-		 * @since 0.2.0
+		 * @since 0.2.0 (contract 0.1.0)
 		 * @param \WorkflowCaptain\Connector\ConnectorRegistry $registry
 		 */
 		do_action( 'workflow_captain_register_connectors_v1', $this->connectors() );
@@ -317,7 +349,7 @@ final class Plugin {
 		/**
 		 * Register adapters here: $registry->add( new My_Adapter() ). Interface version: WORKFLOW_CAPTAIN_CONTRACT_VERSION.
 		 *
-		 * @since 0.1.0
+		 * @since 0.1.0 (contract 0.1.0)
 		 * @param AdapterRegistry $registry
 		 */
 		do_action( 'workflow_captain_register_adapters_v1', $this->adapters );
@@ -354,7 +386,7 @@ final class Plugin {
 		/**
 		 * Events handled per worker run.
 		 *
-		 * @since 0.1.0
+		 * @since 0.1.0 (contract 0.1.0)
 		 * @param int $limit
 		 */
 		$this->work( max( 1, min( 200, (int) apply_filters( 'workflow_captain_worker_batch', Settings::get()['batch'] ) ) ) );
@@ -491,9 +523,19 @@ final class Plugin {
 		return $schedules;
 	}
 
-	public static function schedule_events(): void {
+	/**
+	 * On init the plan of the worker queue is checked only in the admin, in cron and in WP-CLI: in Action Scheduler
+	 * that costs three database queries, which every front-end page paid before (final review P6-3). Cron requests
+	 * (also those WP-Cron spawns from front-end visits) and activation or update still repair a missing plan.
+	 */
+	public static function schedule_events_on_init(): void {
+		self::schedule_events( is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) );
+	}
+
+	/** Plans the worker queue (when $queue) and the daily maintenance. Activation and update call it directly. */
+	public static function schedule_events( bool $queue = true ): void {
 		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
-		if ( did_action( 'init' ) || doing_action( 'init' ) || ! function_exists( 'as_schedule_recurring_action' ) ) {
+		if ( $queue && ( did_action( 'init' ) || doing_action( 'init' ) || ! function_exists( 'as_schedule_recurring_action' ) ) ) {
 			Scheduler::ensure();
 		}
 		if ( ! wp_next_scheduled( Install::CRON_DAILY ) ) {

@@ -70,6 +70,12 @@ final class TestMode {
 			$mode = (int) Settings::get()['test_mode'];
 		}
 		if ( function_exists( 'apply_filters' ) ) {
+			/**
+			 * Test mode of the site (SET-WC-14): 0 off, 1 redirect messages, 2 run nothing.
+			 *
+			 * @since 0.3.0 (contract 0.2.0)
+			 * @param int $mode From the constant WORKFLOW_CAPTAIN_TEST_MODE or the setting.
+			 */
 			$mode = (int) apply_filters( 'workflow_captain_test_mode', $mode );
 		}
 		return in_array( $mode, array( self::OFF, self::REDIRECT, self::DRY ), true ) ? $mode : self::DRY;
