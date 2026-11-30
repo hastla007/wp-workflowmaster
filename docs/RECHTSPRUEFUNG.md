@@ -1,6 +1,6 @@
 # Mappe für die Rechtsprüfung – Workflow Captain
 
-Stand: 24.11.2026. Diese Mappe bündelt alle Punkte, die in diesem Repository auf eine rechtliche Prüfung warten (Stichworte „Rechtsprüfung“, „ungeprüft“, „Rechtsgrundlage“ in [`../TODO.md`](../TODO.md), [`OPTIONS.md`](OPTIONS.md), [`SPEC-suite-events.md`](SPEC-suite-events.md), [`LOESCHUNG.md`](LOESCHUNG.md), [`ENTSCHEIDUNGSVORLAGE.md`](ENTSCHEIDUNGSVORLAGE.md), [`SPEC-open-questions.md`](SPEC-open-questions.md), `readme.txt` und dem Code).
+Stand: 30.11.2026. Diese Mappe bündelt alle Punkte, die in diesem Repository auf eine rechtliche Prüfung warten (Stichworte „Rechtsprüfung“, „ungeprüft“, „Rechtsgrundlage“ in [`../TODO.md`](../TODO.md), [`OPTIONS.md`](OPTIONS.md), [`SPEC-suite-events.md`](SPEC-suite-events.md), [`LOESCHUNG.md`](LOESCHUNG.md), [`ENTSCHEIDUNGSVORLAGE.md`](ENTSCHEIDUNGSVORLAGE.md), [`SPEC-open-questions.md`](SPEC-open-questions.md), `readme.txt` und dem Code).
 
 **Was diese Mappe ist:** eine Beschreibung des heutigen technischen Stands mit Fragen und Optionen. Sie enthält keine rechtliche Bewertung und keine Empfehlung, welche Lösung rechtlich zulässig ist. Wo das Repository selbst unklar oder widersprüchlich ist, steht das als **offene Frage** dabei.
 
@@ -35,14 +35,15 @@ Rollen: Die **Inhaberin** ist die Herstellerin der Software. Der **Betreiber** i
 
 | Datenart | Zweck | Speicherort | Frist heute | Empfänger / Drittland |
 |---|---|---|---|---|
-| Ereignis (Art, Kennnummer des Gegenstands, Status, Betrag, Zeit) mit Benutzer-ID des Auslösers | Abläufe ausführen, Fehler wiederholen, Abläufe nachvollziehbar machen (R-12.2) | Datenbank der Website (eigene Tabelle) | erledigt: 30 Tage; fehlgeschlagen/pausiert: 90 Tage; Betreiber kann 1–180 Tage einstellen, darüber nur mit Pro. Die Benutzer-ID wird geleert, sobald kein Ablauf mehr darauf wartet | keine; bleibt auf der Website |
-| Ablauf („Lauf“) mit Kopie des Ereignisses und Schrittprotokoll | wie oben | Datenbank der Website | 30 Tage nach Ende (1–180 einstellbar); noch offene Abläufe bleiben bis zum Ende | keine |
+| Ereignis (Art, Kennnummer des Gegenstands, Status, Betrag, Zeit) mit Benutzer-ID des Auslösers und Benutzer-IDs in den Daten (z. B. `customer_user_id` des Kunden einer Bestellung) | Abläufe ausführen, Fehler wiederholen, Abläufe nachvollziehbar machen (R-12.2) | Datenbank der Website (eigene Tabelle) | erledigt: 30 Tage; fehlgeschlagen/pausiert: 90 Tage; Betreiber kann 1–180 Tage einstellen, darüber nur mit Pro. Benutzer-ID des Auslösers und Daten werden geleert, sobald das Ereignis verarbeitet ist und kein Ablauf darauf wartet (ebenso bei unbekanntem Typ, verworfenem und wegen Schleife gestopptem Ereignis); wartet ein Ablauf darauf oder ist es fehlgeschlagen/pausiert, bleiben sie bis zur Löschung des Ereignisses | keine; bleibt auf der Website |
+| Ablauf („Lauf“) mit Kopie des Ereignisses (mit Daten und Benutzer-IDs) und Schrittprotokoll | wie oben | Datenbank der Website | die Kopie bleibt so lange wie der Ablauf: 30 Tage nach Ende (1–180 einstellbar); noch offene Abläufe bleiben bis zum Ende | keine |
 | E-Mail-Adresse des Kunden | Versand einer Nachricht aus einem Ablauf | **nicht gespeichert**; beim Versand aus dem Benutzerkonto gelesen | – | Mailversand über WordPress bzw. das Mail-Plugin des Betreibers (welcher Mailanbieter, entscheidet der Betreiber) |
 | Inhalt der Nachricht an Kunden (Betreff, Text, ggf. Fußzeile, bei Werbung Abmeldezeile) | Transaktions- oder Werbenachricht | nicht gespeichert (im Protokoll nur Ergebnis, z. B. „gesendet“ oder „übersprungen: keine Einwilligung“) | – | Kunde; Mailanbieter des Betreibers |
 | Abmeldevermerk (Zeitpunkt der Abmeldung von Werbung) | keine Werbung mehr an diese Person | Benutzerkonto in WordPress (je Website) | unbegrenzt; bleibt auch bei Deinstallation, außer der Betreiber wählt „alle Daten entfernen“ | keine |
 | Tageszähler (Kalendertag, Benutzer-ID, Zahl der Nachrichten) | Höchstzahl Nachrichten je Kunde und Tag | Datenbank der Website | 2 Tage; bei Löschanfrage oder gelöschtem Konto sofort | keine |
-| Schlagwörter und Notizen an Gegenständen (vom Betreiber im Ablauf festgelegter Text) | Markieren, Merken | Datenbank der Website | **keine Frist** (bis zur Löschung) – siehe RP-09 | keine |
+| Schlagwörter und Notizen an Gegenständen (vom Betreiber im Ablauf festgelegter Text) | Markieren, Merken | Datenbank der Website | Vorgabe **keine Frist** (bis ein Ablauf sie entfernt); Betreiber kann 1–180 Tage einstellen (`retention_tags_notes`, SET-WC-34) – siehe RP-09 | keine |
 | Empfänger der täglichen Hinweis-Mail (bis zu zehn Adressen, meist Mitarbeitende des Betreibers) | Betriebshinweise an den Betreiber | Einstellungen der Website | bis zur Änderung; in der Sicherung für „Rückgängig“ 30 Tage | Empfänger selbst |
+| Absender- und Antwortadresse der Nachrichten | Versand der Nachrichten aus Abläufen | Einstellungen der Website | bis zur Änderung; in der Sicherung für „Rückgängig“ 30 Tage | Empfänger der Nachrichten |
 | Änderungsprotokoll (Zeit, Benutzer-ID der ändernden Person, Art der Änderung) | Nachvollziehbarkeit sicherheitsrelevanter Einstellungen | Einstellungen der Website | die letzten 50 Einträge (10–500 einstellbar) | keine |
 | Ausgehende Webhooks (nur Pro) | Weitergabe von Ereignissen an Systeme, die der Betreiber angibt | Ausgangswarteschlange in der Datenbank der Website | gesendet: 7 Tage; fehlgeschlagen: 30 Tage ([`LOESCHUNG.md`](LOESCHUNG.md)) | **beliebiges Ziel, das der Betreiber einträgt**; Land hängt vom Ziel ab |
 | Verbindung zu n8n (nur Pro) | Weitergabe an das Automatisierungswerkzeug n8n | wie Webhooks | wie Webhooks | n8n Cloud (Anbieter des Dienstes) oder selbst betriebenes n8n; **Standort/Drittland von n8n Cloud ist im Repository nicht beschrieben** (offene Frage, RP-03) |
@@ -55,8 +56,8 @@ Nachweise: [`OPTIONS.md`](OPTIONS.md) (Tabellen, Fristen), `readme.txt` Abschnit
 
 Workflow Captain meldet sich bei den Datenschutz-Werkzeugen von WordPress an („Persönliche Daten exportieren“ / „Persönliche Daten löschen“):
 
-- **Auskunft** nennt die gespeicherten Ereignisse und Abläufe einer Person sowie ihre Adresse, wenn sie Empfänger der Hinweis-Mail ist.
-- **Löschung** anonymisiert die Benutzer-ID in Ereignissen und Abläufen, löscht die Tageszähler und entfernt die Adresse aus den Hinweis-Empfängern und der Sicherung. Geschäftsdaten der anderen Produkte (Bestellungen, Rechnungen, Gutscheine, Provisionen) löscht Workflow Captain nie; sie unterliegen den Regeln des jeweiligen Produkts.
+- **Auskunft** nennt die gespeicherten Ereignisse und Abläufe, in denen die Person als Auslöser, als Gegenstand (Objekt vom Typ Benutzer) oder in den Daten (Feld `…user_id`, z. B. `customer_user_id`) steht, mit ihren Daten (auch die Daten der Ereigniskopie im Ablauf); dazu Schlagwörter und Notizen am Benutzerkonto, den Abmeldevermerk und ihre Adresse, wenn sie Empfänger der Hinweis-Mail, Absender- oder Antwortadresse ist oder in der Sicherung der Einstellungen steht.
+- **Löschung** entfernt die Benutzer-ID des Auslösers aus Ereignissen und Abläufen; ist die Person Gegenstand oder steht sie in den Daten, werden auch die Daten geleert (der Gegenstand selbst bleibt, siehe Abschnitt 5). Sie löscht die Tageszähler sowie Schlagwörter und Notizen am Benutzerkonto und entfernt die Adresse aus den Hinweis-Empfängern und aus der Sicherung (dort auch als Absender- oder Antwortadresse). Behalten werden der Abmeldevermerk (damit keine Werbung mehr hinausgeht; er geht mit dem Benutzerkonto) und eine Absender- oder Antwortadresse in den aktuellen Einstellungen (Betriebseinstellung, Entscheidung der Inhaberin vom 24.11.2026); der Löschbericht nennt beides. Geschäftsdaten der anderen Produkte (Bestellungen, Rechnungen, Gutscheine, Provisionen) löscht Workflow Captain nie; sie unterliegen den Regeln des jeweiligen Produkts.
 - Beim Löschen eines Benutzerkontos und beim Löschen eines Partners im Partnerprogramm wird ebenfalls anonymisiert.
 
 ---
@@ -158,7 +159,7 @@ Workflow Captain meldet sich bei den Datenschutz-Werkzeugen von WordPress an (�
 - Die Abmeldung gilt je Website und betrifft **nur Werbung**, keine Transaktionsnachrichten.
 - Gespeichert wird der Zeitpunkt der Abmeldung im Benutzerkonto, unbefristet; bei Deinstallation bleibt er erhalten, außer der Betreiber wählt „alle Daten entfernen“.
 - Ändern sich die Sicherheitsschlüssel der Website, werden ältere Links ungültig; die Seite meldet dann „Dieser Abmelde-Link ist nicht (mehr) gültig.“ (Folge der Bauweise, `src/Unsubscribe.php`).
-- Die **Auskunft** (Abschnitt 1.4) enthält den Abmeldevermerk heute **nicht**; die Löschung entfernt ihn nicht (Stand `src/Privacy/Privacy.php`). [`OPTIONS.md`](OPTIONS.md) vermerkt dazu „Aufbewahrung und Auskunft: Rechtsprüfung“.
+- Die **Auskunft** (Abschnitt 1.4) nennt den Abmeldevermerk seit SET-WC-34; die Löschung entfernt ihn nicht und sagt das im Löschbericht (Stand `src/Privacy/Privacy.php`). [`OPTIONS.md`](OPTIONS.md) vermerkt dazu „Aufbewahrung und Auskunft: Rechtsprüfung“.
 
 **Heutige Platzhaltertexte (deutsche Übersetzung, Du-Form; daneben gibt es eine Sie-Fassung):**
 - Abmeldezeile in der Mail: „Wenn du diese Nachrichten nicht mehr erhalten möchtest: [Link]“
@@ -231,12 +232,13 @@ Technische Grenzen, innerhalb derer die Werte liegen müssen: Ruhezeit in vollen
 | erledigte Ereignisse | 30 Tage | 1–180 Tage (darüber nur mit Pro) |
 | fehlgeschlagene oder pausierte Ereignisse | 90 Tage | 1–180 Tage |
 | erledigte Abläufe mit Schrittprotokoll | 30 Tage nach Ende | 1–180 Tage |
-| Benutzer-ID im Ereignis | geleert, sobald kein Ablauf mehr wartet | – |
+| Benutzer-ID und Daten im Ereignis | geleert, sobald das Ereignis verarbeitet ist und kein Ablauf darauf wartet; sonst bis zur Löschung des Ereignisses | – |
+| Kopie des Ereignisses im Ablauf (mit Benutzer-ID und Daten) | so lange wie der Ablauf | wie Abläufe |
 | Tageszähler | 2 Tage | – |
 | Sicherung der Einstellungen (inkl. Hinweis-Empfänger) | 30 Tage | – |
 | Änderungsprotokoll | letzte 50 Einträge | 10–500 Einträge |
-| Schlagwörter, Notizen | keine Frist | – (RP-09) |
-| Abmeldevermerk | keine Frist | – (RP-05) |
+| Schlagwörter, Notizen | keine Frist | 0–180 Tage (0 = keine Frist), RP-09 |
+| Abmeldevermerk | solange das Benutzerkonto besteht | – (RP-05) |
 | Ausgangswarteschlange Webhooks (Pro) | gesendet 7, fehlgeschlagen 30 Tage | laut [`LOESCHUNG.md`](LOESCHUNG.md) |
 
 Entschieden ist (F-04/E-S7, 23.11.2026): 30 und 90 Tage bleiben Vorgabe, bis 180 Tage frei verlängerbar. „Welche Frist rechtlich nötig ist, bleibt Sache der Rechtsprüfung“ (R-12.4). Kürzere Fristen wirken bei der nächsten täglichen Wartung auch auf ältere Einträge.
@@ -252,9 +254,9 @@ Entschieden ist (F-04/E-S7, 23.11.2026): 30 und 90 Tage bleiben Vorgabe, bis 180
 **Frage an die Prüferin:** Brauchen Schlagwörter und Notizen eine Aufbewahrungsfrist, und welcher Text soll als Baustein für die Datenschutzerklärung des Betreibers mitgeliefert werden?
 
 **Heutiger Stand:**
-- Abläufe können Gegenständen (z. B. Bestellungen) Schlagwörter und Notizen anhängen. Der Text stammt vom Betreiber; Personenbezug entsteht nur, wenn er ihn hineinschreibt. Es gibt **keine Frist**; die Fristen aus RP-08 erfassen sie nicht (`readme.txt`).
-- WordPress bietet Plugins an, einen Textvorschlag für die Datenschutzerklärung der Website bereitzustellen (Seite „Datenschutz“ im Admin). Workflow Captain liefert dort **heute keinen** Text.
-- **Offene Frage (Widerspruch im Repository):** [`LOESCHUNG.md`](LOESCHUNG.md) sagt, Notizen mit Benutzerbezug würden mit exportiert und gelöscht. Spezifikation R-12.5 verlangt, dass Auskunft und Löschung auch Markierungen und Notizen erfassen. Der heutige Code von Auskunft und Löschung (`src/Privacy/Privacy.php`) behandelt Ereignisse, Abläufe, Tageszähler und Hinweis-Empfänger, **aber keine Schlagwörter oder Notizen**. Das ist vor oder mit der Rechtsprüfung technisch zu klären.
+- Abläufe können Gegenständen (z. B. Bestellungen) Schlagwörter und Notizen anhängen. Der Text stammt vom Betreiber; Personenbezug entsteht nur, wenn er ihn hineinschreibt. Vorgabe ist **keine Frist**; seit SET-WC-34 kann der Betreiber unter „Datenschutz & Aufbewahrung“ eine Frist von 1–180 Tagen einstellen (`retention_tags_notes`, `readme.txt`).
+- Seit SET-WC-34 erfassen Auskunft und Löschung Schlagwörter und Notizen, deren Gegenstand das Benutzerkonto ist (`src/Privacy/Privacy.php`, `export_marks()` und `erase_tags_notes_of_user()`); beim Löschen eines Benutzerkontos werden sie ebenfalls gelöscht. Schlagwörter und Notizen an anderen Gegenständen (z. B. einer Bestellung der Person) erfasst die Auskunft nicht; ihr Text stammt vom Betreiber.
+- Workflow Captain liefert über die WordPress-Funktion für Datenschutztexte einen **Vorschlag** („Vorschlag – rechtlich prüfen“, `src/Privacy/PolicyText.php`) mit den eingestellten Fristen. Sein Wortlaut ist Teil dieses Prüfpunkts.
 
 **Optionen für Schlagwörter/Notizen:** (a) keine Frist, Hinweis an Betreiber; (b) einstellbare Frist; (c) Löschen zusammen mit dem Gegenstand.
 
@@ -337,7 +339,8 @@ Diese Entscheidungen sind gebaut oder festgelegt. Die Prüferin kann sie bestät
 
 1. **Benutzer-ID in Webhooks** (RP-03): „ohne Personendaten“ in [`LOESCHUNG.md`](LOESCHUNG.md) gegen R-12.1 (Benutzer-ID ist personenbezogen); Umsetzung liegt im Pro-Repository.
 2. **Standort von n8n Cloud** / Auftragsverarbeitung (RP-03): nicht beschrieben.
-3. **Schlagwörter und Notizen in Auskunft und Löschung** (RP-09): [`LOESCHUNG.md`](LOESCHUNG.md) und R-12.5 sagen ja, der Code erfasst sie heute nicht.
-4. **Abmeldevermerk in Auskunft und Löschung** (RP-05): heute nicht erfasst; Frist offen.
+3. **Benutzer-IDs in Ereignisdaten und als Gegenstand** (R-12.5, Stand 30.11.2026): Auskunft und Löschung erfassen seit dem 30.11.2026 auch Ereignisse und Abläufe, in denen die Person nicht Auslöser ist, sondern Gegenstand (z. B. `user.registered`) oder in einem Datenfeld `…user_id` steht (z. B. `customer_user_id` einer Bestellung). Bei der Löschung werden Auslöser und Daten geleert; **die Benutzer-ID als Gegenstand des Ereignisses bleibt stehen** (wie beim Löschen eines Partners). Zu prüfen: ob das genügt oder ob auch der Gegenstand entfernt bzw. das Ereignis gelöscht werden muss, und welchen Umfang die Auskunft haben muss (heute: Art, Gegenstand, Zeit, Zustand und alle Daten des Ereignisses bzw. der Kopie im Ablauf).
+4. **Abmeldevermerk in Auskunft und Löschung** (RP-05): seit SET-WC-34 in der Auskunft; bei der Löschung bewusst behalten (geht mit dem Benutzerkonto). Rechtsgrundlage und Frist offen.
 5. **„Bestätigte Rechtsgrundlage“** bei Bewertungseinladungen (RP-02): Bedeutung im Repository nicht beschrieben.
 6. **Steuerliche Werte der Länderprofile** (RP-07): welche gemeint sind, ist nicht beschrieben.
+7. **Sicherung der Einstellungen in Auskunft und Löschung** (SET-WC-29): Eine frühere Absender- oder Antwortadresse in der Sicherung für „Rückgängig“ wird seit dem 30.11.2026 in der Auskunft genannt und bei der Löschung dort geleert (die aktuelle bleibt als Betriebseinstellung). Zu prüfen: ob die Sicherung so behandelt werden muss.

@@ -85,11 +85,20 @@ interface EventStore {
 	/** @return array<string,array<string,int>> Count per product and state. */
 	public function count_by_product(): array;
 
-	/** @return array<int,array<string,mixed>> Every row whose actor is this user (R-12.5). */
-	public function by_actor( int $user_id, int $limit, int $offset ): array;
+	/**
+	 * Every row that names this user (R-12.5, C-13): as actor, as object (subject of type "user") or in a data field
+	 * "…user_id" (Privacy\UserRef). Ordered by id; $offset counts matching rows.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function by_user( int $user_id, int $limit, int $offset ): array;
 
-	/** Removes the actor from every row of this user, in column and envelope (R-12.5). Returns the count. */
-	public function anonymize_actor( int $user_id, string $now ): int;
+	/**
+	 * Removes the user from every row (R-12.5): where the user is only the actor, the actor goes (column and envelope);
+	 * where the user is the object or named in data, actor and data are cleared. The object (subject) stays. Returns
+	 * the count of rows changed.
+	 */
+	public function anonymize_user( int $user_id, string $now ): int;
 
 	/**
 	 * Clears actor and data of every row of a product whose subject is $subject_type/$subject_id or whose data names

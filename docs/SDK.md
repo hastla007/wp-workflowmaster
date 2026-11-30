@@ -238,13 +238,13 @@ Am Ende eines Reiters steht danach eine graue Hinweiszeile, wenn die statische L
 
 | Ort | Was liegt dort | Personenbezug | Frist |
 |---|---|---|---|
-| Ereignisspeicher | Umschlag | `actor_user_id`; wird geleert, sobald kein Lauf mehr darauf wartet | erledigt 30 Tage, `dead_letter`/`paused` 90 Tage (Vorschlag, F-04) |
-| Lauf | Kopie des Umschlags | `actor_user_id` | erledigte Läufe 30 Tage; offene bleiben |
+| Ereignisspeicher | Umschlag | `actor_user_id`, `subject` vom Typ `user`, Datenfelder `…user_id` (z. B. `customer_user_id`, `author_user_id`); `actor_user_id` und `data` werden geleert, sobald das Ereignis verarbeitet ist und kein Lauf darauf wartet, ebenso bei `unknown_type`, `discarded` und `loop_blocked`; wartet ein Lauf oder steht es auf `dead_letter`/`paused`, bleiben sie bis zur Löschung | erledigt 30 Tage, `dead_letter`/`paused` 90 Tage (Vorschlag, F-04) |
+| Lauf | Kopie des Umschlags | wie im Ereignisspeicher; die Kopie bleibt so lange wie der Lauf | erledigte Läufe 30 Tage; offene bleiben |
 | Schritt | Zustand, redigiertes Ergebnis | keiner | mit dem Lauf |
 | Markierungen, Notizen | Text des Betreibers am Objekt | keiner, solange der Betreiber keinen hineinschreibt | bis zur Löschung |
 | Mail | Adresse wird zur Ausführung aufgelöst | Adresse wird nicht gespeichert | – |
 
-Export und Löschung persönlicher Daten über die Werkzeuge von WordPress erfassen Ereignisse und Läufe. Beim Löschen eines Benutzers und bei `affiliate.affiliate.erased` werden die Einträge anonymisiert (R-12.5). Die Fristen stehen unter dem Vorbehalt der Rechtsprüfung.
+Export und Löschung persönlicher Daten über die Werkzeuge von WordPress erfassen Ereignisse und Läufe, in denen der Benutzer als `actor_user_id`, als `subject` vom Typ `user` oder in einem Datenfeld steht, dessen Name auf `user_id` endet (`Privacy\UserRef`); der Export eines Laufs nennt auch die Daten seiner Kopie. Beim Löschen (Werkzeug oder Hook `deleted_user`) wird nur `actor_user_id` entfernt, wenn der Benutzer nur Auslöser ist; ist er Objekt oder steht er in den Daten, werden `actor_user_id` und `data` geleert, das Objekt (`subject`) bleibt. Bei `affiliate.affiliate.erased` werden die Einträge ebenso anonymisiert (R-12.5). Ein Add-on, das eine Benutzer-ID in `data` schreibt, nennt das Feld daher `…_user_id`. Die Fristen stehen unter dem Vorbehalt der Rechtsprüfung.
 
 ## 7. Betrieb
 

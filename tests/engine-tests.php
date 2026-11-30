@@ -425,7 +425,7 @@ $privacy = new \WorkflowCaptain\Privacy\Privacy( fn() => $e->events, $e->clock, 
 $export  = $privacy->export( 'person@example.com' );
 check( 'C-13 export includes the runs of the user', 1 === count( array_filter( $export['data'], fn( $i ) => 'workflow-captain-runs' === $i['group_id'] ) ) );
 $privacy->erase( 'person@example.com' );
-check( 'C-13 erasure removes the user from runs', array() === $e->store->runs_by_actor( 17, 10, 0 ) && ! isset( run_of( $e )['context']['actor_user_id'] ) );
+check( 'C-13 erasure removes the user from runs', array() === $e->store->runs_by_user( 17, 10, 0 ) && ! isset( run_of( $e )['context']['actor_user_id'] ) );
 $e->clock->advance( 31 * DAY_IN_SECONDS );
 $privacy->apply_retention();
 check( 'C-14 finished runs and their steps are deleted after 30 days', array() === $e->store->find_runs( array(), 10, 0 ) );
@@ -440,6 +440,35 @@ drain( $e );
 $e->clock->advance( 40 * DAY_IN_SECONDS );
 ( new \WorkflowCaptain\Privacy\Privacy( fn() => $e->events, $e->clock, fn() => $e->store ) )->apply_retention();
 check( 'C-14 an open run is kept', 1 === count( $e->store->find_runs( array(), 10, 0 ) ) );
+
+// C-13: a run whose event names the user only in data (customer_user_id), without actor (R-12.5)
+$e = engine_site();
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com' );
+publish(
+	$e,
+	array(
+		'nodes' => array(
+			array( 'id' => 't', 'type' => 'trigger', 'event' => 'pass.ticket.checked_in' ),
+			array( 'id' => 'w', 'type' => 'delay', 'unit' => 'days', 'amount' => 1 ),
+			array( 'id' => 'm', 'type' => 'action', 'action' => 'notify.user', 'config' => array( 'subject' => 'Hallo', 'message' => 'Danke', 'user_field' => 'data.customer_user_id' ) ),
+			array( 'id' => 'e', 'type' => 'end' ),
+		),
+		'edges' => array( array( 'from' => 't', 'to' => 'w' ), array( 'from' => 'w', 'to' => 'm' ), array( 'from' => 'm', 'to' => 'e' ) ),
+	)
+);
+$env = checkin( '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'scan-1', array( 'customer_user_id' => 17 ) );
+unset( $env['actor_user_id'] );
+$e->consumer->capture( $e->adapter, $env );
+drain( $e );
+$privacy = new \WorkflowCaptain\Privacy\Privacy( fn() => $e->events, $e->clock, fn() => $e->store );
+$runs    = array_values( array_filter( $privacy->export( 'person@example.com' )['data'], fn( $i ) => 'workflow-captain-runs' === $i['group_id'] ) );
+check( 'C-13 export finds a run by customer_user_id', 1 === count( $runs ) && null === run_of( $e )['actor_user_id'] );
+check( 'C-13 export of a run includes the data of its event copy', in_array( array( 'name' => 'customer_user_id', 'value' => '17' ), $runs[0]['data'] ?? array(), true ) && in_array( array( 'name' => 'checkin_source', 'value' => 'scanner' ), $runs[0]['data'] ?? array(), true ) );
+check( 'C-13 erasure reports the run', $privacy->erase( 'person@example.com' )['items_removed'] );
+check( 'C-13 erasure clears the data of the run copy', array() === (array) run_of( $e )['context']['data'] && array() === $e->store->runs_by_user( 17, 10, 0 ) );
+$e->clock->advance( 2 * DAY_IN_SECONDS );
+drain( $e );
+check( 'C-13 after erasure the waiting notify.user sends nothing', array() === $e->dir->sent );
 
 // ----- Diagnostics without personal data (P2) ------------------------------------------------------------------
 
