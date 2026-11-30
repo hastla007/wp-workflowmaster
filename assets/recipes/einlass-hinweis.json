@@ -30,7 +30,7 @@
         "action": "notify.admin",
         "config": {
           "subject": "Check-in {{subject.id}}",
-          "message": "Ticket {{subject.id}} was checked in at {{occurred_at}} on device {{data.device_id}}.",
+          "message": "Ticket {{subject.id}} was checked in at {{occurred_at|date}} on device {{data.device_id}}.",
           "to": "site_admin"
         }
       },

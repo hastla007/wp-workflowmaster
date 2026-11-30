@@ -1,0 +1,53 @@
+{
+  "format": "workflow-captain/workflow",
+  "format_version": 1,
+  "name": "Order paid: thank the customer and notify the shop managers",
+  "graph": {
+    "nodes": [
+      {
+        "id": "start",
+        "type": "trigger",
+        "event": "woocommerce.order.paid"
+      },
+      {
+        "id": "thanks",
+        "type": "action",
+        "action": "notify.user",
+        "config": {
+          "subject": "Thank you for your order {{subject.id}}",
+          "message": "Thank you for your order {{subject.id}}. We have received your payment of {{data.total_minor|money}}.",
+          "user_field": "data.customer_user_id",
+          "purpose": "transactional"
+        }
+      },
+      {
+        "id": "shop",
+        "type": "action",
+        "action": "notify.admin",
+        "config": {
+          "subject": "Order {{subject.id}} paid",
+          "message": "Order {{subject.id}} of {{data.total_minor|money}} was paid on {{occurred_at|date}} via {{data.payment_method}}.",
+          "to": "manage_woocommerce"
+        }
+      },
+      {
+        "id": "end",
+        "type": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "thanks"
+      },
+      {
+        "from": "thanks",
+        "to": "shop"
+      },
+      {
+        "from": "shop",
+        "to": "end"
+      }
+    ]
+  }
+}

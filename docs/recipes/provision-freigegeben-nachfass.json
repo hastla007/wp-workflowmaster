@@ -36,7 +36,7 @@
         "action": "notify.admin",
         "config": {
           "subject": "Large commission approved",
-          "message": "Commission {{subject.id}} of {{data.amount_minor}} {{data.currency}} has been approved for one day.",
+          "message": "Commission {{subject.id}} of {{data.amount_minor|money}} has been approved for one day.",
           "to": "manage_options"
         }
       },

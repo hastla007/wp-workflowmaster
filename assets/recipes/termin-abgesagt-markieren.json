@@ -14,7 +14,7 @@
         "type": "action",
         "action": "workflow.tag.set",
         "config": {
-          "tag": "abgesagt"
+          "tag": "canceled"
         }
       },
       {
