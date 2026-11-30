@@ -83,6 +83,10 @@ Die Aktualisierung der Tabellen merkt sich ihren Stand. Bricht sie ab, wartet de
 
 Nicht garantiert. Mehrere Läufe können gleichzeitig laufen. Wer eine Reihenfolge braucht, stellt am Auslöser „Läufe nacheinander“ ein: Dann wartet je Objekt (zum Beispiel je Bestellung) oder je Benutzer ein neuer Lauf, bis der ältere fertig ist.
 
+= Kann ein Ereignis verloren gehen? =
+
+Selten. Bricht der Server ab, nachdem ein Plugin seine Änderung gespeichert hat, aber bevor Workflow Captain das Ereignis gespeichert hat, fehlt dieses Ereignis, und nichts holt es später nach. Ein gespeichertes Ereignis wird mindestens einmal verarbeitet. Ein Workflow sollte nie die einzige Stelle sein, an der eine rechtliche Pflicht erfüllt wird.
+
 = Welche Versionen der Captain-Plugins passen? =
 
 Die Kompatibilitätsmatrix nennt je Plugin die Version und die Vertragsversion, ab der Ereignisse ankommen: https://github.com/hastla007/wp-workflowmaster/blob/main/docs/KOMPATIBILITAET.md. Ein Adapter meldet sich nur bei einem passenden Vertrag an; sonst zeigt die Seite **Workflow Captain → Provider**, warum nicht.

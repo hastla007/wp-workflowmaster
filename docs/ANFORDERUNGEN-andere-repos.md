@@ -1,6 +1,6 @@
 # Anforderungen an andere Repositories der Suite
 
-Stand: 24.11.2026 (erneute Prüfung an den aktuellen `main`-Ständen, nur gelesen; davor 23.11.2026), zu [`SPEC-suite-events.md`](SPEC-suite-events.md) Version 1.0.0-draft.8 (Nachtrag 23.11.2026). Erste Fassung 16.11.2026 zu 1.0.0-draft.5. Aufgabe WF-SPEC-14 in [`../TODO.md`](../TODO.md).
+Stand: 24.11.2026 (erneute Prüfung an den aktuellen `main`-Ständen, nur gelesen; davor 23.11.2026), zu [`SPEC-suite-events.md`](SPEC-suite-events.md) Version 1.0.0 (abgenommen am 30.11.2026; die Prüfung der Stände ist vom 24.11.2026, damals zu 1.0.0-draft.8). Erste Fassung 16.11.2026 zu 1.0.0-draft.5. Folgen der Abnahme für die anderen Repositories: Abschnitt „Nach der Abnahme (30.11.2026)“ am Ende. Aufgabe WF-SPEC-14 in [`../TODO.md`](../TODO.md).
 
 Die Spezifikation verlangt von anderen Repositories Änderungen. Dieses Dokument sammelt sie je Repository so, dass sie dort ohne weitere Recherche als Aufgaben angelegt werden können. Wo sie angelegt sind, steht in der letzten Spalte (Stand 16.11.2026): Diese Sitzung hat keine Schreibrechte in den anderen Repositories. Wer eine Aufgabe dort anlegt, trägt den Ort hier in der Spalte „Angelegt“ ein; sind alle angelegt, ist WF-SPEC-14 erledigt.
 
@@ -176,3 +176,15 @@ Neu am 23.11.2026, gelesen an `main` `f0a0c8a`. Mindestversionen (PHP 8.5, WordP
 | WEB-2 | `5b95fac9-integrationen.html:75` und `c214b6ba-pro.html:32` stellen Course-Ereignisse als Auslöser dar; es gibt keinen Katalog `course.*` (4.6.4) | 4.6.4 | vor der Veröffentlichung | neu, nicht angelegt |
 | WEB-3 | `f82ce810-kompatibilitaet.html:7` nennt Form und Review als Provider ohne Vorbehalt; die Adapter bleiben aus bis Form Captain Pro bzw. Review Captain Pro | `KOMPATIBILITAET.md` | vor der Veröffentlichung | neu, nicht angelegt |
 | WEB-4 | `488ba991-workflow-captain.html:88` nennt nur „30-Tage-Protokolle“; laut `readme.txt:95` werden erledigte Läufe nach 30, fehlgeschlagene erst nach 90 Tagen gelöscht | `readme.txt`, R-12.4 | Kleinigkeit | neu, nicht angelegt |
+
+## Nach der Abnahme (30.11.2026)
+
+Die Inhaberin hat die Spezifikation am 30.11.2026 abgenommen („Empfehlungen übernehmen“, Version 1.0.0). Daraus folgt für die anderen Repositories:
+
+| Nr. | Repository | Was zu tun ist | Grund |
+|---|---|---|---|
+| ABN-1 | `captain-pro` | Veraltete Texte berichtigen: `docs/WORKFLOW-PRO.md:440-443` und Docblock von `addons/workflow-captain-pro/src/Suite/ProductLicenses.php` (Kernel kann die Lizenz eines anderen Add-ons über `captain_addon_entitled_v1` prüfen; F-09 entschieden). Kein Code | F-06, F-08, F-09 |
+| ABN-2 | `wp-coursemaster` | E-39b anpassen: `course.enroll`/`course.revoke` nicht in 1.0.0; später als MINOR nach dem Muster der Gutschein-Befehle, Aktion in Workflow Captain Pro. Katalog `course.*` als MINOR, sobald öffentliche Actions da sind (CC-1 bis CC-4) | F-16, F-24 |
+| ABN-3 | `wp-passmaster`, `wpaffiliatemaster`, `wp-formmaster`, `wp-license` | Abkündigungsfrist in die Dokumentation des Vertrags eintragen: mindestens zwei MINOR-Versionen **und** sechs Monate, `do_action_deprecated()` | F-03, R-3.7 |
+| ABN-4 | `wp-couponmaster`, `wp-reviewmaster`, `wp-coursemaster` | Nur prüfen: Die Frist steht schon in der Doku; sie gilt jetzt verbindlich | F-03, R-3.7 |
+| ABN-5 | `wp-couponmaster` | Keine eigene Provider-Seite (`vcap_workflow_event`) zurückbringen; Quelle sind Actions, Lesefunktionen und Einstiegspunkte. Branch `hvollo-refactors` nicht mit dem Provider mergen | F-11, R-4.5 |
