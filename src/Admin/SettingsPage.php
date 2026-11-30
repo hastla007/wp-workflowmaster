@@ -220,7 +220,20 @@ final class SettingsPage {
 	}
 
 	/** Note at a field whose value a filter overrides (SET-WC-01: the filter wins, the stored value stays). */
-	private static function filter_note( string $key, string $value ): string {
+	public static function filter_note( string $key, string $value ): string {
+		/**
+		 * Who sets a setting through workflow_captain_setting_<key> (for example "the network administrator"), shown
+		 * instead of the filter name. Empty: the filter name is shown (SET-WC-20, network defaults of an add-on).
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param string $source Readable name of the source; default empty.
+		 * @param string $key    Field of the register.
+		 */
+		$source = function_exists( 'apply_filters' ) ? apply_filters( 'workflow_captain_setting_source_v1', '', $key ) : '';
+		if ( is_string( $source ) && '' !== trim( $source ) ) {
+			/* translators: 1: who sets the value (e.g. the network administrator), 2: value in effect */
+			return sprintf( __( 'Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted.', 'workflow-captain' ), trim( function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $source ) : strip_tags( $source ) ), '' === $value ? '–' : $value );
+		}
 		/* translators: 1: filter name, 2: value in effect */
 		return sprintf( __( 'The filter %1$s sets this value to “%2$s”. The value in the field stays saved; it applies again only without the filter.', 'workflow-captain' ), 'workflow_captain_setting_' . $key, '' === $value ? '–' : $value );
 	}
