@@ -3505,10 +3505,10 @@ msgid "— (invalid: %s)"
 msgstr "— (ungültig: %s)"
 
 msgid "an add-on"
-msgstr "ein Add-on"
+msgstr "einem Add-on"
 
 msgid "This value is locked (by %1$s) and cannot be changed here. Value in effect: “%2$s”."
-msgstr "Dieser Wert ist gesperrt (durch %1$s) und kann hier nicht geändert werden. Gültiger Wert: „%2$s“."
+msgstr "Dieser Wert ist gesperrt (von %1$s) und kann hier nicht geändert werden. Gültiger Wert: „%2$s“."
 
 msgid "Newer entries"
 msgstr "Neuere Einträge"
