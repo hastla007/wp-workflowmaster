@@ -7,7 +7,7 @@
  * The reason is a short fixed code (a-z, 0-9, "_", ":", ".", "-", at most 64 characters), never a value from the event.
  *
  * @package WorkflowCaptain
- * @since   0.2.0 (contract 0.2.0)
+ * @since   0.3.0 (contract 0.2.0)
  */
 
 namespace WorkflowCaptain\Engine;

@@ -311,6 +311,12 @@ final class SettingsRegistry {
 		if ( 'delete_data_on_uninstall' === $key || ! function_exists( 'apply_filters' ) ) {
 			return $value;
 		}
+		/**
+		 * The value in effect of one setting (workflow_captain_setting_<key>), checked like a saved value.
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param mixed $value The saved value.
+		 */
 		$filtered = apply_filters( 'workflow_captain_setting_' . $key, $value );
 		if ( $filtered === $value ) {
 			return $value;

@@ -178,6 +178,23 @@ foreach ( array_merge( array( dirname( __DIR__ ) . '/workflow-captain.php' ), it
 	}
 }
 check( 'P6 every hook of the core is documented in docs/SDK.md' . ( $wfc_nodoc ? ': ' . implode( ', ', array_unique( $wfc_nodoc ) ) : '' ), array() === $wfc_nodoc );
+// Final review P6-7: every hook carries "@since <plugin> (contract <contract>)" at a call, the same as the column
+// "Seit Plugin (Vertrag)" of the SDK table.
+preg_match_all( '/^\| `(workflow_captain_[a-z0-9_<>]+)` \| \w+ \| (\d+\.\d+\.\d+) \((\d+\.\d+\.\d+)\) \|/m', $wfc_sdk, $wfc_rows, PREG_SET_ORDER );
+$wfc_table = array();
+foreach ( $wfc_rows as $wfc_row ) {
+	$wfc_table[ $wfc_row[1] ] = $wfc_row[2] . ' (contract ' . $wfc_row[3] . ')';
+}
+$wfc_since = array();
+foreach ( array_merge( array( dirname( __DIR__ ) . '/workflow-captain.php' ), iterator_to_array( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( __DIR__ ) . '/src', FilesystemIterator::SKIP_DOTS ) ) ) ) as $wfc_file ) {
+	preg_match_all( "/@since (\\d+\\.\\d+\\.\\d+ \\(contract \\d+\\.\\d+\\.\\d+\\))(?:(?!\\*\\/).)*\\*\\/\\s*(?:[^;]*?)(?:apply_filters|do_action)\\(\\s*'(workflow_captain_[a-z0-9_]*)'(\\s*\\.)?/s", (string) file_get_contents( (string) $wfc_file ), $wfc_m, PREG_SET_ORDER );
+	foreach ( $wfc_m as $wfc_hook ) {
+		$wfc_since[ $wfc_hook[2] . ( isset( $wfc_hook[3] ) && '' !== $wfc_hook[3] ? '<feld>' : '' ) ] = $wfc_hook[1];
+	}
+}
+ksort( $wfc_table );
+ksort( $wfc_since );
+check( 'P6-7 every hook in the SDK table has a "since" column and an @since with the contract at its call, and both agree', count( $wfc_table ) >= 20 && $wfc_table === $wfc_since );
 // P5 (Bedienung, Sprache, Barrierefreiheit), found in the browser run against the settings page.
 // - Invalid or surplus addresses were dropped without a word; the page now names them at the field.
 check( 'P5 recipients: invalid and surplus addresses are named, kept ones are not', array( 'kaputt', 'x@' ) === Notifications::dropped_addresses( array( 'recipients' => 'Ops@example.org, kaputt; x@' ) ) && array() === Notifications::dropped_addresses( array( 'recipients' => 'a@example.org, b@example.org' ) ) && array( 'k@example.org' ) === Notifications::dropped_addresses( array( 'recipients' => implode( ',', array_map( static fn( $c ) => $c . '@example.org', range( 'a', 'k' ) ) ) ) ) );

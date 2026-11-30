@@ -86,6 +86,13 @@ final class SettingsExtras {
 		if ( ! in_array( $tab, self::TABS, true ) || ! function_exists( 'apply_filters' ) ) {
 			return array();
 		}
+		/**
+		 * Fields of an add-on at the end of a settings tab (SET-WC-02); the add-on stores the values itself.
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param array  $fields Default empty; see fields() for the keys of one field.
+		 * @param string $tab    Tab of the settings page.
+		 */
 		$raw = apply_filters( 'workflow_captain_settings_fields_v1', array(), $tab );
 		if ( ! is_array( $raw ) ) {
 			return array();

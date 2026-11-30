@@ -27,6 +27,12 @@ final class InboundTriggers {
 
 	/** @return array<string,array{label:string,fields:array<string,string>}> Valid declarations only. */
 	public static function declared( ?array $raw = null ): array {
+		/**
+		 * Inbound triggers an add-on declares (spec 4.10): key => label and typed fields.
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param array $triggers Default empty.
+		 */
 		$raw = $raw ?? ( function_exists( 'apply_filters' ) ? (array) apply_filters( 'workflow_captain_inbound_triggers_v1', array() ) : array() );
 		$out = array();
 		foreach ( $raw as $key => $def ) {

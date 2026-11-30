@@ -153,31 +153,31 @@ Workflows entstehen im visuellen Editor (Admin „Workflows“); darunter steht 
 
 ## 5. Hooks
 
-| Hook | Art | Zweck |
-|---|---|---|
-| `workflow_captain_loaded` | Action | Kern ist geladen |
-| `workflow_captain_register_adapters_v1` | Action | Adapter anmelden (`init`, Priorität 20). Die eingebauten Adapter `wordpress` und `woocommerce` sind dann schon angemeldet; ein zweiter Adapter für dasselbe Produkt wird abgelehnt (`already_registered`) |
-| `workflow_captain_actions_v1` | Action | Aktionen anmelden |
-| `workflow_captain_waiting_v1` | Action | `Engine\Waiting` zum Wecken wartender Schritte (`Suspend`), einmal je Anfrage auf `init`, Priorität 20, auch in Cron, WP-CLI und Notpause (seit Vertrag 0.2.0, Abschnitt 3a) |
-| `workflow_captain_dispatcher` | Filter | eigene Engine statt der des Kerns (selten) |
-| `workflow_captain_foreign_runs_v1` | Action | Läufe von einer anderen Website des Netzwerks: Resolver, Gate und Beobachter an `Engine\ForeignRuns` setzen (Abschnitt 5b) |
-| `workflow_captain_worker_batch` | Filter | Ereignisse und Schritte je Worker-Durchlauf (1 bis 200, Standard 25) |
-| `workflow_captain_event_processed_v1` | Action | Ereignis vom Worker verarbeitet (für Ausgangswarteschlangen von Add-ons, 4.10) |
-| `workflow_captain_inbound_triggers_v1` | Filter | Auslöser für eingehende Aufrufe anmelden; speichern mit `Consumer::capture_inbound()` |
-| `workflow_captain_register_connectors_v1` | Action | Eigenen Connector mit Manifest anmelden (`init`, Priorität 20, nach den Adaptern; [`CONNECTOR-CONTRACT.md`](CONNECTOR-CONTRACT.md)) |
-| `workflow_captain_templates` | Filter | weitere Vorlagen-Dateien (absolute Pfade zu JSON im Exportformat) für die Seite „Vorlagen“ |
-| `workflow_captain_secret_stores` | Filter | Speicher von Add-ons mit Geheimnissen im Tresor anmelden, damit sie nach einem Schlüsselwechsel neu verschlüsselt werden (`context`, `load`, `save`; `src/Security/SecretStores.php`) |
-| `workflow_captain_audit_labels_v1` | Filter | Beschriftungen für Audit-Einträge von Add-ons (Status-Tab) |
-| `workflow_captain_connector_runtime_allowed_v1` | Filter | Laufzeit eigener Connectoren erlauben (ab Werk ja; für Pro, F-18a) |
-| `workflow_captain_retention_days` | Filter | Aufbewahrung in Tagen (`finished`, `stuck`, `runs`), seit 0.3.0 bis zur Obergrenze verlängerbar |
-| `workflow_captain_test_mode` | Filter | Testmodus der Website (0 aus, 1 Nachrichten umleiten, 2 nichts ausführen); Add-ons mit eigenen Wirkungen (Webhooks) SOLLEN ihn beachten |
-| `workflow_captain_unsubscribed_v1` | Action | Ein Benutzer hat sich über den signierten Link von Werbenachrichten dieser Website abgemeldet (`int $user_id, array $context` mit `site_id` und `at`); ein Plugin mit der Einwilligung (Shop, Tickets, Newsletter) kann sie bei sich widerrufen. Keine Adresse (seit Vertrag 0.3.0, F-13, S11) |
-| `workflow_captain_has_consent_v1` | Filter | Einwilligung eines Benutzers in Werbenachrichten (`bool $consent = false, int $user_id, array $context` mit `workflow_id` und `event`); nur ein striktes `true` zählt. Workflow Captain speichert keine Einwilligung (SET-WC-03, E-S2, S11) |
-| `workflow_captain_retention_max_days` | Filter | Obergrenze der Aufbewahrung (180 im kostenlosen Kern; ein Add-on darf sie anheben) |
-| `workflow_captain_setting_<feld>` | Filter | Wert einer Einstellung des Registers (`docs/OPTIONS.md`); gewinnt beim Lesen, wird gegen Typ und Bereich geprüft; der gespeicherte Wert bleibt unverändert (Speichern verwirft nichts). Ausgenommen: `delete_data_on_uninstall` |
-| `workflow_captain_setting_source_v1` | Filter | Wer eine per Filter gesetzte Einstellung festlegt (`string $source = '', string $key`), z. B. „dem Netzwerk-Administrator“; die Einstellungsseite nennt dann diese Quelle statt des Filternamens (seit Vertrag 0.3.0, SET-WC-20) |
-| `workflow_captain_setting_locked_v1` | Filter | Sperrt eine Einstellung für die Website (`bool $locked = false, string $key`; nur striktes `true`): Die Seite zeigt das Feld schreibgeschützt, und jedes Speichern (Formular, Import, Zurücksetzen, Rückgängig, WP-CLI) behält den gespeicherten Wert; der wirksame Wert kommt weiter aus `workflow_captain_setting_<feld>`. Nie sperrbar: `delete_data_on_uninstall`, `test_mode`, `recipients`, `sender_email`, `reply_to`, `notify_admin_roles` (seit Vertrag 0.3.0, SET-WC-20) |
-| `workflow_captain_settings_fields_v1` | Filter | Felder eines Add-ons in einem Reiter der Einstellungen (Abschnitt 5d); der Kern zeichnet sie, speichert sie aber nicht |
+| Hook | Art | Seit Plugin (Vertrag) | Zweck |
+|---|---|---|---|
+| `workflow_captain_loaded` | Action | 0.1.0 (0.1.0) | Kern ist geladen |
+| `workflow_captain_register_adapters_v1` | Action | 0.1.0 (0.1.0) | Adapter anmelden (`init`, Priorität 20). Die eingebauten Adapter `wordpress` und `woocommerce` sind dann schon angemeldet; ein zweiter Adapter für dasselbe Produkt wird abgelehnt (`already_registered`) |
+| `workflow_captain_actions_v1` | Action | 0.2.0 (0.1.0) | Aktionen anmelden |
+| `workflow_captain_waiting_v1` | Action | 0.3.0 (0.2.0) | `Engine\Waiting` zum Wecken wartender Schritte (`Suspend`), einmal je Anfrage auf `init`, Priorität 20, auch in Cron, WP-CLI und Notpause (seit Vertrag 0.2.0, Abschnitt 3a) |
+| `workflow_captain_dispatcher` | Filter | 0.1.0 (0.1.0) | eigene Engine statt der des Kerns (selten) |
+| `workflow_captain_foreign_runs_v1` | Action | 0.3.0 (0.2.0) | Läufe von einer anderen Website des Netzwerks: Resolver, Gate und Beobachter an `Engine\ForeignRuns` setzen (Abschnitt 5b) |
+| `workflow_captain_worker_batch` | Filter | 0.1.0 (0.1.0) | Ereignisse und Schritte je Worker-Durchlauf (1 bis 200, Standard 25) |
+| `workflow_captain_event_processed_v1` | Action | 0.3.0 (0.2.0) | Ereignis vom Worker verarbeitet (für Ausgangswarteschlangen von Add-ons, 4.10) |
+| `workflow_captain_inbound_triggers_v1` | Filter | 0.3.0 (0.2.0) | Auslöser für eingehende Aufrufe anmelden; speichern mit `Consumer::capture_inbound()` |
+| `workflow_captain_register_connectors_v1` | Action | 0.2.0 (0.1.0) | Eigenen Connector mit Manifest anmelden (`init`, Priorität 20, nach den Adaptern; [`CONNECTOR-CONTRACT.md`](CONNECTOR-CONTRACT.md)) |
+| `workflow_captain_templates` | Filter | 0.2.0 (0.1.0) | weitere Vorlagen-Dateien (absolute Pfade zu JSON im Exportformat) für die Seite „Vorlagen“ |
+| `workflow_captain_secret_stores` | Filter | 0.2.0 (0.1.0) | Speicher von Add-ons mit Geheimnissen im Tresor anmelden, damit sie nach einem Schlüsselwechsel neu verschlüsselt werden (`context`, `load`, `save`; `src/Security/SecretStores.php`) |
+| `workflow_captain_audit_labels_v1` | Filter | 0.3.0 (0.2.0) | Beschriftungen für Audit-Einträge von Add-ons (Status-Tab) |
+| `workflow_captain_connector_runtime_allowed_v1` | Filter | 0.3.0 (0.2.0) | Laufzeit eigener Connectoren erlauben (ab Werk ja; für Pro, F-18a) |
+| `workflow_captain_retention_days` | Filter | 0.1.0 (0.1.0) | Aufbewahrung in Tagen (`finished`, `stuck`, `runs`), seit Plugin 0.3.0 (Vertrag 0.2.0) bis zur Obergrenze verlängerbar |
+| `workflow_captain_test_mode` | Filter | 0.3.0 (0.2.0) | Testmodus der Website (0 aus, 1 Nachrichten umleiten, 2 nichts ausführen); Add-ons mit eigenen Wirkungen (Webhooks) SOLLEN ihn beachten |
+| `workflow_captain_unsubscribed_v1` | Action | 0.3.0 (0.3.0) | Ein Benutzer hat sich über den signierten Link von Werbenachrichten dieser Website abgemeldet (`int $user_id, array $context` mit `site_id` und `at`); ein Plugin mit der Einwilligung (Shop, Tickets, Newsletter) kann sie bei sich widerrufen. Keine Adresse (seit Vertrag 0.3.0, F-13, S11) |
+| `workflow_captain_has_consent_v1` | Filter | 0.3.0 (0.2.0) | Einwilligung eines Benutzers in Werbenachrichten (`bool $consent = false, int $user_id, array $context` mit `workflow_id` und `event`); nur ein striktes `true` zählt. Workflow Captain speichert keine Einwilligung (SET-WC-03, E-S2, S11) |
+| `workflow_captain_retention_max_days` | Filter | 0.3.0 (0.2.0) | Obergrenze der Aufbewahrung (180 im kostenlosen Kern; ein Add-on darf sie anheben) |
+| `workflow_captain_setting_<feld>` | Filter | 0.3.0 (0.2.0) | Wert einer Einstellung des Registers (`docs/OPTIONS.md`); gewinnt beim Lesen, wird gegen Typ und Bereich geprüft; der gespeicherte Wert bleibt unverändert (Speichern verwirft nichts). Ausgenommen: `delete_data_on_uninstall` |
+| `workflow_captain_setting_source_v1` | Filter | 0.3.0 (0.3.0) | Wer eine per Filter gesetzte Einstellung festlegt (`string $source = '', string $key`), z. B. „dem Netzwerk-Administrator“; die Einstellungsseite nennt dann diese Quelle statt des Filternamens (seit Vertrag 0.3.0, SET-WC-20) |
+| `workflow_captain_setting_locked_v1` | Filter | 0.3.0 (0.3.0) | Sperrt eine Einstellung für die Website (`bool $locked = false, string $key`; nur striktes `true`): Die Seite zeigt das Feld schreibgeschützt, und jedes Speichern (Formular, Import, Zurücksetzen, Rückgängig, WP-CLI) behält den gespeicherten Wert; der wirksame Wert kommt weiter aus `workflow_captain_setting_<feld>`. Nie sperrbar: `delete_data_on_uninstall`, `test_mode`, `recipients`, `sender_email`, `reply_to`, `notify_admin_roles` (seit Vertrag 0.3.0, SET-WC-20) |
+| `workflow_captain_settings_fields_v1` | Filter | 0.3.0 (0.2.0) | Felder eines Add-ons in einem Reiter der Einstellungen (Abschnitt 5d); der Kern zeichnet sie, speichert sie aber nicht |
 
 ## 5a. Bausteine für Webhooks und n8n (für Add-ons)
 

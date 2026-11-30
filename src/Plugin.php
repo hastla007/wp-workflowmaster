@@ -169,7 +169,7 @@ final class Plugin {
 		/**
 		 * Workflow Captain has booted. Adapters register on "workflow_captain_register_adapters_v1" (init, priority 20).
 		 *
-		 * @since 0.1.0
+		 * @since 0.1.0 (contract 0.1.0)
 		 */
 		do_action( 'workflow_captain_loaded', $this );
 	}
@@ -180,7 +180,7 @@ final class Plugin {
 			/**
 			 * The workflow engine that starts runs for stored events. Until it exists nothing starts.
 			 *
-			 * @since 0.1.0
+			 * @since 0.1.0 (contract 0.1.0)
 			 * @param Dispatcher $dispatcher
 			 */
 			$dispatcher = apply_filters( 'workflow_captain_dispatcher', $this->engine() );
@@ -218,7 +218,7 @@ final class Plugin {
 			/**
 			 * Register further actions: $registry->add( new My_Action() ). Only commands of SPEC-suite-events 8.1.
 			 *
-			 * @since 0.2.0
+			 * @since 0.2.0 (contract 0.1.0)
 			 * @param \WorkflowCaptain\Engine\ActionRegistry $registry
 			 */
 			do_action( 'workflow_captain_actions_v1', $actions );
@@ -229,7 +229,7 @@ final class Plugin {
 			 * Runs whose definition lives outside this site (network workflows of a multisite network, spec section 17):
 			 * an add-on sets resolver, gate and observer. Without them such runs pause ("foreign_unavailable").
 			 *
-			 * @since 0.2.0
+			 * @since 0.3.0 (contract 0.2.0)
 			 * @param \WorkflowCaptain\Engine\ForeignRuns $foreign
 			 */
 			do_action( 'workflow_captain_foreign_runs_v1', $this->engine->foreign() );
@@ -305,7 +305,7 @@ final class Plugin {
 		 * Register own connectors here: $registry->add( $manifest, new My_Connector_Adapter() ). Format of the manifest:
 		 * docs/CONNECTOR-CONTRACT.md. A connector stays off until the operator enables it.
 		 *
-		 * @since 0.2.0
+		 * @since 0.2.0 (contract 0.1.0)
 		 * @param \WorkflowCaptain\Connector\ConnectorRegistry $registry
 		 */
 		do_action( 'workflow_captain_register_connectors_v1', $this->connectors() );
@@ -349,7 +349,7 @@ final class Plugin {
 		/**
 		 * Register adapters here: $registry->add( new My_Adapter() ). Interface version: WORKFLOW_CAPTAIN_CONTRACT_VERSION.
 		 *
-		 * @since 0.1.0
+		 * @since 0.1.0 (contract 0.1.0)
 		 * @param AdapterRegistry $registry
 		 */
 		do_action( 'workflow_captain_register_adapters_v1', $this->adapters );
@@ -386,7 +386,7 @@ final class Plugin {
 		/**
 		 * Events handled per worker run.
 		 *
-		 * @since 0.1.0
+		 * @since 0.1.0 (contract 0.1.0)
 		 * @param int $limit
 		 */
 		$this->work( max( 1, min( 200, (int) apply_filters( 'workflow_captain_worker_batch', Settings::get()['batch'] ) ) ) );

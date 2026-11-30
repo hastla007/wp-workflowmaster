@@ -9,7 +9,7 @@
  * Not allowed in runs from another site of the network: such a step pauses with "suspend_not_network_safe".
  *
  * @package WorkflowCaptain
- * @since   0.2.0 (contract 0.2.0)
+ * @since   0.3.0 (contract 0.2.0)
  */
 
 namespace WorkflowCaptain\Engine;

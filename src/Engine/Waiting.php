@@ -6,7 +6,7 @@
  * resume() checks no user rights: the caller checks them and writes its own audit entry.
  *
  * @package WorkflowCaptain
- * @since   0.2.0 (contract 0.2.0)
+ * @since   0.3.0 (contract 0.2.0)
  */
 
 namespace WorkflowCaptain\Engine;

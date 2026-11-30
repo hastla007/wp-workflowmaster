@@ -825,7 +825,7 @@ final class SettingsPage {
 		/**
 		 * Labels of audit entries written by add-ons (key => label); core labels cannot be replaced.
 		 *
-		 * @since 0.2.0
+		 * @since 0.3.0 (contract 0.2.0)
 		 * @param array<string,string> $labels
 		 */
 		$extra = apply_filters( 'workflow_captain_audit_labels_v1', array() );

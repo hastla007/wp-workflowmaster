@@ -256,7 +256,7 @@ final class Consumer {
 			/**
 			 * An event was processed by the worker.
 			 *
-			 * @since 0.2.0
+			 * @since 0.3.0 (contract 0.2.0)
 			 * @param array $envelope Valid envelope (section 6).
 			 * @param int   $event_id Row of the event store.
 			 */
