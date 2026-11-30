@@ -561,7 +561,12 @@ final class WorkflowsPage {
 				echo ' <button class="button button-link-delete" name="do" value="archive" onclick="return confirm(\'' . esc_js( __( 'Archive workflow? It will no longer start new runs; runs and logs are kept.', 'workflow-captain' ) ) . '\')">' . esc_html__( 'Archive', 'workflow-captain' ) . '</button>';
 			}
 		}
-		echo '</p></form>';
+		echo '</p>';
+		if ( null !== $wf && in_array( $wf['status'], array( EngineStore::WF_ACTIVE, EngineStore::WF_PAUSED ), true ) && current_user_can( 'activate_workflows' ) ) {
+			// Final review P2-1: pausing also holds the open runs, not only new starts.
+			echo '<p class="description">' . esc_html__( 'Pausing starts no new runs and holds the open runs of this workflow: their next steps wait. Resuming continues them; a step overdue by more than the catch-up limit then waits for a decision.', 'workflow-captain' ) . '</p>';
+		}
+		echo '</form>';
 	}
 
 	/**
@@ -666,7 +671,7 @@ final class WorkflowsPage {
 				$names[ $r['workflow_id'] ] = $store->get_workflow( $r['workflow_id'] )['name'] ?? (string) $r['workflow_id'];
 			}
 			/* translators: %d: run number */
-			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $r['id'] ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'View run %d', 'workflow-captain' ), (int) $r['id'] ) ) . '">' . (int) $r['id'] . '</a></td><td>' . esc_html( (string) $names[ $r['workflow_id'] ] ) . '</td><td><code>' . esc_html( (string) ( $r['context']['type'] ?? '' ) ) . '</code> ' . esc_html( (string) ( $r['context']['subject']['id'] ?? '' ) ) . '</td><td>' . esc_html( self::run_label( $r['state'] ) ) . '</td><td>' . esc_html( (string) $r['last_error'] ) . '</td><td>' . Time::html( $r['created_at'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() escapes.
+			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $r['id'] ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'View run %d', 'workflow-captain' ), (int) $r['id'] ) ) . '">' . (int) $r['id'] . '</a></td><td>' . esc_html( (string) $names[ $r['workflow_id'] ] ) . '</td><td><code>' . esc_html( (string) ( $r['context']['type'] ?? '' ) ) . '</code> ' . esc_html( (string) ( $r['context']['subject']['id'] ?? '' ) ) . '</td><td>' . esc_html( self::run_label( $r['state'] ) ) . '</td><td>' . self::reason_html( $r['last_error'] ) . '</td><td>' . Time::html( $r['created_at'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() and reason_html() escape.
 		}
 		echo '</tbody></table>';
 		echo Pagination::render( $pages, $args + array( 'state' => $state ), __( 'Run list pages', 'workflow-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
@@ -759,11 +764,15 @@ final class WorkflowsPage {
 		}
 		$meta[ __( 'Event', 'workflow-captain' ) ]          = '<code>' . esc_html( (string) ( $context['type'] ?? '' ) ) . '</code>';
 		$meta[ __( 'Object', 'workflow-captain' ) ]            = esc_html( trim( (string) ( $context['subject']['type'] ?? '' ) . ' ' . (string) ( $context['subject']['id'] ?? '' ) ) );
-		$meta[ __( 'Occurred', 'workflow-captain' ) ]       = esc_html( (string) ( $context['occurred_at'] ?? '–' ) );
+		$meta[ __( 'Occurred', 'workflow-captain' ) ]       = Time::html( isset( $context['occurred_at'] ) ? (string) $context['occurred_at'] : null );
 		$meta[ __( 'Started', 'workflow-captain' ) ]    = Time::html( $run['created_at'] );
 		$meta[ in_array( $run['state'], EngineStore::RUN_OPEN, true ) ? __( 'Last modified', 'workflow-captain' ) : __( 'Ended', 'workflow-captain' ) ] = Time::html( $run['updated_at'] );
 		if ( '' !== (string) $run['last_error'] ) {
-			$meta[ __( 'Reason', 'workflow-captain' ) ] = '<code>' . esc_html( (string) $run['last_error'] ) . '</code>';
+			$meta[ __( 'Reason', 'workflow-captain' ) ] = self::reason_html( $run['last_error'] );
+		}
+		$test = self::test_run_text( $context );
+		if ( '' !== $test ) {
+			$meta[ __( 'Test run', 'workflow-captain' ) ] = esc_html( $test );
 		}
 		if ( EngineStore::RUN_WAITING === $run['state'] ) {
 			$until = self::waiting_until( $store->steps_for_run( $run['id'] ) );
@@ -795,7 +804,7 @@ final class WorkflowsPage {
 		foreach ( self::timeline( $steps ) as $i => $row ) {
 			$step = $steps[ $i ];
 			$jump = $editor ? ' <a class="wfc-jump" href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'], 'node' => $row['node'] ) ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $row['node'] ) ) . ')</span></a>' : '';
-			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . esc_html( (string) $row['error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html() escapes.
+			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . self::reason_html( $row['error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html(), skip_text() and reason_html() escape.
 			if ( in_array( $step['state'], array( EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED ), true ) && current_user_can( 'retry_workflow_runs' ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="workflow_captain_run"><input type="hidden" name="run" value="' . (int) $run['id'] . '"><input type="hidden" name="step" value="' . (int) $step['id'] . '">';
 				wp_nonce_field( 'workflow_captain_run_' . (int) $run['id'] );
@@ -953,7 +962,66 @@ final class WorkflowsPage {
 			'daily_limit'           => __( 'Not sent: daily limit per recipient reached.', 'workflow-captain' ),
 		);
 		$code = is_string( $result['skipped'] ?? null ) ? $result['skipped'] : '';
-		return isset( $texts[ $code ] ) ? esc_html( $texts[ $code ] ) . '<br>' : '';
+		if ( isset( $texts[ $code ] ) ) {
+			return esc_html( $texts[ $code ] ) . '<br>';
+		}
+		// A step put back until the sending window opens (SET-WC-07/-08; final review P2-5, P5-5).
+		$deferred = array(
+			/* translators: %s: date and time */
+			'quiet_hours' => __( 'Waits for the sending window (quiet hours or sending days) until %s.', 'workflow-captain' ),
+			/* translators: %s: date and time */
+			'daily_limit' => __( 'Waits because the daily limit per recipient is reached, until %s.', 'workflow-captain' ),
+		);
+		$code = is_string( $result['deferred'] ?? null ) ? $result['deferred'] : '';
+		if ( isset( $deferred[ $code ] ) ) {
+			$until = is_string( $result['until'] ?? null ) && '' !== $result['until'] ? $result['until'] : null;
+			return sprintf( esc_html( $deferred[ $code ] ), Time::html( $until ) ) . '<br>';
+		}
+		return '';
+	}
+
+	/**
+	 * Reason of a run or error of a step in words, with the code kept as extra information (final review P5-5): codes
+	 * like mail_failed were only shown raw. Unknown codes are shown as code only; empty gives an empty string.
+	 */
+	public static function reason_html( ?string $code ): string {
+		$code = (string) $code;
+		if ( '' === $code ) {
+			return '';
+		}
+		$texts = array(
+			'mail_failed'               => __( 'The email could not be handed to the mail system.', 'workflow-captain' ),
+			'provider_unreachable'      => __( 'The provider could not be reached.', 'workflow-captain' ),
+			'overdue'                   => __( 'The step was overdue for longer than the catch-up limit and was not run automatically.', 'workflow-captain' ),
+			'unclear_outcome'           => __( 'Unclear whether the action already took effect; it is not repeated automatically.', 'workflow-captain' ),
+			'not_authorized'            => __( 'The user who published the workflow lacks a required capability or no longer exists.', 'workflow-captain' ),
+			'action_unavailable'        => __( 'The action is no longer available (add-on or connector inactive).', 'workflow-captain' ),
+			'provider_contract_changed' => __( 'The provider of the action changed its contract since publishing.', 'workflow-captain' ),
+			'condition_field_missing'   => __( 'A field used in the condition is missing in the event.', 'workflow-captain' ),
+			'node_missing'              => __( 'The step no longer exists in the workflow version.', 'workflow-captain' ),
+			'unknown_node_type'         => __( 'The step has an unknown type.', 'workflow-captain' ),
+			'cancelled'                 => __( 'Canceled by a user.', 'workflow-captain' ),
+			'run_insert_failed'         => __( 'The database could not store the run.', 'workflow-captain' ),
+			'step_insert_failed'        => __( 'The database could not store the step.', 'workflow-captain' ),
+		);
+		$text = $texts[ $code ] ?? ( str_starts_with( $code, 'exception:' ) ? __( 'Unexpected error in the action.', 'workflow-captain' ) : '' );
+		return ( '' === $text ? '' : esc_html( $text ) . ' ' ) . '<code>' . esc_html( $code ) . '</code>';
+	}
+
+	/**
+	 * "Test run" in the run view (final review P2-4): the test mode the run started in, empty for a live run.
+	 *
+	 * @param array<string,mixed> $context Context of the run.
+	 */
+	public static function test_run_text( array $context ): string {
+		$mode = $context[ \WorkflowCaptain\TestMode::CONTEXT_KEY ] ?? null;
+		if ( \WorkflowCaptain\TestMode::REDIRECT === $mode ) {
+			return __( 'Yes: messages go to the test address.', 'workflow-captain' );
+		}
+		if ( \WorkflowCaptain\TestMode::DRY === $mode ) {
+			return __( 'Yes: no step takes effect, steps are only logged.', 'workflow-captain' );
+		}
+		return '';
 	}
 
 	/**

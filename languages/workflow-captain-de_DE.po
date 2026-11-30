@@ -3268,3 +3268,65 @@ msgstr "Bereiche der Einstellungen"
 #: src/Admin/SettingsPage.php:235
 msgid "Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted."
 msgstr "Festgelegt von %1$s auf „%2$s“. Der Wert im Feld bleibt gespeichert; er gilt erst wieder, wenn diese Festlegung aufgehoben ist."
+
+msgid "A field used in the condition is missing in the event."
+msgstr "Ein Feld der Bedingung fehlt im Ereignis."
+
+msgid "Canceled by a user."
+msgstr "Von einem Benutzer abgebrochen."
+
+msgid "Pausing one workflow starts no new runs and holds its open runs; resuming continues them."
+msgstr "Ein pausierter Workflow startet keine neuen Läufe und hält seine offenen Läufe an; Fortsetzen lässt sie weiterlaufen."
+
+msgid "Pausing starts no new runs and holds the open runs of this workflow: their next steps wait. Resuming continues them; a step overdue by more than the catch-up limit then waits for a decision."
+msgstr "Pausieren startet keine neuen Läufe und hält die offenen Läufe dieses Workflows an, deren nächste Schritte warten. Fortsetzen lässt sie weiterlaufen; ein Schritt, der länger als die Nachholgrenze überfällig ist, wartet dann auf eine Entscheidung."
+
+msgid "The action is no longer available (add-on or connector inactive)."
+msgstr "Die Aktion ist nicht mehr verfügbar (Add-on oder Connector inaktiv)."
+
+msgid "The database could not store the run."
+msgstr "Die Datenbank konnte den Lauf nicht speichern."
+
+msgid "The database could not store the step."
+msgstr "Die Datenbank konnte den Schritt nicht speichern."
+
+msgid "The email could not be handed to the mail system."
+msgstr "Die E-Mail konnte nicht an das Mailsystem übergeben werden."
+
+msgid "The provider could not be reached."
+msgstr "Der Provider war nicht erreichbar."
+
+msgid "The provider of the action changed its contract since publishing."
+msgstr "Der Provider der Aktion hat seinen Vertrag seit dem Veröffentlichen geändert."
+
+msgid "The step has an unknown type."
+msgstr "Der Schritt hat einen unbekannten Typ."
+
+msgid "The step no longer exists in the workflow version."
+msgstr "Den Schritt gibt es in der Workflow-Version nicht mehr."
+
+msgid "The step was overdue for longer than the catch-up limit and was not run automatically."
+msgstr "Der Schritt war länger als die Nachholgrenze überfällig und wurde nicht automatisch ausgeführt."
+
+msgid "The user who published the workflow lacks a required capability or no longer exists."
+msgstr "Dem Benutzer, der den Workflow veröffentlicht hat, fehlt ein nötiges Recht, oder es gibt ihn nicht mehr."
+
+msgid "Unclear whether the action already took effect; it is not repeated automatically."
+msgstr "Unklar, ob die Aktion schon gewirkt hat; sie wird nicht automatisch wiederholt."
+
+msgid "Unexpected error in the action."
+msgstr "Unerwarteter Fehler in der Aktion."
+
+#. translators: %s: date and time
+msgid "Waits because the daily limit per recipient is reached, until %s."
+msgstr "Wartet, weil die Tagesgrenze je Empfänger erreicht ist, bis %s."
+
+#. translators: %s: date and time
+msgid "Waits for the sending window (quiet hours or sending days) until %s."
+msgstr "Wartet auf das Versandfenster (Ruhezeit oder Versandtage) bis %s."
+
+msgid "Yes: messages go to the test address."
+msgstr "Ja: Nachrichten gehen an die Testadresse."
+
+msgid "Yes: no step takes effect, steps are only logged."
+msgstr "Ja: Kein Schritt wirkt, die Schritte werden nur protokolliert."

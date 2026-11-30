@@ -39,6 +39,7 @@ final class HelpPage {
 				__( 'Tools → Site Health shows whether the worker is running. Settings → Status shows the next run and stuck steps.', 'workflow-captain' ),
 				__( 'You can select failed events under “Events” and re-queue them.', 'workflow-captain' ),
 				__( 'The emergency pause on the overview stops all steps immediately; events are still stored.', 'workflow-captain' ),
+				__( 'Pausing one workflow starts no new runs and holds its open runs; resuming continues them.', 'workflow-captain' ),
 				__( 'For support: “Events → Download diagnostics”. The file contains no personal data and no secrets.', 'workflow-captain' ),
 			),
 			__( 'Command line', 'workflow-captain' ) => array(
