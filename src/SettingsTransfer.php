@@ -230,6 +230,12 @@ final class SettingsTransfer {
 	 */
 	public static function apply( array $values, string $source ): array {
 		$current = self::current();
+		// SET-WC-20: a field locked by an add-on (network default) is not changed by import, reset, undo or WP-CLI.
+		foreach ( array_keys( $values ) as $key ) {
+			if ( SettingsRegistry::locked( (string) $key ) ) {
+				unset( $values[ $key ] );
+			}
+		}
 		// S10: "delete data on uninstall" is switched on only with the typed word (form, or WP-CLI set --confirm, which
 		// calls this with the source "cli"). Undo, import, reset, wizard and profiles never switch it on (round 2, P1).
 		if ( 'cli' !== $source && 1 === ( $values['delete_data_on_uninstall'] ?? 0 ) && 1 !== ( $current['delete_data_on_uninstall'] ?? 0 ) ) {
