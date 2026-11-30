@@ -116,12 +116,26 @@ final class CountryProfiles {
 		return self::PROFILES[ $profile ] ?? array();
 	}
 
+	/** Fields that are only taken over together: a quiet time with one end open is no quiet time (Pacing). */
+	const PAIRS = array( array( 'quiet_hours_start', 'quiet_hours_end' ) );
+
 	/**
-	 * Values of the profile that differ from the current ones: key => array( current, proposed, checked ). Never
-	 * writes. Keys without a current value compare against the register default.
+	 * Fields without legal weight that are still never preselected: taking over the time zone ends the coupling to
+	 * the time zone of WordPress, which the operator should decide knowingly (final review P3).
+	 */
+	const NOT_PRESELECTED = array( 'timezone' );
+
+	/**
+	 * Values of the profile that differ from the ones in effect: key => array( current, proposed, checked, state,
+	 * value in effect ). Never writes. Keys without a current value compare against the register default.
+	 *
+	 * state: '' (the proposal can be taken over), 'locked' (an add-on locks the field: shown, not selectable) or
+	 * 'filtered' (a filter overrides the stored value: taking over stores the proposal, the filter's value stays in
+	 * effect). A proposal the field already has is not listed, also for the time zone: empty means the time zone of
+	 * WordPress, so "Europe/Berlin" on a WordPress set to Europe/Berlin is no change (final review P3).
 	 *
 	 * @param array<string,mixed> $current Stored values (SettingsTransfer::current()).
-	 * @return array<string,array{0:mixed,1:mixed,2:bool}>
+	 * @return array<string,array{0:mixed,1:mixed,2:bool,3:string,4:mixed}>
 	 */
 	public static function diff( string $profile, array $current ): array {
 		$out = array();
@@ -130,17 +144,45 @@ final class CountryProfiles {
 			if ( null === $f ) {
 				continue;
 			}
-			$now = array_key_exists( $key, $current ) ? $current[ $key ] : $f['default'];
-			if ( $now !== $entry[0] ) {
-				$out[ $key ] = array( $now, $entry[0], (bool) $entry[1] );
+			$now       = array_key_exists( $key, $current ) ? $current[ $key ] : $f['default'];
+			$effective = SettingsRegistry::filtered( $key, $now );
+			$locked    = SettingsRegistry::locked( $key );
+			if ( self::same( $key, $locked ? $effective : $now, $entry[0] ) ) {
+				continue;
 			}
+			$state       = $locked ? 'locked' : ( $effective !== $now ? 'filtered' : '' );
+			$out[ $key ] = array( $now, $entry[0], (bool) $entry[1], $state, $effective );
 		}
 		return $out;
 	}
 
+	/** Whether $value means $proposed; an empty time zone means the one of WordPress. */
+	private static function same( string $key, $value, $proposed ): bool {
+		if ( $value === $proposed ) {
+			return true;
+		}
+		$f = SettingsRegistry::field( $key );
+		if ( null !== $f && SettingsRegistry::TYPE_TIMEZONE === $f['type'] && '' === $value ) {
+			return function_exists( 'wp_timezone_string' ) && (string) wp_timezone_string() === $proposed;
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a row of diff() is selected before the operator chooses: no legal weight, not locked or filtered, and
+	 * not the time zone.
+	 *
+	 * @param array{0:mixed,1:mixed,2:bool,3?:string,4?:mixed} $row
+	 */
+	public static function preselected( string $key, array $row ): bool {
+		return (bool) $row[2] && '' === ( $row[3] ?? '' ) && ! in_array( $key, self::NOT_PRESELECTED, true );
+	}
+
 	/**
 	 * Checks the selection of the operator: only keys of the profile whose value differs, each value strictly checked.
-	 * Returns array( values to write, errors key => code ). Never writes.
+	 * Returns array( values to write, errors key => code ). Never writes. Errors instead of a silent cut (S8/S9):
+	 * "locked" for a field an add-on locks, "pair_incomplete" when only one end of the quiet time would be taken over
+	 * while the other one differs (the error names the missing one).
 	 *
 	 * @param string[]            $selected
 	 * @param array<string,mixed> $current
@@ -150,10 +192,11 @@ final class CountryProfiles {
 		if ( ! self::exists( $profile ) ) {
 			return array( array(), array( '_profile' => 'unknown_profile' ) );
 		}
-		$diff   = self::diff( $profile, $current );
-		$values = array();
-		$errors = array();
-		foreach ( array_unique( array_map( 'strval', array_filter( $selected, 'is_scalar' ) ) ) as $key ) {
+		$diff     = self::diff( $profile, $current );
+		$values   = array();
+		$errors   = array();
+		$selected = array_values( array_unique( array_map( 'strval', array_filter( $selected, 'is_scalar' ) ) ) );
+		foreach ( $selected as $key ) {
 			if ( ! isset( self::PROFILES[ $profile ][ $key ] ) ) {
 				$errors[ $key ] = 'not_in_profile';
 				continue;
@@ -161,11 +204,25 @@ final class CountryProfiles {
 			if ( ! isset( $diff[ $key ] ) ) {
 				continue; // Already the proposed value: nothing to write.
 			}
+			if ( 'locked' === $diff[ $key ][3] ) {
+				$errors[ $key ] = 'locked';
+				continue;
+			}
 			list( $ok, $clean, $code ) = SettingsTransfer::check( $key, $diff[ $key ][1] );
 			if ( $ok ) {
 				$values[ $key ] = $clean;
 			} else {
 				$errors[ $key ] = $code;
+			}
+		}
+		foreach ( self::PAIRS as $pair ) {
+			$chosen = array_values( array_intersect( $pair, $selected ) );
+			if ( 1 !== count( $chosen ) || ! isset( $diff[ $chosen[0] ] ) ) {
+				continue;
+			}
+			$other = $chosen[0] === $pair[0] ? $pair[1] : $pair[0];
+			if ( isset( $diff[ $other ] ) && ! isset( $errors[ $other ] ) ) {
+				$errors[ $other ] = 'pair_incomplete';
 			}
 		}
 		return array( $values, $errors );

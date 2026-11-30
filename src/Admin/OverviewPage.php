@@ -131,7 +131,7 @@ final class OverviewPage {
 				echo '<button class="button button-primary" name="pause" value="0">' . esc_html__( 'Lift emergency pause', 'workflow-captain' ) . '</button>';
 			} else {
 				/* translators: %d: number of running runs */
-				echo '<p>' . esc_html( sprintf( __( 'Stops all steps immediately. Affected: %d running runs. Overdue steps will then need a decision.', 'workflow-captain' ), $open ) ) . '</p>';
+				echo '<p>' . esc_html( sprintf( _n( 'Stops all steps immediately. Affected: %d running run. Overdue steps will then need a decision.', 'Stops all steps immediately. Affected: %d running runs. Overdue steps will then need a decision.', $open, 'workflow-captain' ), $open ) ) . '</p>';
 				$ask = isset( $_GET['pause_confirm'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 				echo '<label class="wfc-confirm"><input type="checkbox" name="confirm" value="1"' . ( $ask ? ' autofocus' : '' ) . '> ' . esc_html__( 'Yes, stop all workflows', 'workflow-captain' ) . '</label><br>';
 				echo '<button class="button" name="pause" value="1">' . esc_html__( 'Turn on emergency pause', 'workflow-captain' ) . '</button>';
