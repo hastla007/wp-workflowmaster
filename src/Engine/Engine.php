@@ -515,6 +515,14 @@ final class Engine implements Dispatcher {
 			$execute = \WorkflowCaptain\TestMode::DRY === $mode
 				? static fn(): array => array( 'skipped' => 'test_mode' ) // SET-WC-14: nothing takes effect, the step is logged.
 				: static fn() => \WorkflowCaptain\TestMode::during( $mode, static fn() => $action->execute( $context ) );
+			if ( \WorkflowCaptain\TestMode::REDIRECT === $mode ) {
+				// The step log keeps that this step ran redirected, also when the site mode was raised after the start.
+				$inner   = $execute;
+				$execute = static function () use ( $inner ) {
+					$r = $inner();
+					return is_array( $r ) ? $r + array( 'test_mode' => 'redirect' ) : $r;
+				};
+			}
 			$started = microtime( true );
 			$result  = null === $this->consumer ? $execute() : $this->consumer->run_command( Consumer::cause_for( $envelope, (int) $run['workflow_id'] ), $execute );
 			if ( ! empty( $this->limits['detailed'] ) && is_array( $result ) ) {

@@ -141,6 +141,7 @@ add_action( 'workflow_captain_waiting_v1', function ( \WorkflowCaptain\Engine\Wa
 
 - Testlauf mit Beispieldaten (Editor): Aktionen werden dort nie ausgeführt, also auch kein `Suspend`/`Halt`; der Schritt erscheint im Pfad, gespeichert wird nichts.
 - Speicherung nur in den Kerntabellen: `steps.state` und `runs.state` (`varchar(20)`) nehmen `waiting` auf, `steps.due_at` die Frist; ohne Frist steht dort `EngineStore::WAIT_NO_DEADLINE` (`9999-12-31 23:59:59`), weil die Spalte `NOT NULL` ist. Der vorhandene Index `due (state, due_at)` deckt die Abfrage ab; kein Schemawechsel.
+- `Engine\EngineStore` ist kein Vertrag zum Implementieren: Vertrag sind nur seine Konstanten (`STEP_*`, `RUN_*`, `WAIT_NO_DEADLINE`). Die einzige Implementierung ist die des Kerns; neue Methoden (z. B. `hold_runs()` in Plugin 0.3.0) können in jeder Version dazukommen (`@internal`).
 
 **Bewusstes Verhalten (bestätigt am 24.11.2026):**
 
