@@ -359,3 +359,19 @@ unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_require_own_key'] 
 check( 'SET-WC-24 with "only own key" on, a key from the salts stores nothing new (own_key_required)', 'own_key_required' === $wfc_refused );
 check( 'SET-WC-24 an own key still stores, stored secrets stay readable', $wfc_own_ok && 'geheim' === $wfc_read );
 check( 'SET-WC-24 off by default: the salts key stores', str_starts_with( $wfc_salted->encrypt( 'x', 'connection:1:9:token' ), Vault::PREFIX ) );
+
+// ----- P4-3 (final review): entered values in settings errors are escaped (settings_errors() prints HTML) ----------
+if ( ! function_exists( 'add_settings_error' ) ) {
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['wfc_test_settings_errors'][] = array( 'setting' => $setting, 'code' => $code, 'message' => $message, 'type' => $type ); }
+	function get_settings_errors( $setting = '' ) { return array_values( array_filter( $GLOBALS['wfc_test_settings_errors'] ?? array(), static fn( $e ) => '' === $setting || $setting === $e['setting'] ) ); }
+}
+if ( ! function_exists( 'esc_html' ) ) {
+	function esc_html( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
+}
+$GLOBALS['wfc_test_settings_errors'] = array();
+\WorkflowCaptain\Messages::sanitize_and_report( array( 'sender_email' => '<img src=x onerror=alert(document.domain)>', 'reply_to' => '"><script>alert(1)</script>' ) );
+\WorkflowCaptain\Notifications::sanitize_and_report( array( 'recipients' => 'a@example.org, <svg, onload=alert(2)>' ) );
+\WorkflowCaptain\Settings::sanitize_and_report( array( 'batch' => '<b onmouseover=alert(3)>' ) );
+$wfc_msgs = implode( "\n", array_column( $GLOBALS['wfc_test_settings_errors'], 'message' ) );
+check( 'P4-3 settings errors: entered sender, reply-to, recipients and numbers are escaped', 4 <= count( $GLOBALS['wfc_test_settings_errors'] ) && ! preg_match( '/<(img|svg|script|b)\b/i', $wfc_msgs ) && str_contains( $wfc_msgs, '&lt;img src=x' ) && str_contains( $wfc_msgs, '&lt;svg' ) && str_contains( $wfc_msgs, '&lt;b onmouseover' ) );
+$GLOBALS['wfc_test_settings_errors'] = array();

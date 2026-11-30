@@ -68,8 +68,9 @@ final class Notifications {
 			// WordPress may run the callback twice (add_option after update_option); report once.
 			$codes = function_exists( 'get_settings_errors' ) ? array_column( get_settings_errors( Settings::OPTION ), 'code' ) : array();
 			if ( ! in_array( 'wfc-recipients', $codes, true ) ) {
+				// settings_errors() prints the message as HTML: the entered addresses are escaped here (P4-3).
 				/* translators: %s: list of addresses */
-				add_settings_error( Settings::OPTION, 'wfc-recipients', sprintf( __( 'Not saved (invalid or more than ten addresses): %s. The other addresses were saved.', 'workflow-captain' ), implode( ', ', $dropped ) ), 'error' );
+				add_settings_error( Settings::OPTION, 'wfc-recipients', sprintf( __( 'Not saved (invalid or more than ten addresses): %s. The other addresses were saved.', 'workflow-captain' ), esc_html( implode( ', ', $dropped ) ) ), 'error' );
 			}
 		}
 		return $clean;
