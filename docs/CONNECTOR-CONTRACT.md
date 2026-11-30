@@ -91,7 +91,7 @@ Die Ereignistypen freigegebener Connectoren stehen in der Auswahl der Auslöser,
 
 ## Lizenz
 
-Der Kern prüft keine Lizenz (R-2.4). Ein Projektprodukt prüft seine eigene Lizenz (Entscheidung 17). Die Ausführung eigener Connectoren setzt Workflow Captain Pro mit dem Recht `workflow.custom_connectors` voraus (F-18a, entschieden am 16.11.2026): Pro hängt sich an den Filter `workflow_captain_connector_runtime_allowed_v1`; ohne Freigabe bleibt der Connector mit dem Grund `runtime_not_allowed` aus. Ob Pro installiert ist, erfährt ein Connector über diese Ablehnung, nicht über Konstanten von Pro (`WORKFLOW_CAPTAIN_PRO_VERSION` ist nicht Teil dieses Vertrags).
+Der Kern prüft keine Lizenz (R-2.4). Ein Projektprodukt prüft seine eigene Lizenz (Entscheidung 17). Die Ausführung eigener Connectoren setzt Workflow Captain Pro mit dem Recht `workflow.custom_connectors` voraus (F-18a, entschieden am 16.11.2026): Pro hängt sich an den Filter `workflow_captain_connector_runtime_allowed_v1`; ohne Freigabe bleibt der Connector mit dem Grund `runtime_not_allowed` aus. Ab Werk liefert der Filter `false` (seit Vertrag 0.4.0 des Kerns, 30.11.2026; vorher `true`): Ohne Workflow Captain Pro mit Lizenz läuft kein eigener Connector, auch kein Kundenconnector. Ob Pro installiert ist, erfährt ein Connector über diese Ablehnung, nicht über Konstanten von Pro (`WORKFLOW_CAPTAIN_PRO_VERSION` ist nicht Teil dieses Vertrags).
 
 ## Starter-Connector (WF-CONNECTOR-05)
 
