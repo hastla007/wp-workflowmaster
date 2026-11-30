@@ -11,6 +11,7 @@
 namespace WorkflowCaptain\Store;
 
 use WorkflowCaptain\Consumer\Causation;
+use WorkflowCaptain\Privacy\UserRef;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -215,21 +216,70 @@ final class WpdbEventStore implements EventStore {
 		return $out;
 	}
 
-	public function by_actor( int $user_id, int $limit, int $offset ): array {
-		$rows = $this->db->get_results(
-			$this->db->prepare( "SELECT * FROM {$this->t()} WHERE actor_user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d", $user_id, $limit, $offset ),
-			ARRAY_A
-		);
-		return array_map( array( self::class, 'hydrate' ), (array) $rows );
+	public function by_user( int $user_id, int $limit, int $offset ): array {
+		if ( $user_id <= 0 || $limit <= 0 ) {
+			return array();
+		}
+		$found = array();
+		$skip  = max( 0, $offset );
+		$last  = 0;
+		// The LIKE conditions only narrow the rows; UserRef::find() decides (exact, also for paging).
+		$like  = UserRef::like_patterns( $user_id );
+		do {
+			$rows = $this->db->get_results(
+				$this->db->prepare(
+					"SELECT * FROM {$this->t()} WHERE id > %d AND ( actor_user_id = %d OR ( subject_type = %s AND subject_id = %s ) OR envelope LIKE %s OR envelope LIKE %s OR envelope LIKE %s ) ORDER BY id ASC LIMIT 200",
+					$last,
+					$user_id,
+					'user',
+					(string) $user_id,
+					$like[0],
+					$like[1],
+					$like[2]
+				),
+				ARRAY_A
+			);
+			foreach ( (array) $rows as $raw ) {
+				$row  = self::hydrate( $raw );
+				$last = $row['id'];
+				if ( UserRef::NONE === self::user_ref( $row, $user_id ) ) {
+					continue;
+				}
+				if ( $skip > 0 ) {
+					--$skip;
+					continue;
+				}
+				$found[] = $row;
+				if ( count( $found ) >= $limit ) {
+					return $found;
+				}
+			}
+		} while ( is_array( $rows ) && count( $rows ) === 200 );
+		return $found;
 	}
 
-	public function anonymize_actor( int $user_id, string $now ): int {
-		$count = 0;
+	public function anonymize_user( int $user_id, string $now ): int {
+		$count  = 0;
+		$offset = 0;
 		do {
-			$rows = $this->by_actor( $user_id, 200, 0 );
+			$rows = $this->by_user( $user_id, 200, $offset );
 			foreach ( $rows as $row ) {
 				$envelope = $row['envelope'];
-				unset( $envelope['actor_user_id'] );
+				if ( UserRef::OBJECT === self::user_ref( $row, $user_id ) ) {
+					// The user is the object or named in data: actor and data go, as on affiliate.affiliate.erased.
+					$changed  = isset( $envelope['actor_user_id'] ) || null !== $row['actor_user_id'] || array() !== (array) ( $envelope['data'] ?? array() );
+					$envelope = self::minimized( $envelope );
+					// A row with the user as object stays findable after this; the next page starts after it.
+					if ( 'user' === $row['subject_type'] && (string) $user_id === $row['subject_id'] ) {
+						++$offset;
+					}
+				} else {
+					$changed = true;
+					unset( $envelope['actor_user_id'] );
+				}
+				if ( ! $changed ) {
+					continue;
+				}
 				$this->db->update(
 					$this->t(),
 					array( 'envelope' => self::encode( $envelope ), 'actor_user_id' => null, 'updated_at' => $now ),
@@ -239,6 +289,15 @@ final class WpdbEventStore implements EventStore {
 			}
 		} while ( count( $rows ) === 200 );
 		return $count;
+	}
+
+	/** How a stored row names the user: by its columns (actor, subject) or its envelope (UserRef::find()). */
+	private static function user_ref( array $row, int $user_id ): int {
+		if ( 'user' === $row['subject_type'] && (string) $user_id === $row['subject_id'] ) {
+			return UserRef::OBJECT;
+		}
+		$ref = UserRef::find( $row['envelope'], $user_id );
+		return UserRef::NONE === $ref && $user_id === $row['actor_user_id'] ? UserRef::ACTOR : $ref;
 	}
 
 	public function anonymize_subject( string $product, string $subject_type, string $subject_id, string $data_field, string $now ): int {
