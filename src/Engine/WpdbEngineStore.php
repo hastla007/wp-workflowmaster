@@ -467,14 +467,37 @@ final class WpdbEngineStore implements EngineStore {
 		return $row ? self::step_row( $row ) : null;
 	}
 
-	public function requeue_step( int $id, bool $confirmed, string $now ): bool {
+	public function requeue_step( int $id, bool $confirmed, string $now, ?string $due_at = null ): bool {
 		$set = "state = 'queued', attempts = 0, due_at = %s, last_error = NULL, updated_at = %s";
 		if ( $confirmed ) {
 			$set .= ", effect = 'none'";
 		}
 		return 1 === (int) $this->db->query(
-			$this->db->prepare( "UPDATE {$this->t( 'steps' )} SET {$set} WHERE id = %d AND state IN ('action_required','paused')", $now, $now, $id )
+			$this->db->prepare( "UPDATE {$this->t( 'steps' )} SET {$set} WHERE id = %d AND state IN ('action_required','paused')", $due_at ?? $now, $now, $id )
 		);
+	}
+
+	public function hold_runs( int $workflow_id, string $reason, string $now ): int {
+		$runs = $this->t( 'runs' );
+		$held = (int) $this->db->query(
+			$this->db->prepare(
+				"UPDATE {$this->t( 'steps' )} SET state = 'action_required', last_error = %s, updated_at = %s
+				WHERE state IN ('queued','retry_wait','waiting')
+				AND run_id IN ( SELECT id FROM {$runs} WHERE workflow_id = %d AND network IS NULL AND state IN ('running','action_required','paused','waiting') )",
+				$reason,
+				$now,
+				$workflow_id
+			)
+		);
+		$this->db->query(
+			$this->db->prepare(
+				"UPDATE {$runs} SET state = 'action_required', last_error = %s, updated_at = %s WHERE workflow_id = %d AND network IS NULL AND state IN ('running','waiting')",
+				$reason,
+				$now,
+				$workflow_id
+			)
+		);
+		return $held;
 	}
 
 	public function wake_step( int $id, string $now ): bool {
