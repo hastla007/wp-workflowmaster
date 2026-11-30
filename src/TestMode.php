@@ -20,7 +20,49 @@ final class TestMode {
 
 	const NAMES = array( 'off' => self::OFF, 'redirect' => self::REDIRECT, 'dry' => self::DRY );
 
+	/** Mode of the run whose step is executing (set by the engine through during()), or null outside a step. */
+	private static ?int $run_mode = null;
+
+	/** Key in the context of a run that holds the mode the run started in (final review P2-4). */
+	const CONTEXT_KEY = 'test_mode';
+
+	/** The mode in effect: inside a step the mode of its run, else the mode of the site. */
 	public static function mode(): int {
+		return self::$run_mode ?? self::site_mode();
+	}
+
+	/**
+	 * Mode of a run: the mode stored when it started, so a test run stays a test run to its end, even when test mode is
+	 * switched off meanwhile. The site's mode wins when it is stricter (DRY over REDIRECT over OFF), so switching test
+	 * mode on, or a copy of a live site with the constant set, never lets an older run send. Runs without a stored mode
+	 * (started before this was stored, or runs of another site of the network) use the site's mode.
+	 *
+	 * @param array<string,mixed> $context Context of the run.
+	 */
+	public static function of_run( array $context ): int {
+		$site   = self::mode();
+		$stored = $context[ self::CONTEXT_KEY ] ?? null;
+		return is_int( $stored ) && in_array( $stored, self::NAMES, true ) ? max( $stored, $site ) : $site;
+	}
+
+	/**
+	 * Runs $fn with $mode in effect for mode(), so mail and other effects inside a step follow the mode of its run.
+	 *
+	 * @template T
+	 * @param callable():T $fn
+	 * @return T
+	 */
+	public static function during( int $mode, callable $fn ) {
+		$previous       = self::$run_mode;
+		self::$run_mode = $mode;
+		try {
+			return $fn();
+		} finally {
+			self::$run_mode = $previous;
+		}
+	}
+
+	private static function site_mode(): int {
 		if ( defined( 'WORKFLOW_CAPTAIN_TEST_MODE' ) ) {
 			$c    = constant( 'WORKFLOW_CAPTAIN_TEST_MODE' );
 			$mode = is_int( $c ) ? $c : ( self::NAMES[ strtolower( (string) $c ) ] ?? self::DRY );

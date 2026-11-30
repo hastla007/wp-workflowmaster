@@ -184,6 +184,8 @@ final class Engine implements Dispatcher {
 	public function dispatch( array $envelope, ?int $exclude_workflow_id ): DispatchResult {
 		$started = array();
 		$now     = $this->clock->mysql();
+		// The run keeps the test mode it starts in for all of its steps (final review P2-4).
+		$context = array( \WorkflowCaptain\TestMode::CONTEXT_KEY => \WorkflowCaptain\TestMode::mode() ) + $envelope;
 		foreach ( $this->store->active_versions_for_trigger( (string) $envelope['type'] ) as $version ) {
 			if ( $version['workflow_id'] === $exclude_workflow_id ) {
 				continue; // R-7.14: a workflow never starts from an event it caused.
@@ -202,7 +204,7 @@ final class Engine implements Dispatcher {
 					'version_id'    => $version['id'],
 					'event_row_id'  => 0,
 					'event_key'     => (string) $envelope['idempotency_key'],
-					'context'       => $envelope,
+					'context'       => $context,
 					'actor_user_id' => isset( $envelope['actor_user_id'] ) ? (int) $envelope['actor_user_id'] : null,
 					'serial_key'    => self::serial_key( $trigger, $envelope, (int) $version['workflow_id'] ),
 				),
@@ -502,9 +504,11 @@ final class Engine implements Dispatcher {
 			if ( ! $action->idempotent() ) {
 				$this->store->set_effect( (int) $step['id'], $owner, EngineStore::EFFECT_STARTED, $this->clock->mysql() );
 			}
-			$execute = \WorkflowCaptain\TestMode::DRY === \WorkflowCaptain\TestMode::mode()
+			// The mode of the run, not of this moment: a test run stays a test run to its end (final review P2-4).
+			$mode    = \WorkflowCaptain\TestMode::of_run( (array) $run['context'] );
+			$execute = \WorkflowCaptain\TestMode::DRY === $mode
 				? static fn(): array => array( 'skipped' => 'test_mode' ) // SET-WC-14: nothing takes effect, the step is logged.
-				: static fn() => $action->execute( $context );
+				: static fn() => \WorkflowCaptain\TestMode::during( $mode, static fn() => $action->execute( $context ) );
 			$started = microtime( true );
 			$result  = null === $this->consumer ? $execute() : $this->consumer->run_command( Consumer::cause_for( $envelope, (int) $run['workflow_id'] ), $execute );
 			if ( ! empty( $this->limits['detailed'] ) && is_array( $result ) ) {
