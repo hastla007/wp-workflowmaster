@@ -75,20 +75,67 @@ final class Install {
 	}
 
 	/**
-	 * SET-WC-35 (decided 23.11.2026): every option of the plugin is stored with autoload "no". The settings options are
-	 * created here before the first save, because options.php would otherwise create them autoloaded; existing ones are
-	 * switched (WordPress 6.4+). Runs on activation and after an upgrade, not on every request.
+	 * The five small options read on every request, also in the front end (final review P6-3, decision of the owner
+	 * 30.11.2026, exception to SET-WC-35): they are autoloaded, so a page needs no query of its own for them.
+	 * Every other option of the plugin stays autoload "no".
+	 */
+	const AUTOLOADED = array(
+		'workflow_captain_db_version',
+		'workflow_captain_emergency_pause',
+		'workflow_captain_settings',
+		'workflow_captain_adapters',
+		'workflow_captain_connectors_registered',
+	);
+
+	/** Default values with which a missing autoloaded option is created (a missing option costs a query per request). */
+	const AUTOLOADED_DEFAULTS = array(
+		'workflow_captain_emergency_pause'       => array( 'active' => false ),
+		'workflow_captain_settings'              => array(),
+		'workflow_captain_adapters'              => array(),
+		'workflow_captain_connectors_registered' => array(),
+	);
+
+	/**
+	 * SET-WC-35 (decided 23.11.2026): every option of the plugin is stored with autoload "no", except the five of
+	 * AUTOLOADED. The settings options are created here before the first save, because options.php would otherwise
+	 * create them autoloaded; existing ones are switched (WordPress 6.4+). Runs on activation and after an upgrade, not
+	 * on every request.
 	 */
 	public static function settings_not_autoloaded(): void {
 		if ( ! function_exists( 'add_option' ) ) {
 			return;
 		}
-		$names = array_keys( SettingsRegistry::GROUPS );
+		$names = array_values( array_diff( array_keys( SettingsRegistry::GROUPS ), self::AUTOLOADED ) );
 		foreach ( $names as $option ) {
 			add_option( $option, array(), '', false );
 		}
 		if ( function_exists( 'wp_set_options_autoload' ) ) {
 			wp_set_options_autoload( $names, false );
+		}
+		self::autoload_hot_options();
+	}
+
+	/**
+	 * Makes sure the five options of AUTOLOADED exist and are autoloaded. Cheap when nothing is to do (one look into the
+	 * already loaded options); runs where the plugin may migrate (admin, cron, WP-CLI), so a site updated from 0.2.0
+	 * switches without a schema change.
+	 */
+	public static function autoload_hot_options(): void {
+		if ( ! function_exists( 'wp_load_alloptions' ) || ! function_exists( 'add_option' ) ) {
+			return;
+		}
+		$loaded  = wp_load_alloptions();
+		$missing = array_values( array_diff( self::AUTOLOADED, array_keys( (array) $loaded ) ) );
+		if ( array() === $missing ) {
+			return;
+		}
+		foreach ( $missing as $option ) {
+			if ( isset( self::AUTOLOADED_DEFAULTS[ $option ] ) ) {
+				add_option( $option, self::AUTOLOADED_DEFAULTS[ $option ], '', true ); // No effect when it exists.
+			}
+		}
+		if ( function_exists( 'wp_set_options_autoload' ) ) {
+			wp_set_options_autoload( $missing, true );
 		}
 	}
 
@@ -119,6 +166,7 @@ final class Install {
 	public static function maybe_upgrade(): string {
 		$result = self::upgrade();
 		self::grant_admin_caps();
+		self::autoload_hot_options();
 		$map = array(
 			Migrator::DONE    => self::SCHEMA_CURRENT,
 			Migrator::CURRENT => self::SCHEMA_CURRENT,
@@ -137,8 +185,8 @@ final class Install {
 		$result = ( new Migrator(
 			array(
 				'get'    => static fn( $name, $default = false ) => get_option( $name, $default ),
-				'add'    => static fn( $name, $value ) => add_option( $name, $value, '', false ),
-				'update' => static fn( $name, $value ) => update_option( $name, $value, false ),
+				'add'    => static fn( $name, $value ) => add_option( $name, $value, '', in_array( $name, self::AUTOLOADED, true ) ),
+				'update' => static fn( $name, $value ) => update_option( $name, $value, in_array( $name, self::AUTOLOADED, true ) ),
 				'delete' => static fn( $name ) => delete_option( $name ),
 			),
 			array( self::class, 'ensure_tables' ),
@@ -193,7 +241,7 @@ final class Install {
 	/** Creates the tables and records the current schema version. */
 	public static function create_tables(): void {
 		self::ensure_tables();
-		update_option( self::DB_OPTION, WORKFLOW_CAPTAIN_DB_VERSION, false );
+		update_option( self::DB_OPTION, WORKFLOW_CAPTAIN_DB_VERSION, true ); // Autoloaded (AUTOLOADED).
 	}
 
 	/** Creates or completes the tables (dbDelta adds only what is missing, never drops a column or a row). */

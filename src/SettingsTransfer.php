@@ -314,7 +314,7 @@ final class SettingsTransfer {
 			foreach ( SettingsRegistry::keys( $option ) as $key ) {
 				$own[ $key ] = $new[ $key ];
 			}
-			update_option( $option, $own, false );
+			update_option( $option, $own, in_array( $option, Install::AUTOLOADED, true ) );
 		}
 		if ( $hooked ) {
 			Audit::watch_settings( true );

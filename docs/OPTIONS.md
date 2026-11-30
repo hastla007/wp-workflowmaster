@@ -2,7 +2,9 @@
 
 Stand: Plugin 0.2.x. Aufgaben WF-SET-01, WF-SET-14 und WF-SEO-01 in [`../TODO.md`](../TODO.md).
 
-## Optionen (je Website, `autoload = no`)
+## Optionen (je Website, `autoload = no`; Ausnahme: fünf mit `autoload = yes`)
+
+Autoloaded sind nur die fünf kleinen Optionen, die jede Anfrage liest, auch im Frontend: `workflow_captain_db_version`, `workflow_captain_emergency_pause`, `workflow_captain_settings`, `workflow_captain_adapters`, `workflow_captain_connectors_registered` (`Install::AUTOLOADED`; Schlussprüfung P6-3, Entscheidung der Inhaberin 30.11.2026, Ausnahme zu SET-WC-35). Eine Website, die von 0.2.0 aktualisiert wird, stellt sie beim ersten Aufruf im Admin, per Cron oder WP-CLI um (`Install::autoload_hot_options()`), ohne Schemawechsel. Alle übrigen Optionen bleiben `autoload = no`.
 
 | Option | Inhalt | Standard | Geschrieben von | Gelöscht bei Deinstallation (nur mit `delete_data_on_uninstall`, SET-WC-05) |
 |---|---|---|---|---|
