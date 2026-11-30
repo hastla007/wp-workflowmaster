@@ -47,7 +47,7 @@ final class Pacing {
 		$now  = $this->clock->now();
 		$open = self::next_open( $now, $this->timezone, (int) ( $s['quiet_hours_start'] ?? -1 ), (int) ( $s['quiet_hours_end'] ?? -1 ), (int) ( $s['send_days'] ?? self::ALL_DAYS ) );
 		if ( $open > $now ) {
-			throw new Deferred( $open, 'quiet_hours' );
+			throw new Deferred( $open, 'quiet_hours' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a time stamp and a fixed code for the engine, never output.
 		}
 		$limit = (int) ( $s['daily_limit'] ?? 0 );
 		if ( $limit <= 0 ) {
@@ -62,7 +62,7 @@ final class Pacing {
 			return 'daily_limit';
 		}
 		$tomorrow = self::next_midnight( $now, $this->timezone );
-		throw new Deferred( self::next_open( $tomorrow, $this->timezone, (int) ( $s['quiet_hours_start'] ?? -1 ), (int) ( $s['quiet_hours_end'] ?? -1 ), (int) ( $s['send_days'] ?? self::ALL_DAYS ) ), 'daily_limit' );
+		throw new Deferred( self::next_open( $tomorrow, $this->timezone, (int) ( $s['quiet_hours_start'] ?? -1 ), (int) ( $s['quiet_hours_end'] ?? -1 ), (int) ( $s['send_days'] ?? self::ALL_DAYS ) ), 'daily_limit' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a time stamp and a fixed code for the engine, never output.
 	}
 
 	/**

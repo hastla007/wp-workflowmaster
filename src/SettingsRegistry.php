@@ -141,10 +141,10 @@ final class SettingsRegistry {
 				$zone = is_scalar( $value ) ? trim( (string) $value ) : '';
 				return in_array( $zone, \DateTimeZone::listIdentifiers(), true ) ? $zone : '';
 			case self::TYPE_TEXT:
-				$text = is_scalar( $value ) ? trim( preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', strip_tags( (string) $value ) ) ?? '' ) : '';
+				$text = is_scalar( $value ) ? trim( preg_replace( '/[\x00-\x1F\x7F]+/u', ' ', self::strip_all_tags( (string) $value ) ) ?? '' ) : '';
 				return self::cut( $text, $f['max'] );
 			case self::TYPE_TEXTAREA:
-				$text = is_scalar( $value ) ? str_replace( array( "\r\n", "\r" ), "\n", strip_tags( (string) $value ) ) : '';
+				$text = is_scalar( $value ) ? str_replace( array( "\r\n", "\r" ), "\n", self::strip_all_tags( (string) $value ) ) : '';
 				return self::cut( trim( preg_replace( '/[\x00-\x08\x0B-\x1F\x7F]+/u', '', $text ) ?? '' ), $f['max'] );
 			case self::TYPE_EMAILS:
 				$list = array();
@@ -232,6 +232,17 @@ final class SettingsRegistry {
 	}
 
 	/** Text shortened to $max characters (multibyte-safe). */
+	/**
+	 * wp_strip_all_tags() (also drops the content of script and style). The fallback only runs outside WordPress, in
+	 * the tests; Plugin Check, final review P6-4.
+	 */
+	public static function strip_all_tags( string $text ): string {
+		if ( function_exists( 'wp_strip_all_tags' ) ) {
+			return wp_strip_all_tags( $text );
+		}
+		return trim( strip_tags( (string) preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $text ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- fallback outside WordPress (tests), same result as wp_strip_all_tags().
+	}
+
 	public static function cut( string $text, int $max ): string {
 		return function_exists( 'mb_substr' ) ? mb_substr( $text, 0, $max, 'UTF-8' ) : substr( $text, 0, $max );
 	}

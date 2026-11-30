@@ -250,7 +250,7 @@ final class SettingsPage {
 		$source = function_exists( 'apply_filters' ) ? apply_filters( 'workflow_captain_setting_source_v1', '', $key ) : '';
 		if ( is_string( $source ) && '' !== trim( $source ) ) {
 			/* translators: 1: who sets the value (e.g. the network administrator), 2: value in effect */
-			return sprintf( __( 'Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted.', 'workflow-captain' ), trim( function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $source ) : strip_tags( $source ) ), '' === $value ? '–' : $value );
+			return sprintf( __( 'Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted.', 'workflow-captain' ), trim( \WorkflowCaptain\SettingsRegistry::strip_all_tags( $source ) ), '' === $value ? '–' : $value );
 		}
 		/* translators: 1: filter name, 2: value in effect */
 		return sprintf( __( 'The filter %1$s sets this value to “%2$s”. The value in the field stays saved; it applies again only without the filter.', 'workflow-captain' ), 'workflow_captain_setting_' . $key, '' === $value ? '–' : $value );
