@@ -9,7 +9,7 @@
  * and optionally sources (origin of events and actions), timezone and locale (schedule preview), focusNode (jump from
  * a run step to its node), conditions ({maxDepth, maxRules} of Engine\Conditions), violations (node ID => codes the
  * server reported at the last check; their sentences come as i18n "violation:<code>") and selectNode (node to select
- * after "Show in editor" in the notice of the last check).
+ * after "Show in editor" in the notice of the last check; links with data-wfc-select are handled without a reload).
  */
 ( function () {
 	'use strict';
@@ -206,9 +206,48 @@
 			} else if ( this.config.selectNode && this.node( this.config.selectNode ) ) {
 				// "Show in editor" in the notice of the last check: select the node, so the inspector shows its problems.
 				this.selected = this.config.selectNode;
+				this.focusFinding( this.selected );
 			}
 			this.render();
 			this.showFocus();
+			this.interceptNotice();
+		}
+
+		/**
+		 * Focus after "Show in editor": the first field the last check marked (aria-invalid), else the node itself
+		 * (recheck P5 N1). Takes effect with the next render().
+		 */
+		focusFinding( id ) {
+			this.focusSelector = '.wfc-inspector [aria-invalid="true"]';
+			this.focusTarget = id;
+		}
+
+		/**
+		 * "Show in editor" in the notice of the last check, on the editor of the same workflow: selects the node without
+		 * reloading, so the codes of that check stay with the node and its fields (recheck P5 N1). Without this script,
+		 * or for a node that is gone, the link loads the page as before.
+		 */
+		interceptNotice() {
+			const doc = this.textarea.ownerDocument;
+			const here = new URL( doc.location.href ).searchParams.get( 'edit' );
+			doc.addEventListener( 'click', ( ev ) => {
+				const a = ev.target && ev.target.closest ? ev.target.closest( 'a[data-wfc-select]' ) : null;
+				if ( ! a || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey ) {
+					return;
+				}
+				const id = a.getAttribute( 'data-wfc-select' );
+				if ( here !== new URL( a.href, doc.location.href ).searchParams.get( 'edit' ) || ! this.node( id ) ) {
+					return;
+				}
+				ev.preventDefault();
+				this.selected = id;
+				this.focusFinding( id );
+				this.render();
+				const g = this.root.querySelector( '.wfc-node[data-id="' + id + '"]' );
+				if ( g && g.scrollIntoView ) {
+					g.scrollIntoView( { block: 'center', inline: 'center' } );
+				}
+			} );
 		}
 
 		/** Jump from a run step (focusNode): scroll the node into view and say so (docs/UI-ENTWUERFE.md, section 5). */
@@ -1374,7 +1413,11 @@
 					} else if ( 'select' === f.type ) {
 						// With a default the field shows the value in effect (e.g. "Transaction"), never an empty "—" (round 2, P5).
 						const shown = '' === current && f.default ? f.default : current;
-						input = el( 'select', { onchange: ( ev ) => put( ev.target.value ) }, ( f.default ? [] : [ el( 'option', { value: '', text: '—' } ) ] ).concat( ( f.options || [] ).map( ( o ) => el( 'option', { value: o.value, text: o.label, selected: o.value === shown } ) ) ) );
+						// A stored value that is not an option (e.g. an edited import) stays visible as such and selected, so the
+						// error shows and choosing a valid option fires "change" (recheck P5 N3).
+						const known = '' === shown || ( f.options || [] ).some( ( o ) => o.value === shown );
+						const first = ( known ? [] : [ el( 'option', { value: shown, text: this.t( 'invalidOption', '— (invalid: %s)' ).replace( '%s', shown ), selected: true } ) ] ).concat( f.default ? [] : [ el( 'option', { value: '', text: '—' } ) ] );
+						input = el( 'select', { 'aria-invalid': known ? null : 'true', onchange: ( ev ) => put( ev.target.value ) }, first.concat( ( f.options || [] ).map( ( o ) => el( 'option', { value: o.value, text: o.label, selected: o.value === shown } ) ) ) );
 					} else if ( 'number' === f.type ) {
 						input = el( 'input', { type: 'number', min: '0', step: '1', class: 'small-text', value: current, onchange: ( ev ) => put( ev.target.value.trim() ) } );
 					} else {

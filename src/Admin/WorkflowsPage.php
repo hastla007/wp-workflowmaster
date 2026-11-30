@@ -98,6 +98,11 @@ final class WorkflowsPage {
 		$node   = isset( $_GET['node'] ) ? (string) wp_unslash( $_GET['node'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
 		$select = isset( $_GET['select'] ) ? (string) wp_unslash( $_GET['select'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
 		$notice = get_transient( 'workflow_captain_notice_' . get_current_user_id() );
+		$select = 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $select ) ? $select : '';
+		if ( ! is_array( $notice ) && '' !== $select ) {
+			// "Show in editor" opened anew (new tab, reload): the notice is gone, so check the draft again (recheck P5 N1).
+			$notice = self::draft_check( $this->plugin->engine()->store()->get_workflow( absint( wp_unslash( $_GET['edit'] ) ) ), $this->plugin->engine()->actions() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		}
 		$config = array(
 			'actions'   => $actions,
 			'events'    => array_values( array_unique( $events ) ),
@@ -114,7 +119,7 @@ final class WorkflowsPage {
 			// Codes of the last check per node, for the warning sign on the node (shown until the first change).
 			'violations' => self::node_violations( $notice ),
 			// Node to select after "Show in editor" in the notice of the last check.
-			'selectNode' => 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $select ) ? $select : null,
+			'selectNode' => '' !== $select ? $select : null,
 			// Last fired time of this workflow's schedule (option of the worker), for "Zuletzt ausgelöst" in the form.
 			'lastFired'  => self::last_fired( (array) get_option( 'workflow_captain_schedule_fired', array() ), absint( wp_unslash( $_GET['edit'] ) ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 			'i18n'      => self::builder_i18n( is_array( $notice ) ? (array) ( $notice['errors'] ?? array() ) : array() ),
@@ -196,6 +201,8 @@ final class WorkflowsPage {
 			'problemUnreachable' => __( 'Not connected to the trigger.', 'workflow-captain' ),
 			'problemServer'      => __( 'Reported at the last check:', 'workflow-captain' ),
 			'fieldError'         => __( 'Error from the last check:', 'workflow-captain' ),
+			/* translators: %s: stored value that is not one of the options */
+			'invalidOption'      => __( '— (invalid: %s)', 'workflow-captain' ),
 			'hintOrderPaid'      => __( '“Order paid” fires only when a payment provider reports the payment. Bank transfer, check and cash on delivery never fire it, not even when the order is set to “Processing” by hand. For these payment methods use the trigger woocommerce.order.status_changed with the condition data.to_status = processing (it also fires for online payments, so use only one of the two).', 'workflow-captain' ),
 			'combineAnd'         => __( 'all rules (AND)', 'workflow-captain' ),
 			'combineOr'          => __( 'any rule (OR)', 'workflow-captain' ),
@@ -274,6 +281,14 @@ final class WorkflowsPage {
 	}
 
 	/**
+	 * Codes of a check of the draft, in the form of the notice, for "Show in editor" when the notice is gone (recheck P5
+	 * N1); null without a workflow.
+	 */
+	public static function draft_check( ?array $workflow, \WorkflowCaptain\Engine\ActionRegistry $actions ): ?array {
+		return null === $workflow ? null : array( 'do' => 'save', 'errors' => array_slice( Graph::violations( $workflow['draft'], $actions ), 0, 30 ) );
+	}
+
+	/**
 	 * Node codes of the last save or publish check ("node:<id>:<code>"), grouped by node ID; an empty object when none.
 	 *
 	 * @param mixed $notice The notice transient (array with "errors") or false.
@@ -330,7 +345,8 @@ final class WorkflowsPage {
 			}
 			$line .= null === $text ? '<code>' . esc_html( $code ) . '</code>' : esc_html( $text ) . ' <code>' . esc_html( ViolationTexts::rule( $code ) ) . '</code>';
 			if ( null !== $node && $workflow_id > 0 && is_array( $graph ) && null !== Graph::node( $graph, $node ) ) {
-				$line .= ' <a href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $workflow_id, 'select' => $node ) ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '</a>';
+				// data-wfc-select: builder.js selects the node without a reload, so the codes stay marked (recheck P5 N1).
+				$line .= ' <a data-wfc-select="' . esc_attr( $node ) . '" href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $workflow_id, 'select' => $node ) ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $node ) ) . ')</span></a>';
 			}
 			$out .= '<li>' . $line . '</li>';
 		}
