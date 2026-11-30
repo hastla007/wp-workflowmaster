@@ -24,6 +24,38 @@ final class Plugin {
 		return str_contains( $locale, 'informal' ) ? 'de_DE' : 'de_DE_formal';
 	}
 
+	/**
+	 * Loads the German fallback file for a German locale without a file of its own (de_AT, de_CH, de_CH_informal …).
+	 *
+	 * Runs on init and on the action change_locale: switch_to_locale() and switch_to_user_locale() reload the text
+	 * domain just in time, which finds no file for de_AT and would show English (unsubscribe page and line, final
+	 * review P5-1). A file of its own for the locale (in languages/ or from translate.wordpress.org) always wins.
+	 */
+	public static function load_german_fallback( $locale ): void {
+		$locale = (string) $locale;
+		if ( ! str_starts_with( $locale, 'de_' ) || is_textdomain_loaded( 'workflow-captain' ) || self::has_own_translation( $locale ) ) {
+			return;
+		}
+		// Drops the empty placeholder the just-in-time loader left behind; reloadable, so a later switch loads again.
+		unload_textdomain( 'workflow-captain', true );
+		load_textdomain( 'workflow-captain', WORKFLOW_CAPTAIN_PATH . 'languages/workflow-captain-' . self::german_fallback( $locale ) . '.mo', $locale );
+	}
+
+	/**
+	 * Whether a file for exactly this locale exists. The registry names the folder where WordPress found one
+	 * (wp-content/languages/plugins first), but falls back to the plugin's own folder when it found none.
+	 */
+	private static function has_own_translation( string $locale ): bool {
+		global $wp_textdomain_registry;
+		$path = WORKFLOW_CAPTAIN_PATH . 'languages/';
+		if ( $wp_textdomain_registry instanceof \WP_Textdomain_Registry ) {
+			$found = $wp_textdomain_registry->get( 'workflow-captain', $locale );
+			$path  = is_string( $found ) ? trailingslashit( $found ) : $path;
+		}
+		$file = $path . 'workflow-captain-' . $locale;
+		return is_readable( $file . '.mo' ) || is_readable( $file . '.l10n.php' );
+	}
+
 
 	const ADAPTERS_OPTION = 'workflow_captain_adapters';
 	const REJECTED_OPTION = 'workflow_captain_rejected';
