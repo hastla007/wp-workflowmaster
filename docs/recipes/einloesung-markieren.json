@@ -15,7 +15,7 @@
         "type": "action",
         "action": "workflow.tag.set",
         "config": {
-          "tag": "eingeloest"
+          "tag": "redeemed"
         }
       },
       {
@@ -23,7 +23,7 @@
         "type": "action",
         "action": "workflow.note.add",
         "config": {
-          "text": "Redeemed: {{data.amount_minor}} {{data.currency}} via {{data.channel}}"
+          "text": "Redeemed: {{data.amount_minor|money}} via {{data.channel}}"
         }
       },
       {

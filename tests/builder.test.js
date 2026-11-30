@@ -472,6 +472,36 @@ function check( label, ok ) {
 	await page.setViewportSize( { width: 360, height: 800 } );
 	await page.click( '.wfc-linear-wrap summary' );
 	check( 'narrow screen: no horizontal scrolling of the page', await page.evaluate( () => document.documentElement.scrollWidth <= window.innerWidth ) );
+
+	// Final review P5-2 and P2-7: sentences for the codes of the last check, the field marked, "Show in editor" selects the node.
+	const page2 = await browser.newPage();
+	page2.on( 'pageerror', ( e ) => errors.push( e.message ) );
+	const config2 = Object.assign( {}, config, {
+		focusNode: null,
+		selectNode: 'mail',
+		events: [ 'woocommerce.order.paid' ],
+		actions: [ { key: 'notify.admin', label: 'Message to site operator', fields: [ { key: 'subject', label: 'Subject' }, { key: 'to', label: 'Recipients', type: 'select', default: 'site_admin', help: 'Site address or a capability.', options: [ { value: 'site_admin', label: 'Site address' } ] } ] } ],
+		violations: { mail: [ 'to:invalid', 'subject:too_long', 'addon:odd' ] },
+		i18n: { 'violation:to:invalid': 'Recipients: choose the site address.', 'violation:subject:too_long': 'Subject is too long.', hintOrderPaid: 'Order paid: not for bank transfer.' },
+	} );
+	const graph2 = { nodes: [ { id: 't', type: 'trigger', event: 'woocommerce.order.paid' }, { id: 'mail', type: 'action', action: 'notify.admin', config: { subject: 'x', message: 'y', to: 'nope' } }, { id: 'e', type: 'end' } ], edges: [ { from: 't', to: 'mail' }, { from: 'mail', to: 'e' } ] };
+	const file2 = path.join( os.tmpdir(), 'wfc-builder-test2-' + process.pid + '.html' );
+	fs.writeFileSync( file2, html.replace( JSON.stringify( graph ), JSON.stringify( graph2 ) ).replace( JSON.stringify( config ), JSON.stringify( config2 ) ) );
+	await page2.goto( 'file://' + file2 );
+	check( 'P5-2 "Show in editor" selects the node of the finding without marking it as from a run', 1 === ( await page2.$$( '.wfc-node.is-selected[data-id="mail"]' ) ).length && 0 === ( await page2.$$( '.wfc-node.is-focus' ) ).length && 0 === ( await page2.$$( '.wfc-focus-note' ) ).length );
+	const probs = await page2.$eval( '.wfc-problems', ( x ) => x.textContent );
+	check( 'P5-2 codes of the last check appear as sentences with the code, an unknown code as it is', probs.includes( 'Recipients: choose the site address. (to:invalid)' ) && probs.includes( 'Subject is too long. (subject:too_long)' ) && probs.includes( 'Reported at the last check: addon:odd' ) );
+	const toField = await page2.evaluate( () => {
+		const sel = Array.from( document.querySelectorAll( '.wfc-inspector select' ) ).pop(); // the first one chooses the action
+		const ids = ( sel.getAttribute( 'aria-describedby' ) || '' ).split( ' ' );
+		return { invalid: sel.getAttribute( 'aria-invalid' ), texts: ids.map( ( id ) => ( document.getElementById( id ) || {} ).textContent || '' ) };
+	} );
+	check( 'P5-2 the field of a finding is aria-invalid and described by its help and the sentence', 'true' === toField.invalid && 2 === toField.texts.length && toField.texts[ 0 ].includes( 'Site address or a capability.' ) && toField.texts[ 1 ].includes( 'Recipients: choose the site address.' ) );
+	check( 'P5-2 the subject field is marked too, the message field is not', 'true' === await page2.$eval( '.wfc-inspector input.regular-text', ( x ) => x.getAttribute( 'aria-invalid' ) ) && 0 === ( await page2.$$( '.wfc-inspector textarea[aria-invalid]' ) ).length );
+	await page2.click( '.wfc-node[data-id="t"]' );
+	check( 'P2-7 the trigger "order paid" says that bank transfer and cash on delivery never fire it', ( await page2.$eval( '.wfc-event-hint', ( x ) => x.textContent ) ).includes( 'not for bank transfer' ) );
+	fs.unlinkSync( file2 );
+
 	check( 'no JavaScript errors', 0 === errors.length );
 	if ( errors.length ) {
 		console.log( errors );

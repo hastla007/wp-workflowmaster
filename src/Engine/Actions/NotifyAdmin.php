@@ -70,7 +70,15 @@ final class NotifyAdmin implements Action, NetworkSafe {
 		return array(
 			array( 'key' => 'subject', 'label' => __( 'Subject', 'workflow-captain' ) ),
 			array( 'key' => 'message', 'label' => __( 'Message', 'workflow-captain' ), 'type' => 'textarea' ),
-			array( 'key' => 'to', 'label' => __( 'Recipients', 'workflow-captain' ), 'type' => 'select', 'options' => $options ),
+			array(
+				'key'     => 'to',
+				'label'   => __( 'Recipients', 'workflow-captain' ),
+				'type'    => 'select',
+				'default' => 'site_admin',
+				// Final review P5-2: the field explains its choices.
+				'help'    => __( 'Site address: the administration email address under Settings → General. A capability: every user who has it. More roles can be released under Workflow Captain → Settings → Notifications. At most 50 addresses per message.', 'workflow-captain' ),
+				'options' => $options,
+			),
 		);
 	}
 

@@ -33,6 +33,8 @@ final class HelpPage {
 			__( 'Terms', 'workflow-captain' ) => array(
 				__( 'Event: something that happened in a plugin, for example “Order paid”. Events contain no names, email addresses or codes.', 'workflow-captain' ),
 				__( 'Run: one execution of a workflow for an event, with steps.', 'workflow-captain' ),
+				__( '“Order paid” fires only when a payment provider reports the payment. Bank transfer, check and cash on delivery never fire it, not even when the order is set to “Processing” by hand. For these payment methods use the trigger woocommerce.order.status_changed with the condition data.to_status = processing (it also fires for online payments, so use only one of the two).', 'workflow-captain' ),
+				__( 'Placeholders such as {{data.total_minor}} write the raw value: amounts in the smallest currency unit, times in UTC. Add a modifier to write them in the language of the message: {{data.total_minor|money}}, {{occurred_at|date}}, {{data.count|number}}.', 'workflow-captain' ),
 				__( 'Decision: a run stops when it is unclear whether a message has already gone out, or when a step is overdue for too long. A person continues or cancels it.', 'workflow-captain' ),
 			),
 			__( 'When something is stuck', 'workflow-captain' ) => array(

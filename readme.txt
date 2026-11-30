@@ -34,7 +34,7 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 **Built-in triggers**
 
 * WordPress: user registered, post published (public post types only). Only IDs and status are passed on, never name, email address, login, title or content.
-* WooCommerce (version 11.2.2 or later, HPOS and legacy order tables): order created, paid, status changed, refunded, cancelled. Status, amounts in the smallest currency unit, currency and IDs are passed on, never addresses, email, names, IP address, customer note or coupon codes.
+* WooCommerce (version 11.2.2 or later, HPOS and legacy order tables): order created, paid, status changed, refunded, cancelled. Status, amounts in the smallest currency unit, currency and IDs are passed on, never addresses, email, names, IP address, customer note or coupon codes. "Order paid" fires only when a payment provider reports the payment: bank transfer, check and cash on delivery never fire it, not even when the order is set to "Processing" by hand. For these payment methods use "status changed" with the condition data.to_status = processing.
 * Schedule: daily, weekly or monthly at a time in the site's time zone. A missed time is caught up at most once.
 * Inbound triggers: an add-on can register triggers with fixed, typed fields. Workflow Captain checks every call again and stores it like any other event. Accepting calls from outside (signed webhooks, n8n) is not part of the free plugin.
 
@@ -138,6 +138,10 @@ None. Workflow Captain does not call any external service.
 * Privacy: a suggested text for the privacy policy (Settings → Privacy, marked "have it checked legally before use"), with the retention periods filled in from the settings.
 * Setup wizard (Workflow Captain → Setup): country profile as a proposal with before/after, sender and footer, a first recipe as a draft. Nothing is saved until "Apply"; every step can be skipped.
 * New setting "Keep tags and notes" (days, 0 = no limit, the previous behaviour).
+* Shipped recipes write amounts and times with the modifiers |money and |date (before: "15000 EUR", a raw UTC time); their tags are English (redeemed, canceled). The editor hint names the modifiers.
+* New recipe for the free core: "Order paid: thank the customer and notify the shop managers" (WooCommerce). A new workflow starts with an English example on an available trigger instead of a German Pass Captain example.
+* Help, readme and editor say that "Order paid" never fires for bank transfer, check or cash on delivery and name the status change to processing instead.
+* Publishing, saving and importing show findings as sentences with the node and a "Show in editor" link instead of codes only; the editor marks the affected field (aria-invalid). The "Recipients" field has a help text.
 * Settings locked by an add-on are never announced as a change: `wp workflow-captain settings set` refuses them, `list` and `get` show the lock, and the import preview, country profile and setup wizard mark locked fields and fields a filter overrides, with the value in effect.
 * Country profiles take over the quiet time only with start and end together; the time zone is not proposed when the one in effect already matches, an empty time zone shows as "WordPress time zone (…)" and is never preselected.
 * Undo (settings page and `wp workflow-captain settings undo`, which now lists the changes and asks first; `--yes` skips) only restores fields that still have the value of the import, reset or profile; fields changed again since keep their value.

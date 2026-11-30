@@ -7,8 +7,9 @@
  *
  * No build step, no dependencies. Data from PHP: window.workflowCaptainBuilder = { actions: [{key,label,fields}], events: [], i18n: {} }
  * and optionally sources (origin of events and actions), timezone and locale (schedule preview), focusNode (jump from
- * a run step to its node), conditions ({maxDepth, maxRules} of Engine\Conditions) and violations (node ID => codes the
- * server reported at the last check).
+ * a run step to its node), conditions ({maxDepth, maxRules} of Engine\Conditions), violations (node ID => codes the
+ * server reported at the last check; their sentences come as i18n "violation:<code>") and selectNode (node to select
+ * after "Show in editor" in the notice of the last check).
  */
 ( function () {
 	'use strict';
@@ -202,6 +203,9 @@
 			this.focusNode = this.config.focusNode || null;
 			if ( this.focusNode && this.node( this.focusNode ) ) {
 				this.selected = this.focusNode;
+			} else if ( this.config.selectNode && this.node( this.config.selectNode ) ) {
+				// "Show in editor" in the notice of the last check: select the node, so the inspector shows its problems.
+				this.selected = this.config.selectNode;
 			}
 			this.render();
 			this.showFocus();
@@ -210,6 +214,10 @@
 		/** Jump from a run step (focusNode): scroll the node into view and say so (docs/UI-ENTWUERFE.md, section 5). */
 		showFocus() {
 			if ( ! this.focusNode ) {
+				const g = this.selected ? this.root.querySelector( '.wfc-node[data-id="' + this.selected + '"]' ) : null;
+				if ( g && g.scrollIntoView ) {
+					g.scrollIntoView( { block: 'center', inline: 'center' } );
+				}
 				return;
 			}
 			if ( ! this.node( this.focusNode ) ) {
@@ -557,8 +565,37 @@
 			if ( 'trigger' !== n.type && reach && ! reach.has( n.id ) ) {
 				add( 'unreachable', this.t( 'problemUnreachable', 'Not connected to the trigger.' ) );
 			}
-			( this.serverViolations[ n.id ] || [] ).filter( ( code ) => ! COVERED.test( code ) ).forEach( ( code ) => add( 'server', this.t( 'problemServer', 'Reported at the last check:' ) + ' ' + code ) );
+			( this.serverViolations[ n.id ] || [] ).filter( ( code ) => ! COVERED.test( code ) ).forEach( ( code ) => add( 'server', this.t( 'problemServer', 'Reported at the last check:' ) + ' ' + this.violationText( code ) ) );
 			return out;
+		}
+
+		/** Sentence for a code of the last server check (WorkflowsPage::violation_text), the code itself in brackets; unknown codes as they are. */
+		violationText( code ) {
+			const text = this.t( 'violation:' + code, '' );
+			return text ? text + ' (' + code + ')' : code;
+		}
+
+		/** Codes of the last server check that belong to a setting of the node (e.g. "to:invalid" for "to"). */
+		fieldViolations( n, key ) {
+			return ( this.serverViolations[ n.id ] || [] ).filter( ( code ) => 0 === code.indexOf( key + ':' ) || ( 'versions' === key && 0 === code.indexOf( 'versions.' ) ) );
+		}
+
+		/**
+		 * Marks a field with errors of the last server check: aria-invalid and the sentences in a text the field points
+		 * to with aria-describedby, after its help text (WCAG 3.3.1).
+		 */
+		markField( n, key, input, container ) {
+			const codes = this.fieldViolations( n, key );
+			if ( ! codes.length ) {
+				return;
+			}
+			uid++;
+			const errorId = 'wfc-field-error' + uid;
+			container.appendChild( el( 'span', { class: 'wfc-field-error', id: errorId, text: ' ' + this.t( 'fieldError', 'Error from the last check:' ) + ' ' + codes.map( ( c ) => this.violationText( c ) ).join( ' ' ) } ) );
+			if ( input !== container ) {
+				input.setAttribute( 'aria-invalid', 'true' ); // not on a fieldset (role group has no aria-invalid)
+			}
+			input.setAttribute( 'aria-describedby', ( ( input.getAttribute( 'aria-describedby' ) || '' ) + ' ' + errorId ).trim() );
 		}
 
 		/** Spoken and written form of a node's problems, e.g. "Warnung: Der Ausgang ist nicht verbunden." */
@@ -1300,6 +1337,10 @@
 				const list = el( 'datalist', { id: 'wfc-events' }, this.config.events.map( ( e ) => el( 'option', { value: e } ) ) );
 				box.appendChild( list );
 				box.appendChild( field( this.t( 'event', 'Event' ), el( 'input', { type: 'text', class: 'regular-text', list: 'wfc-events', value: n.event || '', onchange: ( ev ) => set( 'event', ev.target.value.trim() ) } ) ) );
+				if ( 'woocommerce.order.paid' === n.event ) {
+					// Final review P2-7: bank transfer and cash on delivery never fire "order paid".
+					box.appendChild( el( 'p', { class: 'description wfc-event-hint', text: this.t( 'hintOrderPaid', '“Order paid” fires only when a payment provider reports the payment. Bank transfer, check and cash on delivery never fire it; use woocommerce.order.status_changed with data.to_status = processing for them.' ) } ) );
+				}
 				if ( 'workflow.schedule.due' === n.event ) {
 					box.appendChild( this.scheduleForm( n ) );
 				} else {
@@ -1312,7 +1353,9 @@
 				const def = this.config.actions.find( ( a ) => a.key === n.action );
 				( def ? def.fields : [] ).forEach( ( f ) => {
 					if ( 'versions' === f.type ) {
-						box.appendChild( this.versionsForm( n, f ) );
+						const versions = this.versionsForm( n, f );
+						this.markField( n, f.key, versions, versions );
+						box.appendChild( versions );
 						return;
 					}
 					// An emptied field is removed from the configuration, so the server applies its default.
@@ -1347,6 +1390,7 @@
 						p.appendChild( el( 'span', { class: 'description', id: helpId, text: ' ' + f.help } ) );
 						input.setAttribute( 'aria-describedby', helpId );
 					}
+					this.markField( n, f.key, input, p );
 					if ( [ 'subject', 'message', 'text' ].includes( f.key ) ) {
 						p.appendChild( el( 'br' ) );
 						p.appendChild( this.tokenPicker( input, ( value ) => set( f.key, value, n.config ) ) );

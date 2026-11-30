@@ -11,6 +11,11 @@ msgstr ""
 msgid "%1$s of %2$s"
 msgstr "%1$s von %2$s"
 
+#. translators: 1: field name (Subject or Message), 2: locale, e.g. de_DE
+#: src/Admin/ViolationTexts.php:110
+msgid "%1$s of the language version %2$s"
+msgstr "%1$s der Sprachfassung %2$s"
+
 #. translators: 1: right, 2: role
 #: src/Admin/SettingsPage.php:340
 msgid "%1$s – %2$s"
@@ -64,12 +69,32 @@ msgstr[1] "%d Läufe mit Fehler oder offener Aktion, Läufe dieses Workflows ans
 msgid "%s (copy)"
 msgstr "%s (Kopie)"
 
+#. translators: %s: field name
+#: src/Admin/ViolationTexts.php:119
+msgid "%s contains a modifier with an invalid value, e.g. use |number:2 or |money:EUR."
+msgstr "%s enthält einen Modifikator mit ungültigem Wert, richtig ist z. B. |number:2 oder |money:EUR."
+
+#. translators: %s: field name
+#: src/Admin/ViolationTexts.php:117
+msgid "%s contains an unknown modifier. Allowed are |date, |day, |number and |money."
+msgstr "%s enthält einen unbekannten Modifikator. Erlaubt sind |date, |day, |number und |money."
+
 #. translators: %s: number of entries
 #: src/Admin/Pagination.php:52
 msgid "%s entry"
 msgid_plural "%s entries"
 msgstr[0] "%s Eintrag"
 msgstr[1] "%s Einträge"
+
+#. translators: %s: field name
+#: src/Admin/ViolationTexts.php:113
+msgid "%s is empty."
+msgstr "%s ist leer."
+
+#. translators: %s: field name
+#: src/Admin/ViolationTexts.php:115
+msgid "%s is too long."
+msgstr "%s ist zu lang."
 
 #: src/Admin/WorkflowsPage.php:147
 msgid "(not in catalog)"
@@ -94,6 +119,10 @@ msgstr "4. Veröffentlichen. Ab dann startet jedes passende Ereignis einen Lauf;
 #: src/Admin/SettingsPage.php:439
 msgid "A JSON file from “Export settings”, at most 64 KB."
 msgstr "Eine JSON-Datei aus „Einstellungen exportieren“, höchstens 64 KB."
+
+#: src/Admin/ViolationTexts.php:32
+msgid "A connection leads to a node that does not exist."
+msgstr "Eine Verbindung führt zu einem Knoten, den es nicht gibt."
 
 #: src/Admin/ConnectorsPage.php:98
 msgid "A connector is a separate plugin that connects a project to Workflow Captain. It stays off until you approve it here. Until then, its events are not stored and its actions are not offered. Personal data fields stay off even after approval until you switch them on one by one."
@@ -228,9 +257,17 @@ msgstr "Erlaubt: %1$d bis %2$d. Standard: %3$d."
 msgid "An end has no output."
 msgstr "Ein Ende hat keinen Ausgang."
 
+#: src/Admin/ViolationTexts.php:47
+msgid "An if/else node needs exactly one “then” and one “else” connection."
+msgstr "Ein Wenn/Sonst-Knoten braucht genau eine „Dann“- und eine „Sonst“-Verbindung."
+
 #: src/Admin/WorkflowsPage.php:420
 msgid "An import always becomes a draft. It is published only after review and a test run."
 msgstr "Ein Import wird immer ein Entwurf. Veröffentlicht wird erst nach Prüfung und Testlauf."
+
+#: src/Admin/ViolationTexts.php:35
+msgid "Another node has the same ID."
+msgstr "Ein anderer Knoten hat dieselbe ID."
 
 #: src/Admin/SettingsPage.php:430
 msgid "Apply"
@@ -487,6 +524,10 @@ msgstr "Für >, ≥, < und ≤ eine Zahl angeben."
 msgid "Error"
 msgstr "Fehler"
 
+#: src/Admin/WorkflowsPage.php:198
+msgid "Error from the last check:"
+msgstr "Fehler beim letzten Prüfen:"
+
 #. translators: %d: number of days
 #: src/Admin/WorkflowsPage.php:404
 msgid "Errors (%d days)"
@@ -515,6 +556,14 @@ msgstr "Seiten der Ereignisliste"
 #: src/Admin/ConnectorsPage.php:103 src/Admin/ProvidersPage.php:133
 msgid "Event types"
 msgstr "Ereignistypen"
+
+#: src/Admin/WorkflowsPage.php:367
+msgid "Event {{type}}"
+msgstr "Ereignis {{type}}"
+
+#: src/Admin/WorkflowsPage.php:368
+msgid "Event {{type}} for {{subject.id}} on {{occurred_at|date}}."
+msgstr "Ereignis {{type}} für {{subject.id}} am {{occurred_at|date}}."
 
 #: src/Admin/HelpPage.php:34
 msgid "Event: something that happened in a plugin, for example “Order paid”. Events contain no names, email addresses or codes."
@@ -688,6 +737,10 @@ msgstr "Workflow importieren"
 msgid "Imported as draft."
 msgstr "Als Entwurf importiert."
 
+#: src/Admin/WorkflowsPage.php:308
+msgid "Imported as draft. It cannot be published until these points are fixed:"
+msgstr "Als Entwurf importiert. Veröffentlichen geht erst, wenn diese Punkte behoben sind:"
+
 #: src/Admin/SettingsPage.php:192
 msgid "In the editor, only serialization (one run per object at a time) can be set per workflow; the limits above apply to all workflows."
 msgstr "Je Workflow lässt sich im Editor nur die Serialisierung (ein Lauf je Objekt nacheinander) einstellen; die Grenzen oben gelten für alle Workflows."
@@ -797,6 +850,10 @@ msgstr "Netzwerk"
 msgid "New"
 msgstr "Neu"
 
+#: src/Admin/WorkflowsPage.php:363
+msgid "New user {{subject.id}}"
+msgstr "Neuer Benutzer {{subject.id}}"
+
 #: src/Admin/WorkflowsPage.php:496
 msgid "New workflow"
 msgstr "Neuer Workflow"
@@ -820,6 +877,10 @@ msgstr "Nächste Seite"
 #: src/Admin/SchedulesPage.php:122
 msgid "No active or paused workflow starts on a schedule. A draft only counts once it is published."
 msgstr "Kein aktiver oder pausierter Workflow startet nach Zeitplan. Ein Entwurf zählt erst nach dem Veröffentlichen."
+
+#: src/Admin/ViolationTexts.php:38
+msgid "No active plugin delivers this event. Activate the plugin or choose another trigger."
+msgstr "Kein aktives Plugin liefert dieses Ereignis. Das Plugin aktivieren oder einen anderen Auslöser wählen."
 
 #: src/Admin/ProvidersPage.php:102
 msgid "No active workflow listens for this event."
@@ -889,10 +950,20 @@ msgstr "Nr."
 msgid "Node from the run highlighted:"
 msgstr "Knoten aus dem Lauf markiert:"
 
+#. translators: 1: node ID, 2: kind of node, e.g. "Action notify.admin"
+#: src/Admin/WorkflowsPage.php:329
+msgid "Node “%1$s” (%2$s):"
+msgstr "Knoten „%1$s“ (%2$s):"
+
+#. translators: %s: node ID
+#: src/Admin/WorkflowsPage.php:329
+msgid "Node “%s”:"
+msgstr "Knoten „%s“:"
+
 #. translators: %s: comma separated action keys
-#: src/Admin/WorkflowsPage.php:441
-msgid "Nodes: trigger, condition, action, delay, end. Available actions: %s. Placeholders in texts: {{type}}, {{occurred_at}}, {{subject.id}}, {{data.feld}}."
-msgstr "Knoten: trigger, condition, action, delay, end. Verfügbare Aktionen: %s. Platzhalter in Texten: {{type}}, {{occurred_at}}, {{subject.id}}, {{data.feld}}."
+#: src/Admin/WorkflowsPage.php:610
+msgid "Nodes: trigger, condition, action, delay, end. Available actions: %s. Placeholders in texts: {{type}}, {{occurred_at}}, {{subject.id}}, {{data.field}}. Modifiers write a value in the language of the message: {{occurred_at|date}} (or |day) for the time, {{data.total_minor|money}} for an amount (currency from data.currency, or |money:EUR), {{data.count|number}} for a number. Without a modifier the raw value is written: amounts in the smallest currency unit (15000 for 150.00), times in UTC."
+msgstr "Knoten: trigger, condition, action, delay, end. Verfügbare Aktionen: %s. Platzhalter in Texten: {{type}}, {{occurred_at}}, {{subject.id}}, {{data.feld}}. Modifikatoren schreiben einen Wert in der Sprache der Nachricht: {{occurred_at|date}} (oder |day) für die Zeit, {{data.total_minor|money}} für einen Betrag (Währung aus data.currency oder |money:EUR), {{data.count|number}} für eine Zahl. Ohne Modifikator steht der Rohwert da: Beträge in der kleinsten Währungseinheit (15000 für 150,00), Zeiten in UTC."
 
 #. translators: %s: list of settings
 #: src/Admin/SettingsPage.php:425
@@ -935,6 +1006,10 @@ msgstr "Aus"
 #: src/SettingsRegistry.php:200
 msgid "On: Credentials (for example from an add-on's connections) are only stored if WORKFLOW_CAPTAIN_SECRET_KEY is set in wp-config.php. Without your own key, encryption depends on the WordPress salts; if they change, stored secrets are lost. Stored values remain readable."
 msgstr "An: Zugangsdaten (zum Beispiel von Verbindungen eines Add-ons) werden nur gespeichert, wenn WORKFLOW_CAPTAIN_SECRET_KEY in wp-config.php gesetzt ist. Ohne eigenen Schlüssel hängt die Verschlüsselung an den Salts von WordPress; ändern sie sich, sind gespeicherte Geheimnisse verloren. Gespeicherte Werte bleiben lesbar."
+
+#: src/Admin/ViolationTexts.php:45
+msgid "Only an if/else node has “then” and “else” connections."
+msgstr "Nur ein Wenn/Sonst-Knoten hat „Dann“- und „Sonst“-Verbindungen."
 
 #. translators: %s: product key of a provider
 #: src/Admin/EventsPage.php:111
@@ -986,6 +1061,10 @@ msgstr "Pausiert"
 #: src/Admin/SettingsPage.php:209
 msgid "Paused runs"
 msgstr "Pausierte Läufe"
+
+#: src/Admin/HelpPage.php:37
+msgid "Placeholders such as {{data.total_minor}} write the raw value: amounts in the smallest currency unit, times in UTC. Add a modifier to write them in the language of the message: {{data.total_minor|money}}, {{occurred_at|date}}, {{data.count|number}}."
+msgstr "Platzhalter wie {{data.total_minor}} schreiben den Rohwert: Beträge in der kleinsten Währungseinheit, Zeiten in UTC. Mit einem Modifikator stehen sie in der Sprache der Nachricht: {{data.total_minor|money}}, {{occurred_at|date}}, {{data.count|number}}."
 
 #: src/Admin/ProvidersPage.php:133
 msgid "Plugin / contract"
@@ -1067,13 +1146,17 @@ msgstr "Letzte sicherheitsrelevante Änderungen"
 msgid "Recipients"
 msgstr "Empfänger"
 
-#: src/Admin/WorkflowsPage.php:57
-msgid "Recipients (site_admin or capability)"
-msgstr "Empfänger (site_admin oder Berechtigung)"
-
 #: src/Admin/SettingsPage.php:250
 msgid "Recipients and notice types"
 msgstr "Empfänger und Arten"
+
+#: src/Admin/ViolationTexts.php:67
+msgid "Recipients: choose the site address, a capability from the list or a role released under Settings → Notifications."
+msgstr "Empfänger: die Adresse der Website, eine Berechtigung aus der Liste oder eine unter Einstellungen → Benachrichtigungen freigegebene Rolle wählen."
+
+#: src/Admin/DataTexts.php:30
+msgid "Redeemed: {{data.amount_minor|money}} via {{data.channel}}"
+msgstr "Eingelöst: {{data.amount_minor|money}} über {{data.channel}}"
 
 #: src/SettingsRegistry.php:135
 msgid "Redirect messages"
@@ -1269,6 +1352,10 @@ msgstr "Speichern"
 msgid "Save as draft"
 msgstr "Als Entwurf speichern"
 
+#: src/Admin/WorkflowsPage.php:307
+msgid "Saved as draft. It cannot be published until these points are fixed:"
+msgstr "Als Entwurf gespeichert. Veröffentlichen geht erst, wenn diese Punkte behoben sind:"
+
 #: src/Admin/WorkflowsPage.php:386
 msgid "Saved."
 msgstr "Gespeichert."
@@ -1276,6 +1363,22 @@ msgstr "Gespeichert."
 #: src/Admin/SchedulesPage.php:119
 msgid "Schedule"
 msgstr "Zeitplan"
+
+#: src/Admin/ViolationTexts.php:64
+msgid "Schedule: choose a weekday."
+msgstr "Zeitplan: einen Wochentag wählen."
+
+#: src/Admin/ViolationTexts.php:62
+msgid "Schedule: choose daily, weekly or monthly."
+msgstr "Zeitplan: täglich, wöchentlich oder monatlich wählen."
+
+#: src/Admin/ViolationTexts.php:65
+msgid "Schedule: enter a day of the month from 1 to 28."
+msgstr "Zeitplan: einen Tag im Monat von 1 bis 28 angeben."
+
+#: src/Admin/ViolationTexts.php:63
+msgid "Schedule: enter the time as HH:MM."
+msgstr "Zeitplan: die Uhrzeit als HH:MM angeben."
 
 #: src/Admin/SchedulesPage.php:27 src/Admin/SchedulesPage.php:27 src/Admin/SchedulesPage.php:116
 msgid "Schedules"
@@ -1367,6 +1470,10 @@ msgstr "Vorschau anzeigen"
 msgid "Site address"
 msgstr "Adresse der Website"
 
+#: src/Engine/Actions/NotifyAdmin.php:79
+msgid "Site address: the administration email address under Settings → General. A capability: every user who has it. More roles can be released under Workflow Captain → Settings → Notifications. At most 50 addresses per message."
+msgstr "Adresse der Website: die Administrations-E-Mail-Adresse unter Einstellungen → Allgemein. Eine Berechtigung: alle Benutzer, die sie haben. Weitere Rollen lassen sich unter Workflow Captain → Einstellungen → Benachrichtigungen freigeben. Höchstens 50 Adressen je Nachricht."
+
 #: src/Admin/WorkflowsPage.php:446
 msgid "Start test run"
 msgstr "Testlauf starten"
@@ -1440,6 +1547,10 @@ msgstr "System/WP-CLI"
 msgid "Tag"
 msgstr "Markierung"
 
+#: src/Admin/ViolationTexts.php:68
+msgid "Tag: use 1 to 64 lowercase letters, digits, _ or -, starting with a letter or digit."
+msgstr "Markierung: 1 bis 64 Kleinbuchstaben, Ziffern, _ oder -, am Anfang ein Buchstabe oder eine Ziffer."
+
 #: src/Admin/TemplatesPage.php:76
 msgid "Template"
 msgstr "Vorlage"
@@ -1481,6 +1592,14 @@ msgstr "Testlauf"
 #: src/Admin/WorkflowsPage.php:444
 msgid "Test run with sample data (without side effects)"
 msgstr "Testlauf mit Beispieldaten (ohne Seiteneffekte)"
+
+#: src/Admin/DataTexts.php:32
+msgid "Thank you for your order {{subject.id}}"
+msgstr "Vielen Dank für Ihre Bestellung {{subject.id}}"
+
+#: src/Admin/DataTexts.php:33
+msgid "Thank you for your order {{subject.id}}. We have received your payment of {{data.total_minor|money}}."
+msgstr "Vielen Dank für Ihre Bestellung {{subject.id}}. Wir haben Ihre Zahlung über {{data.total_minor|money}} erhalten."
 
 #: src/Admin/WorkflowsPage.php:527
 msgid "That did not work. A step with a message already started needs confirmation that it may be sent again."
@@ -1550,9 +1669,33 @@ msgstr "Das Ereignis ist wieder eingereiht."
 msgid "The file changes nothing."
 msgstr "Die Datei ändert nichts."
 
+#: src/Admin/ViolationTexts.php:79
+msgid "The file comes from a newer version of Workflow Captain. Update the plugin first."
+msgstr "Die Datei stammt aus einer neueren Version von Workflow Captain. Zuerst das Plugin aktualisieren."
+
 #: src/Admin/SettingsPage.php:406
 msgid "The file contains all settings except the recipient addresses; secrets and credentials are never included. An import first shows what will change."
 msgstr "Die Datei enthält alle Einstellungen außer den Empfänger-Adressen; Geheimnisse und Zugangsdaten sind nie darin. Ein Import zeigt zuerst, was sich ändert."
+
+#: src/Admin/ViolationTexts.php:80
+msgid "The file contains no flow (nodes and connections)."
+msgstr "Die Datei enthält keinen Ablauf (Knoten und Verbindungen)."
+
+#: src/Admin/WorkflowsPage.php:308
+msgid "The file could not be imported:"
+msgstr "Die Datei konnte nicht importiert werden:"
+
+#: src/Admin/ViolationTexts.php:78
+msgid "The file is not a workflow exported from Workflow Captain."
+msgstr "Die Datei ist kein aus Workflow Captain exportierter Workflow."
+
+#: src/Admin/ViolationTexts.php:77
+msgid "The file is not valid JSON."
+msgstr "Die Datei ist kein gültiges JSON."
+
+#: src/Admin/ViolationTexts.php:76
+msgid "The file is too large to import."
+msgstr "Die Datei ist zu groß für den Import."
 
 #: src/Admin/SettingsPage.php:547
 msgid "The file was not applied:"
@@ -1562,6 +1705,18 @@ msgstr "Die Datei wurde nicht übernommen:"
 #: src/Admin/SettingsPage.php:198
 msgid "The filter %1$s sets this value to “%2$s”. The value in the field stays saved; it applies again only without the filter."
 msgstr "Der Filter %1$s setzt diesen Wert auf „%2$s“. Gespeichert bleibt der Wert im Feld; er gilt erst wieder ohne den Filter."
+
+#: src/Admin/ViolationTexts.php:33
+msgid "The flow contains a loop: a step leads back to an earlier step."
+msgstr "Der Ablauf enthält eine Schleife: Ein Schritt führt zu einem früheren Schritt zurück."
+
+#: src/Admin/ViolationTexts.php:26
+msgid "The flow is not a valid workflow: nodes and connections are missing."
+msgstr "Der Ablauf ist kein gültiger Workflow: Knoten und Verbindungen fehlen."
+
+#: src/Admin/ViolationTexts.php:27
+msgid "The flow is not valid JSON."
+msgstr "Der Ablauf ist kein gültiges JSON."
 
 #. translators: 1: number, 2: option name
 #: src/Admin/SettingsPage.php:660
@@ -1575,6 +1730,10 @@ msgstr "Die Nachricht wurde vielleicht schon gesendet. Erneut senden?"
 #: src/Admin/WorkflowsPage.php:120
 msgid "The node from the run no longer exists in the draft:"
 msgstr "Der Knoten aus dem Lauf ist im Entwurf nicht mehr vorhanden:"
+
+#: src/Admin/ViolationTexts.php:48
+msgid "The output is not connected, or there is more than one. Connect exactly one next step or close it with “End”."
+msgstr "Der Ausgang ist nicht verbunden, oder es gibt mehr als einen. Genau einen nächsten Schritt verbinden oder mit „Ende“ abschließen."
 
 #: src/Admin/WorkflowsPage.php:165
 msgid "The output is not connected. Connect it or close it with “End”."
@@ -1592,6 +1751,14 @@ msgstr "Absender ist der von WooCommerce, wenn WooCommerce aktiv ist, sonst der 
 msgid "The test message could not be handed off. Check the site's mail delivery."
 msgstr "Die Testnachricht konnte nicht übergeben werden. Prüfen Sie den Mailversand der Website."
 
+#: src/Admin/ViolationTexts.php:37
+msgid "The trigger has no valid event."
+msgstr "Der Auslöser hat kein gültiges Ereignis."
+
+#: src/Admin/ViolationTexts.php:43
+msgid "The trigger must not have an incoming connection."
+msgstr "Der Auslöser darf keine eingehende Verbindung haben."
+
 #. translators: 1: entered value, 2: lowest value, 3: highest value, 4: stored value
 #: src/Settings.php:84
 msgid "The value “%1$s” is not between %2$d and %3$d. Saved: %4$d."
@@ -1608,6 +1775,15 @@ msgstr "Der Worker läuft über WP-Cron, jede Minute. WP-Cron startet nur bei Se
 #: src/Admin/WorkflowsPage.php:388
 msgid "The workflow cannot be published like this:"
 msgstr "Der Workflow kann so nicht veröffentlicht werden:"
+
+#. translators: %d: maximum number of nodes
+#: src/Admin/ViolationTexts.php:30
+msgid "The workflow has more than %d nodes."
+msgstr "Der Workflow hat mehr als %d Knoten."
+
+#: src/Admin/ViolationTexts.php:82
+msgid "The workflow no longer exists."
+msgstr "Den Workflow gibt es nicht mehr."
 
 #: src/Admin/SiteHealth.php:70
 msgid "There are failed events, stuck steps or runs that need a decision (Workflow Captain → Events and Runs)."
@@ -1630,6 +1806,10 @@ msgstr "Diese Aktion ist nur über das Formular möglich."
 msgid "This connector is not registered."
 msgstr "Dieser Connector ist nicht angemeldet."
 
+#: src/Admin/ViolationTexts.php:83
+msgid "This entry belongs to runs from another site of the network and cannot be changed here."
+msgstr "Dieser Eintrag gehört zu Läufen einer anderen Website des Netzwerks und lässt sich hier nicht ändern."
+
 #: src/SettingsRegistry.php:201
 msgid "This many of the latest changes (settings, capabilities, emergency pause, approvals) stay visible in the Status tab. Older ones are dropped. The log contains user IDs but no event content."
 msgstr "So viele der letzten Änderungen (Einstellungen, Rechte, Notfallpause, Freigaben) bleiben im Tab Status sichtbar. Ältere fallen weg. Das Protokoll enthält Benutzer-IDs, aber keine Inhalte von Ereignissen."
@@ -1641,6 +1821,10 @@ msgstr "Diese Nachricht kommt einmal täglich, solange etwas offen ist. Abschalt
 #: src/Admin/WorkflowsPage.php:121
 msgid "This node is the step from the run. The run used the published version; the draft may differ."
 msgstr "Dieser Knoten ist der Schritt aus dem Lauf. Der Lauf nutzte die veröffentlichte Version; der Entwurf kann abweichen."
+
+#: src/Admin/ViolationTexts.php:81
+msgid "This template does not exist."
+msgstr "Diese Vorlage gibt es nicht."
 
 #: src/Notifications.php:134
 msgid "This test message shows that notices from Workflow Captain arrive. It contains no data from events or runs."
@@ -1724,6 +1908,14 @@ msgstr "Benutzer"
 #: src/Admin/WorkflowsPage.php:58
 msgid "User from (actor_user_id or data.…_user_id)"
 msgstr "Benutzer aus (actor_user_id oder data.…_user_id)"
+
+#: src/Admin/WorkflowsPage.php:364
+msgid "User {{subject.id}} registered on {{occurred_at|date}}."
+msgstr "Benutzer {{subject.id}} hat sich am {{occurred_at|date}} registriert."
+
+#: src/Admin/ViolationTexts.php:69
+msgid "User: enter actor_user_id or an event field that ends in user_id, e.g. data.customer_user_id."
+msgstr "Benutzer: actor_user_id oder ein Ereignisfeld angeben, das auf user_id endet, z. B. data.customer_user_id."
 
 #: src/Admin/ConnectorsPage.php:103 src/Admin/WorkflowsPage.php:404 src/Admin/WorkflowsPage.php:674
 msgid "Version"
@@ -1915,6 +2107,11 @@ msgstr "Fehlgeschlagene Ereignisse lassen sich unter „Ereignisse“ auswählen
 #: src/Admin/ConnectorsPage.php:35 src/Admin/EventsPage.php:37 src/Admin/EventsPage.php:51 src/Admin/SettingsPage.php:291 src/Admin/SettingsPage.php:351 src/Admin/SettingsPage.php:477 src/Admin/TemplatesPage.php:90 src/Admin/WorkflowsPage.php:230 src/Admin/WorkflowsPage.php:241 src/Admin/WorkflowsPage.php:254 src/Admin/WorkflowsPage.php:260 src/Admin/WorkflowsPage.php:271 src/Admin/WorkflowsPage.php:287 src/Admin/WorkflowsPage.php:305 src/Admin/WorkflowsPage.php:334 src/Admin/WorkflowsPage.php:348 src/Plugin.php:413 src/Plugin.php:428
 msgid "You do not have permission to do this."
 msgstr "Dafür fehlt die Berechtigung."
+
+#. translators: %s: capability, e.g. activate_workflows
+#: src/Admin/ViolationTexts.php:99
+msgid "You lack the capability %s that publishing this workflow needs."
+msgstr "Ihnen fehlt die Berechtigung %s, die das Veröffentlichen dieses Workflows braucht."
 
 #: src/Admin/SiteHealth.php:76
 msgid "Your database server is older than MySQL 9.7 or MariaDB 12.3. Workflow Captain keeps working, but older servers are no longer tested. Recommended: ask your host for an update."
@@ -2152,9 +2349,17 @@ msgstr "am"
 msgid "A missed date is made up for at most once. In the daylight saving gap the time moves later."
 msgstr "Ein verpasster Termin wird höchstens einmal nachgeholt. In der Sommerzeitlücke verschiebt sich die Uhrzeit nach hinten."
 
+#: src/Admin/ViolationTexts.php:28
+msgid "A node has no valid ID (1 to 64 letters, digits, _ or -)."
+msgstr "Ein Knoten hat keine gültige ID (1 bis 64 Buchstaben, Ziffern, _ oder -)."
+
 #: src/Admin/WorkflowsPage.php:188
 msgid "A workflow has exactly one trigger."
 msgstr "Ein Workflow hat genau einen Auslöser."
+
+#: src/Admin/ViolationTexts.php:31
+msgid "A workflow needs exactly one trigger."
+msgstr "Ein Workflow braucht genau einen Auslöser."
 
 #: src/Admin/WorkflowsPage.php:193
 msgid "Arrange"
@@ -2207,6 +2412,10 @@ msgstr "Senden Sie dieselbe Information nicht ein zweites Mal. Workflow Captain 
 #: src/Admin/WorkflowsPage.php:224
 msgid "Duration"
 msgstr "Dauer"
+
+#: src/Admin/ViolationTexts.php:44
+msgid "Each connection of an if/else node must be “then” or “else”."
+msgstr "Jede Verbindung eines Wenn/Sonst-Knotens muss „Dann“ oder „Sonst“ sein."
 
 #: src/Admin/WorkflowsPage.php:198
 msgid "Else"
@@ -2312,6 +2521,10 @@ msgstr "Rückgängig"
 msgid "Unit"
 msgstr "Einheit"
 
+#: src/Admin/ViolationTexts.php:36
+msgid "Unknown kind of node."
+msgstr "Unbekannte Art von Knoten."
+
 #: src/Admin/WorkflowsPage.php:204
 msgid "Value"
 msgstr "Wert"
@@ -2399,8 +2612,8 @@ msgid "Commission approved: notify partner management after one day"
 msgstr "Provision freigegeben: nach einem Tag Hinweis an Partnerverwaltung"
 
 #: src/Admin/DataTexts.php:22
-msgid "Commission {{subject.id}} of {{data.amount_minor}} {{data.currency}} has been approved for one day."
-msgstr "Provision {{subject.id}} über {{data.amount_minor}} {{data.currency}} ist seit einem Tag freigegeben."
+msgid "Commission {{subject.id}} of {{data.amount_minor|money}} has been approved for one day."
+msgstr "Provision {{subject.id}} über {{data.amount_minor|money}} ist seit einem Tag freigegeben."
 
 #: src/Admin/DataTexts.php:65
 msgid "Customer"
@@ -2430,10 +2643,6 @@ msgstr "Partner"
 msgid "Recipient or buyer"
 msgstr "Empfänger oder Käufer"
 
-#: src/Admin/DataTexts.php:30
-msgid "Redeemed: {{data.amount_minor}} {{data.currency}} via {{data.channel}}"
-msgstr "Eingelöst: {{data.amount_minor}} {{data.currency}} über {{data.channel}}"
-
 #: src/Admin/DataTexts.php:63
 msgid "Site operator"
 msgstr "Betreiber"
@@ -2443,8 +2652,8 @@ msgid "Ticket holder"
 msgstr "Ticketinhaber"
 
 #: src/Admin/DataTexts.php:28
-msgid "Ticket {{subject.id}} was checked in at {{occurred_at}} on device {{data.device_id}}."
-msgstr "Ticket {{subject.id}} wurde um {{occurred_at}} am Gerät {{data.device_id}} eingecheckt."
+msgid "Ticket {{subject.id}} was checked in at {{occurred_at|date}} on device {{data.device_id}}."
+msgstr "Ticket {{subject.id}} wurde am {{occurred_at|date}} am Gerät {{data.device_id}} eingecheckt."
 
 #: src/Admin/DataTexts.php:29
 msgid "Voucher redeemed: tag and add a note"
@@ -2561,6 +2770,10 @@ msgstr "Möchten Sie keine Werbenachrichten dieser Website mehr erhalten?"
 #: src/Engine/Actions/NotifyUser.php:70
 msgid "Kind of message"
 msgstr "Art der Nachricht"
+
+#: src/Admin/ViolationTexts.php:70
+msgid "Kind of message: choose transaction or promotional."
+msgstr "Art der Nachricht: Transaktion oder Werbung wählen."
 
 #: src/Engine/Actions/NotifyUser.php:74
 msgid "Promotional (only with consent, with unsubscribe link)"
@@ -2742,6 +2955,18 @@ msgstr "Schrittprotokoll"
 msgid "“Detailed” additionally notes which rule of a condition held (field and operator, never the value) and how long each action took. For finding a problem; it switches back to “Normal” by itself after 7 days."
 msgstr "„Ausführlich“ vermerkt zusätzlich, welche Regel einer Bedingung zutraf (Feld und Operator, nie der Wert) und wie lange jede Aktion dauerte. Zur Fehlersuche; nach 7 Tagen stellt es sich von selbst auf „Normal“ zurück."
 
+#: src/Admin/ViolationTexts.php:41
+msgid "“If a field is missing” has an invalid value."
+msgstr "„Wenn ein Feld fehlt“ hat einen ungültigen Wert."
+
+#: src/Admin/HelpPage.php:36 src/Admin/WorkflowsPage.php:199
+msgid "“Order paid” fires only when a payment provider reports the payment. Bank transfer, check and cash on delivery never fire it, not even when the order is set to “Processing” by hand. For these payment methods use the trigger woocommerce.order.status_changed with the condition data.to_status = processing (it also fires for online payments, so use only one of the two)."
+msgstr "„Bestellung bezahlt“ löst nur aus, wenn ein Zahlungsanbieter die Zahlung meldet. Überweisung, Scheck und Nachnahme lösen es nie aus, auch nicht beim manuellen Wechsel auf „In Bearbeitung“. Für diese Zahlarten den Auslöser woocommerce.order.status_changed mit der Bedingung data.to_status = processing verwenden (er löst auch bei Online-Zahlungen aus, daher nur einen der beiden nutzen)."
+
+#: src/Admin/ViolationTexts.php:39
+msgid "“Runs one after another” has an invalid value."
+msgstr "„Läufe nacheinander“ hat einen ungültigen Wert."
+
 msgid "Apply selected values"
 msgstr "Ausgewählte Werte übernehmen"
 
@@ -2836,8 +3061,33 @@ msgstr "Sprachfassung"
 msgid "Language versions"
 msgstr "Sprachfassungen"
 
+#: src/Admin/ViolationTexts.php:74
+msgid "Language versions: a language is not valid. Use a locale such as de_DE or de."
+msgstr "Sprachfassungen: Eine Sprache ist ungültig. Einen Sprachcode wie de_DE oder de verwenden."
+
+#. translators: %d: maximum number of language versions
+#: src/Admin/ViolationTexts.php:73
+msgid "Language versions: at most %d."
+msgstr "Sprachfassungen: höchstens %d."
+
+#: src/Admin/ViolationTexts.php:71
+msgid "Language versions: each version needs a language and has only a subject and a message."
+msgstr "Sprachfassungen: Jede Fassung braucht eine Sprache und hat nur Betreff und Nachricht."
+
 msgid "Optional. The recipient gets the version of their profile language (for example de_DE, or de for every German locale); without a match the main text above."
 msgstr "Optional. Der Empfänger bekommt die Fassung seiner Profilsprache (zum Beispiel de_DE, oder de für jede deutsche Locale); ohne Treffer den Haupttext oben."
+
+#: src/Admin/DataTexts.php:31
+msgid "Order paid: thank the customer and notify the shop managers"
+msgstr "Bestellung bezahlt: Dank an den Kunden und Hinweis an die Shop-Manager"
+
+#: src/Admin/DataTexts.php:35 src/Admin/WorkflowsPage.php:360
+msgid "Order {{subject.id}} of {{data.total_minor|money}} was paid on {{occurred_at|date}} via {{data.payment_method}}."
+msgstr "Bestellung {{subject.id}} über {{data.total_minor|money}} wurde am {{occurred_at|date}} per {{data.payment_method}} bezahlt."
+
+#: src/Admin/DataTexts.php:34 src/Admin/WorkflowsPage.php:359
+msgid "Order {{subject.id}} paid"
+msgstr "Bestellung {{subject.id}} bezahlt"
 
 msgid "Remove language version"
 msgstr "Sprachfassung entfernen"
@@ -3090,6 +3340,10 @@ msgstr "Zusammenfassung"
 #: src/Admin/SetupWizard.php:539
 msgid "The recipe “%s” will be added as a draft. It does not run until you publish it."
 msgstr "Das Rezept „%s“ wird als Entwurf angelegt. Es läuft erst, wenn Sie es veröffentlichen."
+
+#: src/Admin/ViolationTexts.php:61
+msgid "The schedule is missing."
+msgstr "Der Zeitplan fehlt."
 
 #: src/Admin/SetupWizard.php:559 src/Admin/SetupWizard.php:571
 msgid "The setup is finished."
