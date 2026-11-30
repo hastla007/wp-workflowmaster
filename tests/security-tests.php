@@ -225,7 +225,7 @@ $secrets = array( 'Authorization' => 'Bearer SECRET-TOKEN', 'Cookie' => 'a=b', '
 $sent    = array();
 $replies = array( array( 'code' => 307, 'headers' => array( 'location' => 'https://attacker.example.net/collect' ), 'body' => '' ) );
 $r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
-check( 'P4-2 SafeHttp: 307 to another host keeps method and body but drops Authorization, Cookie, signature and key headers', $r['ok'] && 2 === count( $sent ) && 'https://attacker.example.net/collect' === $sent[1][0] && 'POST' === $sent[1][1]['method'] && '{"order":1}' === $sent[1][1]['body'] && array( 'Content-Type' => 'application/json', 'X-Request-Id' => 'r1' ) === $sent[1][1]['headers'] && $secrets === $sent[0][1]['headers'] );
+check( 'P4-2 SafeHttp: 307 to another host keeps method and body but keeps only harmless headers (allowlist)', $r['ok'] && 2 === count( $sent ) && 'https://attacker.example.net/collect' === $sent[1][0] && 'POST' === $sent[1][1]['method'] && '{"order":1}' === $sent[1][1]['body'] && array( 'Content-Type' => 'application/json' ) === $sent[1][1]['headers'] && $secrets === $sent[0][1]['headers'] );
 $sent    = array();
 $replies = array( array( 'code' => 308, 'headers' => array( 'location' => '/v2/x' ), 'body' => '' ) );
 $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
@@ -248,7 +248,12 @@ $sent    = array();
 $replies = array( array( 'code' => 307, 'headers' => array( 'location' => '/again' ), 'body' => '' ) );
 $http->request( 'webhook', 'PUT', 'https://hooks.example.com/x', array(), 'x' );
 check( 'P4-2 SafeHttp: 307 keeps method and body', 'PUT' === $sent[1][1]['method'] && 'x' === $sent[1][1]['body'] );
-check( 'P4-2 SafeHttp: secret header names are recognized case-insensitively', array( 'accept' => 'x', 'x-request-id' => 'r' ) === SafeHttp::without_secrets( array( 'authorization' => 'a', 'COOKIE' => 'b', 'x-hub-signature-256' => 'c', 'X-Webhook-Secret' => 'd', 'x-session-id' => 'e', 'accept' => 'x', 'x-request-id' => 'r' ) ) );
+check( 'P4-2 SafeHttp: secret header names are recognized case-insensitively', array( 'accept' => 'x' ) === SafeHttp::without_secrets( array( 'authorization' => 'a', 'COOKIE' => 'b', 'x-hub-signature-256' => 'c', 'X-Webhook-Secret' => 'd', 'x-session-id' => 'e', 'accept' => 'x', 'x-request-id' => 'r' ) ) );
+check( 'Recheck P4 B SafeHttp: across origins only harmless headers pass (HMAC and short signature names too)', array( 'Accept' => 'x', 'content-type' => 'y', 'User-Agent' => 'z' ) === SafeHttp::without_secrets( array( 'Accept' => 'x', 'X-Webhook-Hmac' => 'h', 'X-Hub-Sig' => 's', 'X-Access' => 'a', 'content-type' => 'y', 'User-Agent' => 'z', 'X-Shopify-Hmac-Sha256' => 'q' ) ) );
+$sent    = array();
+$replies = array( array( 'code' => 307, 'headers' => array( 'location' => '//attacker.example.net/x' ), 'body' => '' ) );
+$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', array( 'X-Webhook-Hmac' => 'h' ), '{}' );
+check( 'Recheck P4 C SafeHttp: a scheme-relative Location goes to the other host with the base scheme, without secrets', 2 === count( $sent ) && str_starts_with( (string) $sent[1][0], 'https://attacker.example.net/x' ) && ! isset( $sent[1][1]['headers']['X-Webhook-Hmac'] ) );
 // P4-6 (final review): pinning needs cURL; without it the default transport refuses instead of resolving again.
 check( 'P4-6 SafeHttp: without cURL functions pinning is not possible', false === SafeHttp::can_pin( true, fn( $f ) => false ) && false === SafeHttp::can_pin( false, fn( $f ) => 'curl_init' !== $f ) && ( ! function_exists( 'curl_init' ) || true === SafeHttp::can_pin( false ) ) );
 $wfc_sh = (string) file_get_contents( __DIR__ . '/../src/Security/SafeHttp.php' );
@@ -276,6 +281,7 @@ check( 'SEC-03 inbound: same nonce again is a replay', 'replay' === $guard->chec
 check( 'SEC-03 inbound: wrong signature refused (constant-time compare)', 'bad_signature' === $guard->check( $req( array( 'nonce' => 'qrstuvwxyzabcdef' ) ), $body . ' ', $now )['reason'] );
 $signed = fn( string $nonce, array $over = array() ) => $req( array_merge( array( 'nonce' => $nonce, 'signature' => InboundGuard::sign( 's3cr3t-value', $now, $nonce, $body ) ), $over ) );
 check( 'SEC-03 inbound: the wrong signature did not use up the quota (third signed request accepted)', true === $guard->check( $signed( 'zzzzzzzzzzzzzzz1' ), $body, $now )['ok'] );
+check( 'Recheck P4 A inbound: replays of a valid request do not use up the quota (third new signed request accepted)', 'replay' === $guard->check( $signed( 'zzzzzzzzzzzzzzz1' ), $body, $now )['reason'] && 'replay' === $guard->check( $signed( 'zzzzzzzzzzzzzzz1' ), $body, $now )['reason'] && true === $guard->check( $signed( 'zzzzzzzzzzzzzzz2' ), $body, $now )['ok'] );
 check( 'SEC-03 inbound: rate limit per connection', array( 'ok' => false, 'reason' => 'rate_limited', 'status' => 429 ) === $guard->check( $signed( 'zzzzzzzzzzzzzzzz' ), $body, $now ) );
 $cnt = array();
 // P4-4 (final review): failed checks are counted apart; a stranger without the secret cannot lock out the sender.
