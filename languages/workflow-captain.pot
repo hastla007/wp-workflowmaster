@@ -19,7 +19,7 @@ msgid "%1$s of %2$s"
 msgstr ""
 
 #. translators: 1: right, 2: role
-#: src/Admin/SettingsPage.php:420
+#: src/Admin/SettingsPage.php:433
 msgid "%1$s – %2$s"
 msgstr ""
 
@@ -86,21 +86,21 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of changed settings
-#: src/Admin/SettingsPage.php:618
+#: src/Admin/SettingsPage.php:631
 msgid "%d settings applied. You can undo this for 30 days, until the next import or reset."
 msgstr ""
 
 #. translators: %d: number of changed settings
-#: src/Admin/SettingsPage.php:744
+#: src/Admin/SettingsPage.php:757
 msgid "%d settings of the country profile applied. You can undo this for 30 days, until the next import, reset or profile."
 msgstr ""
 
 #. translators: %d: number of changed settings
-#: src/Admin/SettingsPage.php:667
+#: src/Admin/SettingsPage.php:680
 msgid "%d settings reset to defaults. You can undo this for 30 days, until the next import or reset."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:678
+#: src/Admin/SettingsPage.php:691
 msgid "%d settings restored."
 msgstr ""
 
@@ -140,7 +140,7 @@ msgstr ""
 msgid "4. Publish. From then on, every matching event starts a run; the version stays unchanged for runs in progress."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:520
+#: src/Admin/SettingsPage.php:533
 msgid "A JSON file from “Export settings”, at most 64 KB."
 msgstr ""
 
@@ -148,7 +148,7 @@ msgstr ""
 msgid "A connector is a separate plugin that connects a project to Workflow Captain. It stays off until you approve it here. Until then, its events are not stored and its actions are not offered. Personal data fields stay off even after approval until you switch them on one by one."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:694 src/Admin/SetupWizard.php:439
+#: src/Admin/SettingsPage.php:707 src/Admin/SetupWizard.php:439
 msgid "A country profile only proposes values. You see the current and the proposed value and choose which to take over; nothing is changed without your selection. Values marked “unchecked” have not been legally reviewed yet: check them with your legal advisor before you use them."
 msgstr ""
 
@@ -197,7 +197,7 @@ msgstr ""
 msgid "A template is added as a draft. Review it, start a test run, then publish. Templates only use version 1 actions and do not replace any email from a core plugin."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:366
+#: src/Admin/SettingsPage.php:379
 msgid "A test event for a workflow is available in the editor as “Test run”."
 msgstr ""
 
@@ -209,7 +209,7 @@ msgstr ""
 msgid "Action"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:466
+#: src/Admin/SettingsPage.php:479
 msgid "Action Scheduler (from WooCommerce)"
 msgstr ""
 
@@ -229,7 +229,7 @@ msgstr ""
 msgid "Active"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:239
+#: src/Admin/SettingsPage.php:252
 msgid "Active emergency pause"
 msgstr ""
 
@@ -262,7 +262,7 @@ msgstr ""
 msgid "Added below every “Message to user”, for example your contact details and links to your legal notice and privacy policy. Placeholders: {site_name}, {site_url}, {privacy_policy_url}. Empty: no footer. Check the wording with your legal advisor."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:424
+#: src/Admin/SettingsPage.php:437
 msgid "Administrators always have all capabilities. Shop managers do not get any capabilities automatically."
 msgstr ""
 
@@ -290,7 +290,7 @@ msgstr ""
 msgid "All runs"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:539
 msgid "All settings"
 msgstr ""
 
@@ -298,7 +298,7 @@ msgstr ""
 msgid "All shop managers (capability manage_woocommerce)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:387
+#: src/Admin/SettingsPage.php:400
 msgid "All times are stored in UTC; delays in days follow the time zone of Workflow Captain."
 msgstr ""
 
@@ -319,7 +319,7 @@ msgstr ""
 msgid "Apart from the emails described above, Workflow Captain itself sends no data to other services."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:511 src/Admin/SettingsPage.php:714 src/Admin/SetupWizard.php:460
+#: src/Admin/SettingsPage.php:524 src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:460
 msgid "Apply"
 msgstr ""
 
@@ -327,7 +327,7 @@ msgstr ""
 msgid "Apply and finish setup"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:723
+#: src/Admin/SettingsPage.php:736
 msgid "Apply selected values"
 msgstr ""
 
@@ -335,7 +335,7 @@ msgstr ""
 msgid "Approval"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:778
+#: src/Admin/SettingsPage.php:791
 msgid "Approval of a custom connector changed"
 msgstr ""
 
@@ -347,7 +347,7 @@ msgstr ""
 msgid "Approve connector"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:404
+#: src/Admin/SettingsPage.php:417
 msgid "Approve custom connectors"
 msgstr ""
 
@@ -416,7 +416,7 @@ msgstr ""
 msgid "Canceled"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:452
+#: src/Admin/SettingsPage.php:465
 msgid "Capabilities saved."
 msgstr ""
 
@@ -424,7 +424,7 @@ msgstr ""
 msgid "Catch-up limit in hours"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:809
+#: src/Admin/SettingsPage.php:822
 msgid "Change"
 msgstr ""
 
@@ -432,11 +432,11 @@ msgstr ""
 msgid "Change log entries"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:393
+#: src/Admin/SettingsPage.php:406
 msgid "Change time zone and date format in WordPress"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:498
+#: src/Admin/SettingsPage.php:511
 msgid "Changes from the import"
 msgstr ""
 
@@ -521,7 +521,7 @@ msgstr ""
 msgid "Correlation %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:693 src/Admin/SetupWizard.php:404 src/Admin/SetupWizard.php:438
+#: src/Admin/SettingsPage.php:706 src/Admin/SetupWizard.php:404 src/Admin/SetupWizard.php:438
 msgid "Country profile"
 msgstr ""
 
@@ -530,7 +530,7 @@ msgstr ""
 msgid "Created (%s)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:714 src/Admin/SetupWizard.php:460 src/Admin/SetupWizard.php:531
+#: src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:460 src/Admin/SetupWizard.php:531
 msgid "Current"
 msgstr ""
 
@@ -539,7 +539,7 @@ msgid "Current page"
 msgstr ""
 
 #. translators: %s: e-mail address of the site
-#: src/Admin/SettingsPage.php:338
+#: src/Admin/SettingsPage.php:351
 msgid "Currently that is %s."
 msgstr ""
 
@@ -547,7 +547,7 @@ msgstr ""
 msgid "Custom connectors"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:468
+#: src/Admin/SettingsPage.php:481
 msgid "Custom secret key"
 msgstr ""
 
@@ -559,11 +559,11 @@ msgstr ""
 msgid "Daily notice email to the site operator address"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:463
+#: src/Admin/SettingsPage.php:476
 msgid "Database schema"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:464
+#: src/Admin/SettingsPage.php:477
 msgid "Database update"
 msgstr ""
 
@@ -571,7 +571,7 @@ msgstr ""
 msgid "Date canceled: tag the date and notify the site operator"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:386
+#: src/Admin/SettingsPage.php:399
 msgid "Date format"
 msgstr ""
 
@@ -635,7 +635,7 @@ msgstr ""
 msgid "Delete tags and notes after (days)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:400
+#: src/Admin/SettingsPage.php:413
 msgid "Design workflows"
 msgstr ""
 
@@ -643,15 +643,15 @@ msgstr ""
 msgid "Detailed (for 7 days)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:789
+#: src/Admin/SettingsPage.php:802
 msgid "Detailed step log switched back to normal after 7 days"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:809
+#: src/Admin/SettingsPage.php:822
 msgid "Details"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:513
+#: src/Admin/SettingsPage.php:526
 msgid "Discard"
 msgstr ""
 
@@ -712,11 +712,11 @@ msgstr ""
 msgid "Emergency pause"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:777
+#: src/Admin/SettingsPage.php:790
 msgid "Emergency pause lifted"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:776
+#: src/Admin/SettingsPage.php:789
 msgid "Emergency pause turned on"
 msgstr ""
 
@@ -810,7 +810,7 @@ msgstr ""
 msgid "Events have failed"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:779
+#: src/Admin/SettingsPage.php:792
 msgid "Events re-queued"
 msgstr ""
 
@@ -834,7 +834,7 @@ msgstr ""
 msgid "Example:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:86 src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:86 src/Admin/SettingsPage.php:539
 msgid "Execution"
 msgstr ""
 
@@ -846,7 +846,7 @@ msgstr ""
 msgid "Export run (JSON, redacted)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:490
+#: src/Admin/SettingsPage.php:503
 msgid "Export settings"
 msgstr ""
 
@@ -862,7 +862,7 @@ msgstr ""
 msgid "Failed events"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:237
+#: src/Admin/SettingsPage.php:250
 msgid "Failed events (queue outage)"
 msgstr ""
 
@@ -930,7 +930,7 @@ msgstr ""
 msgid "For “in list”, enter values separated by commas."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:643
+#: src/Admin/SettingsPage.php:656
 msgid "Format number missing"
 msgstr ""
 
@@ -938,7 +938,7 @@ msgstr ""
 msgid "Friday"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:85 src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:85 src/Admin/SettingsPage.php:539
 msgid "General"
 msgstr ""
 
@@ -1010,11 +1010,11 @@ msgstr ""
 msgid "Import as draft"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:611
+#: src/Admin/SettingsPage.php:624
 msgid "Import discarded. Nothing was changed."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:494
+#: src/Admin/SettingsPage.php:507
 msgid "Import preview"
 msgstr ""
 
@@ -1038,7 +1038,7 @@ msgstr ""
 msgid "Insert placeholder …"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:472
+#: src/Admin/SettingsPage.php:485
 msgid "Installation status"
 msgstr ""
 
@@ -1117,7 +1117,7 @@ msgid "Lift emergency pause"
 msgstr ""
 
 #. translators: %s: time zone of WordPress
-#: src/Admin/SettingsPage.php:296
+#: src/Admin/SettingsPage.php:309
 msgid "Like WordPress (%s)"
 msgstr ""
 
@@ -1149,7 +1149,7 @@ msgstr ""
 msgid "Message to user"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:87 src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:87 src/Admin/SettingsPage.php:539
 msgid "Messages"
 msgstr ""
 
@@ -1197,7 +1197,7 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:498 src/Admin/SetupWizard.php:531 src/Admin/WorkflowsPage.php:433
+#: src/Admin/SettingsPage.php:511 src/Admin/SetupWizard.php:531 src/Admin/WorkflowsPage.php:433
 msgid "New"
 msgstr ""
 
@@ -1229,7 +1229,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:465
+#: src/Admin/SettingsPage.php:478
 msgid "Next worker run"
 msgstr ""
 
@@ -1253,7 +1253,7 @@ msgstr ""
 msgid "No adapter registered. Events from the Captain products only arrive once an add-on registers an adapter."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:452
+#: src/Admin/SettingsPage.php:465
 msgid "No capabilities changed."
 msgstr ""
 
@@ -1265,7 +1265,7 @@ msgstr ""
 msgid "No dates: the schedule is incomplete."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:806
+#: src/Admin/SettingsPage.php:819
 msgid "No entries yet."
 msgstr ""
 
@@ -1305,7 +1305,7 @@ msgstr ""
 msgid "No steps yet."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:733
+#: src/Admin/SettingsPage.php:746
 msgid "No value selected. Nothing was changed."
 msgstr ""
 
@@ -1335,7 +1335,7 @@ msgid "Normal"
 msgstr ""
 
 #. translators: %s: list of settings
-#: src/Admin/SettingsPage.php:506
+#: src/Admin/SettingsPage.php:519
 msgid "Not applied because not transferable (like the recipient addresses) or unknown: %s."
 msgstr ""
 
@@ -1396,7 +1396,7 @@ msgstr ""
 msgid "Notices to the site operator:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:88 src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:88 src/Admin/SettingsPage.php:539
 msgid "Notifications"
 msgstr ""
 
@@ -1447,7 +1447,7 @@ msgstr ""
 msgid "Only sent when decisions are waiting, events have failed, work is stuck or the emergency pause is on. Without event contents."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:724
+#: src/Admin/SettingsPage.php:737
 msgid "Only the selected values are changed. You can undo this for 30 days, until the next import, reset or profile."
 msgstr ""
 
@@ -1495,7 +1495,7 @@ msgstr ""
 msgid "Paused"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:236
+#: src/Admin/SettingsPage.php:249
 msgid "Paused runs"
 msgstr ""
 
@@ -1515,7 +1515,7 @@ msgstr ""
 msgid "Prevents a single workflow from taking all slots; the others still get their turn."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:498
+#: src/Admin/SettingsPage.php:511
 msgid "Previous"
 msgstr ""
 
@@ -1523,7 +1523,7 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:89 src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:89 src/Admin/SettingsPage.php:539
 msgid "Privacy & retention"
 msgstr ""
 
@@ -1539,7 +1539,7 @@ msgstr ""
 msgid "Product"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:696 src/Admin/SetupWizard.php:440
+#: src/Admin/SettingsPage.php:709 src/Admin/SetupWizard.php:440
 msgid "Profile"
 msgstr ""
 
@@ -1556,15 +1556,15 @@ msgid "Promotional messages contain a link to unsubscribe. If it is used, the ti
 msgstr ""
 
 #. translators: %s: name of the country profile
-#: src/Admin/SettingsPage.php:707 src/Admin/SetupWizard.php:454
+#: src/Admin/SettingsPage.php:720 src/Admin/SetupWizard.php:454
 msgid "Proposal of the profile %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:714 src/Admin/SetupWizard.php:460
+#: src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:460
 msgid "Proposed"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:714 src/Admin/SetupWizard.php:460
+#: src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:460
 msgid "Proposed changes of the country profile"
 msgstr ""
 
@@ -1588,7 +1588,7 @@ msgstr ""
 msgid "Providers were rejected (for example, mismatched contract version)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:401
+#: src/Admin/SettingsPage.php:414
 msgid "Publish and pause workflows"
 msgstr ""
 
@@ -1620,11 +1620,11 @@ msgstr ""
 msgid "Received"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:803 src/Admin/SettingsPage.php:809
+#: src/Admin/SettingsPage.php:816 src/Admin/SettingsPage.php:822
 msgid "Recent security-relevant changes"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:774
+#: src/Admin/SettingsPage.php:787
 msgid "Recipe added as draft by the setup assistant"
 msgstr ""
 
@@ -1644,7 +1644,7 @@ msgstr ""
 msgid "Recipients (site_admin or capability)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:330
+#: src/Admin/SettingsPage.php:343
 msgid "Recipients and notice types"
 msgstr ""
 
@@ -1665,7 +1665,7 @@ msgstr ""
 msgid "Registered adapters: %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:240
+#: src/Admin/SettingsPage.php:253
 msgid "Rejected or incompatible providers"
 msgstr ""
 
@@ -1713,12 +1713,12 @@ msgstr ""
 msgid "Reported at the last check:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:523
+#: src/Admin/SettingsPage.php:536
 msgid "Reset"
 msgstr ""
 
 #. translators: %s: date and time of the backup
-#: src/Admin/SettingsPage.php:545
+#: src/Admin/SettingsPage.php:558
 msgid "Reset all settings to the state of %s? Later changes will be lost. After that, there is no further undo."
 msgstr ""
 
@@ -1744,7 +1744,7 @@ msgstr ""
 msgid "Resume step %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:787
+#: src/Admin/SettingsPage.php:800
 msgid "Retried interrupted database update"
 msgstr ""
 
@@ -1752,19 +1752,19 @@ msgstr ""
 msgid "Retries after a temporary error"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:402
+#: src/Admin/SettingsPage.php:415
 msgid "Retry, resume, cancel"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:714 src/Admin/SetupWizard.php:460 src/Admin/SetupWizard.php:531
+#: src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:460 src/Admin/SetupWizard.php:531
 msgid "Review"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:408
+#: src/Admin/SettingsPage.php:421
 msgid "Role"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:775
+#: src/Admin/SettingsPage.php:788
 msgid "Role capabilities changed"
 msgstr ""
 
@@ -1811,7 +1811,7 @@ msgstr ""
 msgid "Run %1$d: %2$s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:780
+#: src/Admin/SettingsPage.php:793
 msgid "Run canceled"
 msgstr ""
 
@@ -1819,7 +1819,7 @@ msgstr ""
 msgid "Run details"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:788
+#: src/Admin/SettingsPage.php:801
 msgid "Run exported"
 msgstr ""
 
@@ -1871,7 +1871,7 @@ msgstr ""
 msgid "Runs one after another"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:151 src/Admin/SettingsPage.php:235
+#: src/Admin/OverviewPage.php:151 src/Admin/SettingsPage.php:248
 msgid "Runs that need a decision"
 msgstr ""
 
@@ -1879,7 +1879,7 @@ msgstr ""
 msgid "Runs with this correlation"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:470
+#: src/Admin/SettingsPage.php:483
 msgid "Runs without an open step"
 msgstr ""
 
@@ -1923,7 +1923,7 @@ msgstr ""
 msgid "Schedules"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:526
+#: src/Admin/SettingsPage.php:539
 msgid "Section"
 msgstr ""
 
@@ -1944,7 +1944,7 @@ msgstr ""
 msgid "Send on the next day"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:366
+#: src/Admin/SettingsPage.php:379
 msgid "Send test message"
 msgstr ""
 
@@ -1964,7 +1964,7 @@ msgstr ""
 msgid "Sender name"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:284
+#: src/Admin/SettingsPage.php:297
 msgid "Sender, footer and time zone"
 msgstr ""
 
@@ -1980,6 +1980,11 @@ msgstr ""
 msgid "Set all fields in this tab to their default values? Nothing is saved until you click “Save changes”."
 msgstr ""
 
+#. translators: 1: who sets the value (e.g. the network administrator), 2: value in effect
+#: src/Admin/SettingsPage.php:235
+msgid "Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted."
+msgstr ""
+
 #: src/Admin/SettingsPage.php:160
 msgid "Set by WORKFLOW_CAPTAIN_TEST_MODE in wp-config.php."
 msgstr ""
@@ -1988,19 +1993,19 @@ msgstr ""
 msgid "Set tag"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:527
+#: src/Admin/SettingsPage.php:540
 msgid "Set the settings of the selected section to their default values? You can undo this for 30 days, until the next import or reset."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:527
+#: src/Admin/SettingsPage.php:540
 msgid "Set to defaults"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:498 src/Admin/SettingsPage.php:714 src/Admin/SetupWizard.php:460 src/Admin/SetupWizard.php:531
+#: src/Admin/SettingsPage.php:511 src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:460 src/Admin/SetupWizard.php:531
 msgid "Setting"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:771
+#: src/Admin/SettingsPage.php:784
 msgid "Setting changed via WP-CLI"
 msgstr ""
 
@@ -2008,19 +2013,19 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:773
+#: src/Admin/SettingsPage.php:786
 msgid "Settings applied in the setup assistant"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:767
+#: src/Admin/SettingsPage.php:780
 msgid "Settings changed"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:518
+#: src/Admin/SettingsPage.php:531
 msgid "Settings file"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:768
+#: src/Admin/SettingsPage.php:781
 msgid "Settings imported"
 msgstr ""
 
@@ -2028,11 +2033,11 @@ msgstr ""
 msgid "Settings of add-ons"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:769
+#: src/Admin/SettingsPage.php:782
 msgid "Settings reset to defaults"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:770
+#: src/Admin/SettingsPage.php:783
 msgid "Settings restored"
 msgstr ""
 
@@ -2040,7 +2045,7 @@ msgstr ""
 msgid "Settings → Status (undo, change log)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:403
+#: src/Admin/SettingsPage.php:416
 msgid "Settings, emergency pause, diagnostics"
 msgstr ""
 
@@ -2061,11 +2066,11 @@ msgstr ""
 msgid "Show node %s in the editor"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:519
+#: src/Admin/SettingsPage.php:532
 msgid "Show preview"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:701 src/Admin/SetupWizard.php:445
+#: src/Admin/SettingsPage.php:714 src/Admin/SetupWizard.php:445
 msgid "Show proposal"
 msgstr ""
 
@@ -2081,7 +2086,7 @@ msgstr ""
 msgid "Site operator"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:462
+#: src/Admin/SettingsPage.php:475
 msgid "Site time zone"
 msgstr ""
 
@@ -2130,7 +2135,7 @@ msgstr ""
 msgid "Step log"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:781
+#: src/Admin/SettingsPage.php:794
 msgid "Step resumed"
 msgstr ""
 
@@ -2152,7 +2157,7 @@ msgstr ""
 msgid "Stops all steps immediately. Affected: %d running runs. Overdue steps will then need a decision."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:387
+#: src/Admin/SettingsPage.php:400
 msgid "Storage"
 msgstr ""
 
@@ -2173,15 +2178,15 @@ msgid "Stored events, newest first"
 msgstr ""
 
 #. translators: %s: option name
-#: src/Admin/SettingsPage.php:477
+#: src/Admin/SettingsPage.php:490
 msgid "Stored in the option %s."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:469
+#: src/Admin/SettingsPage.php:482
 msgid "Stuck steps (lock expired more than a day ago)"
 msgstr ""
 
-#: src/Admin/OverviewPage.php:46 src/Admin/SettingsPage.php:238
+#: src/Admin/OverviewPage.php:46 src/Admin/SettingsPage.php:251
 msgid "Stuck steps and runs"
 msgstr ""
 
@@ -2209,7 +2214,7 @@ msgstr ""
 msgid "Switzerland"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:817
+#: src/Admin/SettingsPage.php:830
 msgid "System/WP-CLI"
 msgstr ""
 
@@ -2251,7 +2256,7 @@ msgstr ""
 msgid "Test event %s with sample values, as a test run without side effects:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:376
+#: src/Admin/SettingsPage.php:389
 msgid "Test message handed over. If it does not arrive, check the site's mail delivery."
 msgstr ""
 
@@ -2339,25 +2344,25 @@ msgstr ""
 msgid "The event is queued again."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:496
+#: src/Admin/SettingsPage.php:509
 msgid "The file changes nothing."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:487
+#: src/Admin/SettingsPage.php:500
 msgid "The file contains all settings except the recipient addresses; secrets and credentials are never included. An import first shows what will change."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:628
+#: src/Admin/SettingsPage.php:641
 msgid "The file was not applied:"
 msgstr ""
 
 #. translators: 1: filter name, 2: value in effect
-#: src/Admin/SettingsPage.php:225
+#: src/Admin/SettingsPage.php:238
 msgid "The filter %1$s sets this value to “%2$s”. The value in the field stays saved; it applies again only without the filter."
 msgstr ""
 
 #. translators: 1: number, 2: option name
-#: src/Admin/SettingsPage.php:820
+#: src/Admin/SettingsPage.php:833
 msgid "The last %1$d entries are kept in the option %2$s (adjustable in the Privacy & retention tab)."
 msgstr ""
 
@@ -2373,11 +2378,11 @@ msgstr ""
 msgid "The output is not connected. Connect it or close it with “End”."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:614
+#: src/Admin/SettingsPage.php:627
 msgid "The preview has expired (after 15 minutes). Nothing was changed; choose the file again."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:741
+#: src/Admin/SettingsPage.php:754
 msgid "The profile was not applied:"
 msgstr ""
 
@@ -2390,7 +2395,7 @@ msgstr ""
 msgid "The recipe “%s” will be added as a draft. It does not run until you publish it."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:338
+#: src/Admin/SettingsPage.php:351
 msgid "The sender is WooCommerce's sender when WooCommerce is active, otherwise WordPress's."
 msgstr ""
 
@@ -2398,7 +2403,7 @@ msgstr ""
 msgid "The setup is finished."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:376
+#: src/Admin/SettingsPage.php:389
 msgid "The test message could not be handed off. Check the site's mail delivery."
 msgstr ""
 
@@ -2432,7 +2437,7 @@ msgid "There are unsaved changes. Leave the page anyway?"
 msgstr ""
 
 #. translators: %d: number of restored settings
-#: src/Admin/SettingsPage.php:678
+#: src/Admin/SettingsPage.php:691
 msgid "There is nothing to undo."
 msgstr ""
 
@@ -2445,7 +2450,7 @@ msgstr ""
 msgid "They are kept until a workflow removes them; no period is set."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:561 src/Admin/SetupWizard.php:334
+#: src/Admin/SettingsPage.php:574 src/Admin/SetupWizard.php:334
 msgid "This action is only possible via the form."
 msgstr ""
 
@@ -2502,7 +2507,7 @@ msgid "Time"
 msgstr ""
 
 #. translators: %s: time zone
-#: src/Admin/SettingsPage.php:809
+#: src/Admin/SettingsPage.php:822
 msgid "Time (%s)"
 msgstr ""
 
@@ -2510,7 +2515,7 @@ msgstr ""
 msgid "Time range"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:385
+#: src/Admin/SettingsPage.php:398
 msgid "Time zone"
 msgstr ""
 
@@ -2554,7 +2559,7 @@ msgstr ""
 msgid "Transaction (about an order, booking or account)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:486
+#: src/Admin/SettingsPage.php:499
 msgid "Transfer settings"
 msgstr ""
 
@@ -2597,7 +2602,7 @@ msgid "Undo"
 msgstr ""
 
 #. translators: %s: date and time of the backup
-#: src/Admin/SettingsPage.php:537
+#: src/Admin/SettingsPage.php:550
 msgid "Undo: restore the state from %s"
 msgstr ""
 
@@ -2629,7 +2634,7 @@ msgstr ""
 msgid "Use a locale such as de_DE or de that no other version uses."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:809
+#: src/Admin/SettingsPage.php:822
 msgid "User"
 msgstr ""
 
@@ -2641,7 +2646,7 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:772
+#: src/Admin/SettingsPage.php:785
 msgid "Values of a country profile applied"
 msgstr ""
 
@@ -2663,7 +2668,7 @@ msgstr ""
 msgid "View run %d"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:399
+#: src/Admin/SettingsPage.php:412
 msgid "View runs and events"
 msgstr ""
 
@@ -2671,11 +2676,11 @@ msgstr ""
 msgid "Voucher redeemed: tag and add a note"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:466
+#: src/Admin/SettingsPage.php:479
 msgid "WP-Cron"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:467
+#: src/Admin/SettingsPage.php:480
 msgid "WP-Cron disabled"
 msgstr ""
 
@@ -2745,7 +2750,7 @@ msgstr ""
 msgid "Worker"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:466
+#: src/Admin/SettingsPage.php:479
 msgid "Worker scheduling"
 msgstr ""
 
@@ -2836,7 +2841,7 @@ msgstr ""
 msgid "Workflow Captain: set up the basics"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:783
+#: src/Admin/SettingsPage.php:796
 msgid "Workflow archived"
 msgstr ""
 
@@ -2852,19 +2857,19 @@ msgstr ""
 msgid "Workflow not found."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:785
+#: src/Admin/SettingsPage.php:798
 msgid "Workflow paused"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:782
+#: src/Admin/SettingsPage.php:795
 msgid "Workflow published"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:784
+#: src/Admin/SettingsPage.php:797
 msgid "Workflow restored"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:786
+#: src/Admin/SettingsPage.php:799
 msgid "Workflow resumed"
 msgstr ""
 
@@ -2910,7 +2915,7 @@ msgstr ""
 msgid "You can undo the changed settings for 30 days in Settings → Status, until the next import, reset or profile."
 msgstr ""
 
-#: src/Admin/ConnectorsPage.php:35 src/Admin/EventsPage.php:37 src/Admin/EventsPage.php:51 src/Admin/SettingsPage.php:371 src/Admin/SettingsPage.php:431 src/Admin/SettingsPage.php:558 src/Admin/SetupWizard.php:331 src/Admin/TemplatesPage.php:97 src/Admin/WorkflowsPage.php:287 src/Admin/WorkflowsPage.php:298 src/Admin/WorkflowsPage.php:311 src/Admin/WorkflowsPage.php:317 src/Admin/WorkflowsPage.php:328 src/Admin/WorkflowsPage.php:344 src/Admin/WorkflowsPage.php:362 src/Admin/WorkflowsPage.php:391 src/Admin/WorkflowsPage.php:405 src/Plugin.php:449 src/Plugin.php:464
+#: src/Admin/ConnectorsPage.php:35 src/Admin/EventsPage.php:37 src/Admin/EventsPage.php:51 src/Admin/SettingsPage.php:384 src/Admin/SettingsPage.php:444 src/Admin/SettingsPage.php:571 src/Admin/SetupWizard.php:331 src/Admin/TemplatesPage.php:97 src/Admin/WorkflowsPage.php:287 src/Admin/WorkflowsPage.php:298 src/Admin/WorkflowsPage.php:311 src/Admin/WorkflowsPage.php:317 src/Admin/WorkflowsPage.php:328 src/Admin/WorkflowsPage.php:344 src/Admin/WorkflowsPage.php:362 src/Admin/WorkflowsPage.php:391 src/Admin/WorkflowsPage.php:405 src/Plugin.php:449 src/Plugin.php:464
 msgid "You do not have permission to do this."
 msgstr ""
 
@@ -2934,7 +2939,7 @@ msgstr ""
 msgid "Your rights:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:709 src/Admin/SetupWizard.php:457
+#: src/Admin/SettingsPage.php:722 src/Admin/SetupWizard.php:457
 msgid "Your settings already match this profile. Nothing to change."
 msgstr ""
 
@@ -2946,7 +2951,7 @@ msgstr ""
 msgid "Zoom out"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:464
+#: src/Admin/SettingsPage.php:477
 msgid "aborted – will be retried on the next admin page load, via cron or WP-CLI"
 msgstr ""
 
@@ -3046,7 +3051,7 @@ msgstr ""
 msgid "for many codes; with a delivery date only at the time of delivery"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:385 src/Admin/SettingsPage.php:386
+#: src/Admin/SettingsPage.php:398 src/Admin/SettingsPage.php:399
 msgid "from WordPress Settings → General"
 msgstr ""
 
@@ -3066,11 +3071,11 @@ msgstr ""
 msgid "in list"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:464
+#: src/Admin/SettingsPage.php:477
 msgid "in progress"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:649
+#: src/Admin/SettingsPage.php:662
 msgid "invalid address"
 msgstr ""
 
@@ -3099,7 +3104,7 @@ msgstr ""
 msgid "monthly"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:467
+#: src/Admin/SettingsPage.php:480
 msgid "no"
 msgstr ""
 
@@ -3115,11 +3120,11 @@ msgstr ""
 msgid "no adapter (add-on missing, inactive or unlicensed)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:720 src/Admin/SetupWizard.php:431
+#: src/Admin/SettingsPage.php:733 src/Admin/SetupWizard.php:431
 msgid "no legal weight"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:267
+#: src/Admin/SettingsPage.php:280
 msgid "none"
 msgstr ""
 
@@ -3127,19 +3132,19 @@ msgstr ""
 msgid "none (paused)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:464
+#: src/Admin/SettingsPage.php:477
 msgid "none pending"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:641
+#: src/Admin/SettingsPage.php:654
 msgid "not a Workflow Captain settings file"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:647
+#: src/Admin/SettingsPage.php:660
 msgid "not a list"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:645
+#: src/Admin/SettingsPage.php:658
 msgid "not a whole number"
 msgstr ""
 
@@ -3159,7 +3164,7 @@ msgstr ""
 msgid "not in list"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:650
+#: src/Admin/SettingsPage.php:663
 msgid "not part of this profile"
 msgstr ""
 
@@ -3168,11 +3173,11 @@ msgstr ""
 msgid "not published yet"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:465
+#: src/Admin/SettingsPage.php:478
 msgid "not scheduled"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:468
+#: src/Admin/SettingsPage.php:481
 msgid "not set – recommended: WORKFLOW_CAPTAIN_SECRET_KEY in wp-config.php"
 msgstr ""
 
@@ -3180,15 +3185,15 @@ msgstr ""
 msgid "not specified"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:652
+#: src/Admin/SettingsPage.php:665
 msgid "not text"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:254
+#: src/Admin/SettingsPage.php:267
 msgid "off"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:254
+#: src/Admin/SettingsPage.php:267
 msgid "on"
 msgstr ""
 
@@ -3237,11 +3242,11 @@ msgstr ""
 msgid "or from"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:646
+#: src/Admin/SettingsPage.php:659
 msgid "outside the allowed range"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:385
+#: src/Admin/SettingsPage.php:398
 msgid "own setting in the Messages tab"
 msgstr ""
 
@@ -3261,7 +3266,7 @@ msgstr ""
 msgid "running"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:468
+#: src/Admin/SettingsPage.php:481
 msgid "set"
 msgstr ""
 
@@ -3285,11 +3290,11 @@ msgstr ""
 msgid "the editor shows what is still needed before publishing."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:642
+#: src/Admin/SettingsPage.php:655
 msgid "the file belongs to a different plugin"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:644
+#: src/Admin/SettingsPage.php:657
 msgid "the file comes from a newer version; update Workflow Captain"
 msgstr ""
 
@@ -3309,19 +3314,19 @@ msgstr ""
 msgid "to"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:651
+#: src/Admin/SettingsPage.php:664
 msgid "too long"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:720 src/Admin/SetupWizard.php:431
+#: src/Admin/SettingsPage.php:733 src/Admin/SetupWizard.php:431
 msgid "unchecked – legal review"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:739
+#: src/Admin/SettingsPage.php:752
 msgid "unknown profile"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:648
+#: src/Admin/SettingsPage.php:661
 msgid "unknown type"
 msgstr ""
 
@@ -3349,7 +3354,7 @@ msgstr ""
 msgid "with credit note; not for WooCommerce orders"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:467
+#: src/Admin/SettingsPage.php:480
 msgid "yes – system cron required: wp workflow-captain process"
 msgstr ""
 

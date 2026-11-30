@@ -148,6 +148,9 @@ final class SettingsPage {
 			$invalid                     = isset( $errors[ $id ] );
 			$is_days                     = \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'];
 			echo '<tr><th scope="row">' . ( $is_days ? esc_html( $label ) : '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>' ) . '</th><td>';
+			// SET-WC-20: a locked field is read-only; a disabled fieldset sends nothing and the server keeps the value.
+			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
+			echo $is_locked ? '<fieldset disabled class="wfc-locked">' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup.
 			if ( array() !== \WorkflowCaptain\SettingsRegistry::choices( $key ) ) {
 				$locked = 'test_mode' === $key && \WorkflowCaptain\TestMode::forced();
 				echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" data-default="' . (int) $default . '"' . ( $locked ? ' disabled' : '' ) . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . '>';
@@ -185,7 +188,8 @@ final class SettingsPage {
 			if ( '' !== $help ) {
 				echo '<p id="' . esc_attr( $id . '-help' ) . '" class="description">' . esc_html( $help ) . '</p>';
 			}
-			if ( $active[ $key ] !== $s[ $key ] ) {
+			echo $is_locked ? '</fieldset>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup.
+			if ( $active[ $key ] !== $s[ $key ] || $is_locked ) {
 				echo '<p class="description">' . esc_html( self::filter_note( $key, (string) $active[ $key ] ) ) . '</p>';
 			}
 			echo '</td></tr>';
@@ -220,7 +224,20 @@ final class SettingsPage {
 	}
 
 	/** Note at a field whose value a filter overrides (SET-WC-01: the filter wins, the stored value stays). */
-	private static function filter_note( string $key, string $value ): string {
+	public static function filter_note( string $key, string $value ): string {
+		/**
+		 * Who sets a setting through workflow_captain_setting_<key> (for example "the network administrator"), shown
+		 * instead of the filter name. Empty: the filter name is shown (SET-WC-20, network defaults of an add-on).
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param string $source Readable name of the source; default empty.
+		 * @param string $key    Field of the register.
+		 */
+		$source = function_exists( 'apply_filters' ) ? apply_filters( 'workflow_captain_setting_source_v1', '', $key ) : '';
+		if ( is_string( $source ) && '' !== trim( $source ) ) {
+			/* translators: 1: who sets the value (e.g. the network administrator), 2: value in effect */
+			return sprintf( __( 'Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted.', 'workflow-captain' ), trim( function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $source ) : strip_tags( $source ) ), '' === $value ? '–' : $value );
+		}
 		/* translators: 1: filter name, 2: value in effect */
 		return sprintf( __( 'The filter %1$s sets this value to “%2$s”. The value in the field stays saved; it applies again only without the filter.', 'workflow-captain' ), 'workflow_captain_setting_' . $key, '' === $value ? '–' : $value );
 	}
@@ -292,6 +309,8 @@ final class SettingsPage {
 			$described = trim( ( $invalid ? $id . '-error ' : '' ) . $id . '-help' );
 			$attrs     = ' name="' . esc_attr( $name ) . '" data-default="" aria-describedby="' . esc_attr( $described ) . '"' . ( $invalid ? ' aria-invalid="true"' : '' );
 			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $texts[ $key ][0] ) . '</label></th><td>';
+			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
+			echo $is_locked ? '<fieldset disabled class="wfc-locked">' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup.
 			if ( \WorkflowCaptain\SettingsRegistry::TYPE_TIMEZONE === $f['type'] ) {
 				echo '<select id="' . esc_attr( $id ) . '"' . $attrs . '><option value="">' . esc_html( sprintf( /* translators: %s: time zone of WordPress */ __( 'Like WordPress (%s)', 'workflow-captain' ), wp_timezone_string() ) ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
 				foreach ( \DateTimeZone::listIdentifiers() as $zone ) {
@@ -307,7 +326,8 @@ final class SettingsPage {
 				echo '<p id="' . esc_attr( $id . '-error' ) . '" class="wfc-field-error" style="color:#b32d2e">' . esc_html( $errors[ $id ] ) . '</p>';
 			}
 			echo '<p id="' . esc_attr( $id . '-help' ) . '" class="description">' . esc_html( $texts[ $key ][1] ) . '</p>';
-			if ( $active[ $key ] !== $c[ $key ] ) {
+			echo $is_locked ? '</fieldset>' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup.
+			if ( $active[ $key ] !== $c[ $key ] || $is_locked ) {
 				echo '<p class="description">' . esc_html( self::filter_note( $key, (string) $active[ $key ] ) ) . '</p>';
 			}
 			echo '</td></tr>';
@@ -340,14 +360,14 @@ final class SettingsPage {
 			echo '<p class="description">' . esc_html( self::filter_note( 'recipients', $active['recipients'] ) ) . '</p>';
 		}
 		echo '</td></tr>';
-		echo '<tr><th scope="row">' . esc_html( $texts['kinds'][0] ) . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html( $texts['kinds'][0] ) . '</legend>';
+		echo '<tr><th scope="row">' . esc_html( $texts['kinds'][0] ) . '</th><td><fieldset' . ( \WorkflowCaptain\SettingsRegistry::locked( 'kinds' ) ? ' disabled class="wfc-locked"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $texts['kinds'][0] ) . '</legend>';
 		// An empty list must still reach the server, otherwise all kinds would come back.
 		echo '<input type="hidden" name="' . esc_attr( Notifications::OPTION ) . '[kinds][]" value="">';
 		foreach ( self::kind_labels() as $key => $label ) {
 			echo '<label><input type="checkbox" name="' . esc_attr( Notifications::OPTION ) . '[kinds][]" value="' . esc_attr( $key ) . '"' . ( in_array( $key, $c['kinds'], true ) ? ' checked' : '' ) . '> ' . esc_html( $label ) . '</label><br>';
 		}
 		echo '</fieldset>';
-		if ( $active['kinds'] !== $c['kinds'] ) {
+		if ( $active['kinds'] !== $c['kinds'] || \WorkflowCaptain\SettingsRegistry::locked( 'kinds' ) ) {
 			echo '<p class="description">' . esc_html( self::filter_note( 'kinds', implode( ', ', $active['kinds'] ) ) ) . '</p>';
 		}
 		echo '</td></tr>';

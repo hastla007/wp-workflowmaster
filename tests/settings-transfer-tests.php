@@ -209,3 +209,13 @@ $GLOBALS['wfc_test_filters']['workflow_captain_setting_delete_data_on_uninstall'
 check( 'Round 2 no filter switches deletion on (only the stored choice counts)', 0 === SettingsRegistry::filtered( 'delete_data_on_uninstall', 0 ) );
 unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_delete_data_on_uninstall'] );
 $GLOBALS['wfc_test_options'][ Settings::OPTION ] = array();
+
+// SET-WC-20: a field an add-on locks (network default) keeps its stored value on every save path.
+$GLOBALS['wfc_test_filters']['workflow_captain_setting_locked_v1'][] = static fn( $l, $k ) => in_array( $k, array( 'batch', 'delete_data_on_uninstall', 'recipients' ), true ) ? true : $l;
+check( 'SET-WC-20 a field can be locked, the fields with legal weight or addresses never', SettingsRegistry::locked( 'batch' ) && ! SettingsRegistry::locked( 'max_site' ) && ! SettingsRegistry::locked( 'delete_data_on_uninstall' ) && ! SettingsRegistry::locked( 'recipients' ) );
+check( 'SET-WC-20 a form save keeps the stored value of a locked field and changes the others', array( 'batch' => 25, 'max_site' => 9 ) === array_intersect_key( SettingsRegistry::keep_locked( array( 'batch' => 99, 'max_site' => 9 ), array( 'batch' => 25, 'max_site' => 5 ), Settings::OPTION ), array( 'batch' => 1, 'max_site' => 1 ) ) );
+$GLOBALS['wfc_test_options'][ Settings::OPTION ] = array( 'batch' => 25 );
+check( 'SET-WC-20 import, reset and WP-CLI do not change a locked field', array() === SettingsTransfer::apply( array( 'batch' => 50 ), 'cli' ) && 25 === Settings::stored()['batch'] );
+unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_locked_v1'] );
+$GLOBALS['wfc_test_options'][ Settings::OPTION ] = array();
+check( 'SET-WC-20 the locks are applied to every settings option on save', str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/src/Plugin.php' ), "add_filter( 'pre_update_option_' . \$option, array( SettingsRegistry::class, 'keep_locked' ), 10, 3 )" ) );
