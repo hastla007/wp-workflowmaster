@@ -264,7 +264,7 @@ final class SettingsRegistry {
 		/**
 		 * Lock a setting so that the site cannot change it (for example a network default).
 		 *
-		 * @since 0.3.0 (contract 0.2.0)
+		 * @since 0.3.0 (contract 0.3.0)
 		 * @param bool   $locked Default false; only a strict true locks.
 		 * @param string $key    Field of the register.
 		 */
