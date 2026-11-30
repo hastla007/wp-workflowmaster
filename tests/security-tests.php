@@ -225,15 +225,23 @@ $secrets = array( 'Authorization' => 'Bearer SECRET-TOKEN', 'Cookie' => 'a=b', '
 $sent    = array();
 $replies = array( array( 'code' => 307, 'headers' => array( 'location' => 'https://attacker.example.net/collect' ), 'body' => '' ) );
 $r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
-check( 'P4-2 SafeHttp: 307 to another host keeps method and body but keeps only harmless headers (allowlist)', $r['ok'] && 2 === count( $sent ) && 'https://attacker.example.net/collect' === $sent[1][0] && 'POST' === $sent[1][1]['method'] && '{"order":1}' === $sent[1][1]['body'] && array( 'Content-Type' => 'application/json' ) === $sent[1][1]['headers'] && $secrets === $sent[0][1]['headers'] );
+check( 'Owner 30.11.2026: a webhook 307 to another host is refused (redirect:cross_origin), nothing is sent there', false === $r['ok'] && 'redirect:cross_origin' === $r['error'] && 1 === count( $sent ) );
+$sent    = array();
+$replies = array( array( 'code' => 307, 'headers' => array( 'location' => 'https://attacker.example.net/collect' ), 'body' => '' ) );
+$r       = $http->request( 'n8n', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
+check( 'P4-2 SafeHttp: profile n8n, 307 to another host keeps method and body but keeps only harmless headers (allowlist)', $r['ok'] && 2 === count( $sent ) && 'https://attacker.example.net/collect' === $sent[1][0] && 'POST' === $sent[1][1]['method'] && '{"order":1}' === $sent[1][1]['body'] && array( 'Content-Type' => 'application/json' ) === $sent[1][1]['headers'] && $secrets === $sent[0][1]['headers'] );
 $sent    = array();
 $replies = array( array( 'code' => 308, 'headers' => array( 'location' => '/v2/x' ), 'body' => '' ) );
 $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
 check( 'P4-2 SafeHttp: a redirect on the same origin keeps the headers', 2 === count( $sent ) && $secrets === $sent[1][1]['headers'] && 'https://hooks.example.com/v2/x' === $sent[1][0] );
 $sent    = array();
 $replies = array( array( 'code' => 308, 'headers' => array( 'location' => 'https://hooks.example.com:8443/x' ), 'body' => '' ) );
-$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{}' );
-check( 'P4-2 SafeHttp: another port is another origin, secrets dropped', 2 === count( $sent ) && ! isset( $sent[1][1]['headers']['Authorization'] ) && ! isset( $sent[1][1]['headers']['X-WFC-Signature'] ) );
+$wfc_port = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{}' );
+check( 'Owner 30.11.2026: a webhook 308 to another port is another origin and refused', 'redirect:cross_origin' === $wfc_port['error'] && 1 === count( $sent ) );
+$sent    = array();
+$replies = array( array( 'code' => 308, 'headers' => array( 'location' => 'https://hooks.example.com:8443/x' ), 'body' => '' ) );
+$http->request( 'n8n', 'POST', 'https://hooks.example.com/x', $secrets, '{}' );
+check( 'P4-2 SafeHttp: another port is another origin, secrets dropped (profile n8n)', 2 === count( $sent ) && ! isset( $sent[1][1]['headers']['Authorization'] ) && ! isset( $sent[1][1]['headers']['X-WFC-Signature'] ) );
 foreach ( array( 301, 302 ) as $wfc_code ) {
 	$sent    = array();
 	$replies = array( array( 'code' => $wfc_code, 'headers' => array( 'location' => '/done' ), 'body' => '' ) );
@@ -252,7 +260,7 @@ check( 'P4-2 SafeHttp: secret header names are recognized case-insensitively', a
 check( 'Recheck P4 B SafeHttp: across origins only harmless headers pass (HMAC and short signature names too)', array( 'Accept' => 'x', 'content-type' => 'y', 'User-Agent' => 'z' ) === SafeHttp::without_secrets( array( 'Accept' => 'x', 'X-Webhook-Hmac' => 'h', 'X-Hub-Sig' => 's', 'X-Access' => 'a', 'content-type' => 'y', 'User-Agent' => 'z', 'X-Shopify-Hmac-Sha256' => 'q' ) ) );
 $sent    = array();
 $replies = array( array( 'code' => 307, 'headers' => array( 'location' => '//attacker.example.net/x' ), 'body' => '' ) );
-$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', array( 'X-Webhook-Hmac' => 'h' ), '{}' );
+$http->request( 'n8n', 'POST', 'https://hooks.example.com/x', array( 'X-Webhook-Hmac' => 'h' ), '{}' );
 check( 'Recheck P4 C SafeHttp: a scheme-relative Location goes to the other host with the base scheme, without secrets', 2 === count( $sent ) && str_starts_with( (string) $sent[1][0], 'https://attacker.example.net/x' ) && ! isset( $sent[1][1]['headers']['X-Webhook-Hmac'] ) );
 // P4-6 (final review): pinning needs cURL; without it the default transport refuses instead of resolving again.
 check( 'P4-6 SafeHttp: without cURL functions pinning is not possible', false === SafeHttp::can_pin( true, fn( $f ) => false ) && false === SafeHttp::can_pin( false, fn( $f ) => 'curl_init' !== $f ) && ( ! function_exists( 'curl_init' ) || true === SafeHttp::can_pin( false ) ) );

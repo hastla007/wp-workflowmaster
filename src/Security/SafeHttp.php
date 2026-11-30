@@ -92,6 +92,11 @@ final class SafeHttp {
 				}
 				$next = self::absolute( $url, $location );
 				if ( self::origin( $next ) !== self::origin( $url ) ) {
+					if ( 'webhook' === $profile && in_array( $code, array( 307, 308 ), true ) ) {
+						// Decision of the owner 30.11.2026: a webhook body (order data) never follows a 307/308 to another
+						// origin. Permanent: the target address must be entered directly. Callers do not retry it.
+						return self::fail( 'redirect:cross_origin' );
+					}
 					$headers = self::without_secrets( $headers );
 				}
 				$url = $next;
