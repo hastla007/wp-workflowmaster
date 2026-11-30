@@ -136,6 +136,9 @@ final class NotifyUser implements Action, NetworkSafe {
 				'key'     => 'purpose',
 				'label'   => __( 'Kind of message', 'workflow-captain' ),
 				'type'    => 'select',
+				'default' => self::PURPOSE_TRANSACTIONAL,
+				// Wording: legal review (RP-04).
+				'help'    => __( 'Promotional messages are sent only when another plugin (shop, newsletter, form) reports the recipient\'s consent; without it the step sends nothing and the run log says "no consent". Every promotional message carries an unsubscribe link.', 'workflow-captain' ),
 				'options' => array(
 					array( 'value' => self::PURPOSE_TRANSACTIONAL, 'label' => __( 'Transaction (about an order, booking or account)', 'workflow-captain' ) ),
 					array( 'value' => self::PURPOSE_PROMOTIONAL, 'label' => __( 'Promotional (only with consent, with unsubscribe link)', 'workflow-captain' ) ),
@@ -196,7 +199,7 @@ final class NotifyUser implements Action, NetworkSafe {
 			$message .= "\n\n" . $footer;
 		}
 		if ( self::PURPOSE_PROMOTIONAL === ( $context->config['purpose'] ?? self::PURPOSE_TRANSACTIONAL ) ) {
-			return $this->promotional( (int) $user_id, $address, $subject, $message, $context );
+			return $this->promotional( (int) $user_id, $address, $subject, $message, $context, self::line_locale( $locale, $lang?->locale_of( (int) $user_id ) ) );
 		}
 		$skip = $this->admit( (int) $user_id );
 		if ( null !== $skip ) {
@@ -219,7 +222,21 @@ final class NotifyUser implements Action, NetworkSafe {
 	}
 
 	/** Consent first, then the unsubscribe list; the link line is added to the text (wording: legal review). */
-	private function promotional( int $user_id, string $address, string $subject, string $message, ActionContext $context ): array {
+	/**
+	 * Full locale of the chosen text for the unsubscribe line: a version key "en" or "de" becomes the recipient's own
+	 * locale when it is of that language (de_DE_formal keeps "Sie"), otherwise en_US or the key itself.
+	 */
+	public static function line_locale( string $version, ?string $user_locale ): string {
+		if ( str_contains( $version, '_' ) ) {
+			return $version;
+		}
+		if ( null !== $user_locale && strtok( $user_locale, '_' ) === $version ) {
+			return $user_locale;
+		}
+		return 'en' === $version ? 'en_US' : $version;
+	}
+
+	private function promotional( int $user_id, string $address, string $subject, string $message, ActionContext $context, string $locale = '' ): array {
 		$m = $this->directory instanceof Marketing ? $this->directory : null;
 		if ( null === $m || ! $m->has_consent( $user_id, array( 'workflow_id' => $context->workflow_id, 'event' => (string) ( $context->envelope['type'] ?? '' ) ) ) ) {
 			return array( 'sent' => 0, 'skipped' => 'no_consent', 'purpose' => self::PURPOSE_PROMOTIONAL );
@@ -232,8 +249,7 @@ final class NotifyUser implements Action, NetworkSafe {
 			return array( 'sent' => 0, 'skipped' => $skip, 'purpose' => self::PURPOSE_PROMOTIONAL );
 		}
 		$url = $m->unsubscribe_url( $user_id );
-		/* translators: %s: unsubscribe link */
-		$message .= "\n\n-- \n" . sprintf( __( 'To stop receiving these messages: %s', 'workflow-captain' ), $url );
+		$message .= "\n\n-- \n" . $m->unsubscribe_line( $url, $locale );
 		if ( ! $m->mail_promotional( $address, $subject, $message, $url ) ) {
 			$this->pacing?->release( $user_id );
 			throw new TransientFailure( 'mail_failed' );

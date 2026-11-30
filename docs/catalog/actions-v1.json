@@ -47,13 +47,24 @@
         "subject:too_long",
         "message:required",
         "message:too_long",
-        "user_field:invalid"
+        "user_field:invalid",
+        "purpose:invalid",
+        "versions:invalid",
+        "versions:too_many",
+        "versions:invalid_locale"
       ],
       "run_errors": [
         "mail_failed",
         "unclear_outcome"
       ],
-      "network_safe": true
+      "network_safe": true,
+      "skip_reasons": [
+        "no_recipient",
+        "no_consent",
+        "unsubscribed",
+        "daily_limit",
+        "test_mode"
+      ]
     },
     {
       "key": "workflow.tag.set",

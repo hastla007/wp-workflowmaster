@@ -10,7 +10,7 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 define( 'WORKFLOW_CAPTAIN_PATH', __DIR__ . '/' );
 if ( ! defined( 'WORKFLOW_CAPTAIN_DB_VERSION' ) ) {
-	define( 'WORKFLOW_CAPTAIN_DB_VERSION', '4' );
+	define( 'WORKFLOW_CAPTAIN_DB_VERSION', '5' );
 }
 require_once __DIR__ . '/src/Store/EventStore.php';
 require_once __DIR__ . '/src/Store/WpdbEventStore.php';

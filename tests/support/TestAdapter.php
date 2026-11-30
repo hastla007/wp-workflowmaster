@@ -136,6 +136,14 @@ final class FakeDirectory implements \WorkflowCaptain\Engine\Directory, \Workflo
 		return 'https://shop.example/wp-admin/admin-post.php?action=workflow_captain_unsubscribe&u=' . $user_id . '&t=sig';
 	}
 
+	/** @var string Locale asked for by the last unsubscribe line. */
+	public string $line_locale = '';
+
+	public function unsubscribe_line( string $url, string $locale ): string {
+		$this->line_locale = $locale;
+		return 'To stop receiving these messages: ' . $url;
+	}
+
 	public function mail_promotional( string $to, string $subject, string $message, string $unsubscribe_url ): bool {
 		$ok = $this->mail( $to, $subject, $message );
 		if ( $ok ) {

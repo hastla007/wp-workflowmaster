@@ -99,6 +99,18 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 		return \WorkflowCaptain\Unsubscribe::url( $user_id );
 	}
 
+	public function unsubscribe_line( string $url, string $locale ): string {
+		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
+		try {
+			/* translators: %s: unsubscribe link */
+			return sprintf( __( 'To stop receiving these messages: %s', 'workflow-captain' ), $url );
+		} finally {
+			if ( $switched ) {
+				restore_previous_locale();
+			}
+		}
+	}
+
 	public function mail_promotional( string $to, string $subject, string $message, string $unsubscribe_url ): bool {
 		if ( \WorkflowCaptain\TestMode::REDIRECT === \WorkflowCaptain\TestMode::mode() ) {
 			$to      = \WorkflowCaptain\TestMode::catch_address();

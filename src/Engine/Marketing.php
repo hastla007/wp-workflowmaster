@@ -26,6 +26,12 @@ interface Marketing {
 	/** Signed link that unsubscribes this user (one public address, admin-post.php). */
 	public function unsubscribe_url( int $user_id ): string;
 
+	/**
+	 * The unsubscribe line in the language of the message (round 2, P5/P6): the text of the mail is in the
+	 * recipient's language, so the line that matters most must be too.
+	 */
+	public function unsubscribe_line( string $url, string $locale ): string;
+
 	/** Sends one promotional plain text mail with the List-Unsubscribe headers (RFC 2369, RFC 8058). */
 	public function mail_promotional( string $to, string $subject, string $message, string $unsubscribe_url ): bool;
 }

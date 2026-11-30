@@ -769,7 +769,7 @@ final class WorkflowsPage {
 		foreach ( self::timeline( $steps ) as $i => $row ) {
 			$step = $steps[ $i ];
 			$jump = $editor ? ' <a class="wfc-jump" href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'], 'node' => $row['node'] ) ) ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: node ID */ __( 'Show node %s in the editor', 'workflow-captain' ), $row['node'] ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '</a>' : '';
-			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . esc_html( (string) $row['error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html() escapes.
+			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . esc_html( (string) $row['error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html() escapes.
 			if ( in_array( $step['state'], array( EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED ), true ) && current_user_can( 'retry_workflow_runs' ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="workflow_captain_run"><input type="hidden" name="run" value="' . (int) $run['id'] . '"><input type="hidden" name="step" value="' . (int) $step['id'] . '">';
 				wp_nonce_field( 'workflow_captain_run_' . (int) $run['id'] );
@@ -911,8 +911,29 @@ final class WorkflowsPage {
 	}
 
 	/**
+	 * Readable reason before the raw result when a step sent nothing (round 2, P5): "no consent" and the like were
+	 * only visible as English codes in JSON. Unknown codes add nothing.
+	 *
+	 * @param array<string,mixed> $result
+	 */
+	public static function skip_text( array $result ): string {
+		$texts = array(
+			'no_consent'            => __( 'Not sent: no consent to promotional messages.', 'workflow-captain' ),
+			'unsubscribed'          => __( 'Not sent: the recipient unsubscribed from promotional messages.', 'workflow-captain' ),
+			'no_recipient'          => __( 'Not sent: no recipient with an email address.', 'workflow-captain' ),
+			'recipient_not_allowed' => __( 'Not sent: this recipient group is no longer released.', 'workflow-captain' ),
+			'test_mode'             => __( 'Not executed: test mode "do not execute anything".', 'workflow-captain' ),
+			'daily_limit'           => __( 'Not sent: daily limit per recipient reached.', 'workflow-captain' ),
+		);
+		$code = is_string( $result['skipped'] ?? null ) ? $result['skipped'] : '';
+		return isset( $texts[ $code ] ) ? esc_html( $texts[ $code ] ) . '<br>' : '';
+	}
+
+	/**
 	 * Input fields an add-on action declares for the builder through the optional method builder_fields():
-	 * a list of array{key:string,label:string,type?:'text'|'textarea'|'number'|'select',options?:array<array{value:string,label:string}>}.
+	 * a list of array{key:string,label:string,type?:'text'|'textarea'|'number'|'select'|'versions',help?:string,
+	 * default?:string (select: the value in effect when none is stored), options?:array<array{value:string,label:string}>,
+	 * labels?:array<string,string> (versions)}.
 	 * Anything else is dropped; the server still validates the configuration with validate_config().
 	 *
 	 * @param array<mixed> $declared Declared fields.
@@ -924,14 +945,24 @@ final class WorkflowsPage {
 			if ( ! is_array( $f ) || ! is_string( $f['key'] ?? null ) || ! preg_match( '/^[a-z][a-z0-9_]{0,63}$/', $f['key'] ) ) {
 				continue;
 			}
-			$type  = in_array( $f['type'] ?? 'text', array( 'text', 'textarea', 'number', 'select' ), true ) ? (string) ( $f['type'] ?? 'text' ) : 'text';
+			$type  = in_array( $f['type'] ?? 'text', array( 'text', 'textarea', 'number', 'select', 'versions' ), true ) ? (string) ( $f['type'] ?? 'text' ) : 'text';
 			$field = array( 'key' => $f['key'], 'label' => is_string( $f['label'] ?? null ) ? $f['label'] : $f['key'], 'type' => $type );
+			// Help text and the language versions form (SET-WC-18) were dropped here before, so the editor showed a plain text field.
+			if ( is_string( $f['help'] ?? null ) && '' !== $f['help'] ) {
+				$field['help'] = $f['help'];
+			}
+			if ( 'versions' === $type && is_array( $f['labels'] ?? null ) ) {
+				$field['labels'] = array_filter( $f['labels'], static fn( $v, $k ): bool => is_string( $v ) && is_string( $k ), ARRAY_FILTER_USE_BOTH );
+			}
 			if ( 'select' === $type ) {
 				$field['options'] = array();
 				foreach ( (array) ( $f['options'] ?? array() ) as $o ) {
 					if ( is_array( $o ) && is_scalar( $o['value'] ?? null ) ) {
 						$field['options'][] = array( 'value' => (string) $o['value'], 'label' => is_string( $o['label'] ?? null ) ? $o['label'] : (string) $o['value'] );
 					}
+				}
+				if ( is_scalar( $f['default'] ?? null ) && in_array( (string) $f['default'], array_column( $field['options'], 'value' ), true ) ) {
+					$field['default'] = (string) $f['default'];
 				}
 			}
 			$out[] = $field;

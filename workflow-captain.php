@@ -82,6 +82,12 @@ add_action(
 	'init',
 	static function (): void {
 		load_plugin_textdomain( 'workflow-captain', false, dirname( plugin_basename( WORKFLOW_CAPTAIN_FILE ) ) . '/languages' );
+		// Other German locales (de_AT, de_CH, de_CH_informal …) have no file of their own; WordPress would show English.
+		// "informal" variants get du (de_DE), all others Sie (de_DE_formal), round 2 P6. Own files still win.
+		$locale = determine_locale();
+		if ( ! is_textdomain_loaded( 'workflow-captain' ) && str_starts_with( $locale, 'de_' ) ) {
+			load_textdomain( 'workflow-captain', WORKFLOW_CAPTAIN_PATH . 'languages/workflow-captain-' . \WorkflowCaptain\Plugin::german_fallback( $locale ) . '.mo', $locale );
+		}
 	},
 	0
 );

@@ -1256,7 +1256,9 @@
 					if ( 'textarea' === f.type ) {
 						input = el( 'textarea', { rows: 4, class: 'large-text', onchange: ( ev ) => set( f.key, ev.target.value, n.config ) } );
 					} else if ( 'select' === f.type ) {
-						input = el( 'select', { onchange: ( ev ) => put( ev.target.value ) }, [ el( 'option', { value: '', text: '—' } ) ].concat( ( f.options || [] ).map( ( o ) => el( 'option', { value: o.value, text: o.label, selected: o.value === current } ) ) ) );
+						// With a default the field shows the value in effect (e.g. "Transaction"), never an empty "—" (round 2, P5).
+						const shown = '' === current && f.default ? f.default : current;
+						input = el( 'select', { onchange: ( ev ) => put( ev.target.value ) }, ( f.default ? [] : [ el( 'option', { value: '', text: '—' } ) ] ).concat( ( f.options || [] ).map( ( o ) => el( 'option', { value: o.value, text: o.label, selected: o.value === shown } ) ) ) );
 					} else if ( 'number' === f.type ) {
 						input = el( 'input', { type: 'number', min: '0', step: '1', class: 'small-text', value: current, onchange: ( ev ) => put( ev.target.value.trim() ) } );
 					} else {
@@ -1266,6 +1268,12 @@
 						input.value = n.config[ f.key ] || '';
 					}
 					const p = field( f.label, input );
+					if ( f.help ) {
+						uid++;
+						const helpId = 'wfc-field-help' + uid;
+						p.appendChild( el( 'span', { class: 'description', id: helpId, text: ' ' + f.help } ) );
+						input.setAttribute( 'aria-describedby', helpId );
+					}
 					if ( [ 'subject', 'message', 'text' ].includes( f.key ) ) {
 						p.appendChild( el( 'br' ) );
 						p.appendChild( this.tokenPicker( input, ( value ) => set( f.key, value, n.config ) ) );
