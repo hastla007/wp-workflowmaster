@@ -140,12 +140,9 @@ final class SettingsPage {
 		}
 		echo '<form method="post" action="options.php" class="wfc-settings-form">';
 		settings_fields( 'workflow_captain' );
-		// Keep the values of the other tab: the option holds all fields.
-		foreach ( $s as $key => $value ) {
-			if ( ! isset( $fields[ $key ] ) ) {
-				echo '<input type="hidden" name="' . esc_attr( Settings::OPTION . '[' . $key . ']' ) . '" value="' . (int) $value . '">';
-			}
-		}
+		// The option holds the fields of several tabs. The form sends only this tab's fields and names the tab; the server
+		// takes the others from what is stored then (Settings::scope_to_tab), so a change made meanwhile elsewhere stays.
+		echo '<input type="hidden" name="' . esc_attr( Settings::OPTION . '[_tab]' ) . '" value="' . esc_attr( $tab ) . '">';
 		echo '<table class="form-table" role="presentation">';
 		$errors = array();
 		foreach ( function_exists( 'get_settings_errors' ) ? get_settings_errors( Settings::OPTION ) : array() as $error ) {
@@ -257,6 +254,26 @@ final class SettingsPage {
 	}
 
 	/**
+	 * Note at a proposed change that does not take effect as shown (SettingsTransfer::held(), CountryProfiles::diff()):
+	 * "locked" is not written at all, "filtered" is written but the filter's value stays in effect (final review P1/P3).
+	 *
+	 * @param mixed $effective Value in effect.
+	 */
+	public static function held_note( string $key, string $reason, $effective ): string {
+		$value = self::display_value( $key, $effective );
+		$value = '' === $value ? '–' : $value;
+		if ( 'locked' === $reason ) {
+			/* translators: %s: value in effect */
+			return sprintf( __( 'Locked by an add-on: stays “%s” and is not changed.', 'workflow-captain' ), $value );
+		}
+		if ( 'filtered' === $reason ) {
+			/* translators: %s: value in effect */
+			return sprintf( __( 'A filter sets “%s”: the new value is saved but applies only without the filter.', 'workflow-captain' ), $value );
+		}
+		return '';
+	}
+
+	/**
 	 * Readable names of the notice kinds (notification tab, import preview, log).
 	 *
 	 * @return array<string,string>
@@ -281,6 +298,11 @@ final class SettingsPage {
 	/** A value of a setting as the operator reads it: switches as ein/aus, notice kinds by name, numbers as they are. */
 	public static function display_value( string $key, $value ): string {
 		$f = \WorkflowCaptain\SettingsRegistry::field( $key );
+		if ( null !== $f && \WorkflowCaptain\SettingsRegistry::TYPE_TIMEZONE === $f['type'] && '' === $value ) {
+			// Empty follows WordPress; an empty "before" hid that a proposal ends this coupling (final review P3).
+			/* translators: %s: time zone of WordPress, e.g. Europe/Berlin */
+			return sprintf( __( 'WordPress time zone (%s)', 'workflow-captain' ), function_exists( 'wp_timezone_string' ) ? wp_timezone_string() : 'UTC' );
+		}
 		if ( null !== $f && \WorkflowCaptain\SettingsRegistry::TYPE_BOOL === $f['type'] && is_scalar( $value ) ) {
 			return 1 === (int) $value ? __( 'on', 'workflow-captain' ) : __( 'off', 'workflow-captain' );
 		}
@@ -493,7 +515,7 @@ final class SettingsPage {
 		$d    = $this->plugin->diagnostics();
 		$env  = $d['environment'];
 		$rows = array(
-			__( 'Site time zone', 'workflow-captain' )          => \WorkflowCaptain\Settings::timezone(),
+			__( 'Time zone of Workflow Captain', 'workflow-captain' ) => \WorkflowCaptain\Settings::timezone(),
 			__( 'Database schema', 'workflow-captain' )                => $env['schema'] . ' / ' . $env['schema_expected'],
 			__( 'Database update', 'workflow-captain' )    => array( 'held' => __( 'in progress', 'workflow-captain' ), 'stale' => __( 'aborted – will be retried on the next admin page load, via cron or WP-CLI', 'workflow-captain' ) )[ $env['upgrade_lock'] ?? '' ] ?? __( 'none pending', 'workflow-captain' ),
 			__( 'Next worker run', 'workflow-captain' )     => isset( $env['next_worker_run'] ) ? Time::show( (string) $env['next_worker_run'] ) . ' (' . Time::label() . ')' : __( 'not scheduled', 'workflow-captain' ),
@@ -526,12 +548,15 @@ final class SettingsPage {
 		$preview = get_transient( 'workflow_captain_settings_import_' . get_current_user_id() );
 		if ( is_array( $preview ) && isset( $preview['values'], $preview['diff'] ) ) {
 			echo '<div id="wfc-import-preview" class="notice notice-info inline" tabindex="-1" data-wfc-focus role="region" aria-labelledby="wfc-import-preview-title"><p><strong id="wfc-import-preview-title">' . esc_html__( 'Import preview', 'workflow-captain' ) . '</strong></p>';
+			// Locked fields are not written, filtered ones do not take effect: the preview says so (final review P1).
+			$held     = \WorkflowCaptain\SettingsTransfer::held( array_intersect_key( $preview['values'], $preview['diff'] ) );
+			$writable = array_diff_key( $preview['diff'], array_filter( $held, static fn( array $h ): bool => 'locked' === $h[0] ) );
 			if ( array() === $preview['diff'] ) {
 				echo '<p>' . esc_html__( 'The file changes nothing.', 'workflow-captain' ) . '</p>';
 			} else {
 				echo '<table class="widefat striped" tabindex="0" style="max-width:700px"><caption class="screen-reader-text">' . esc_html__( 'Changes from the import', 'workflow-captain' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Setting', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Previous', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'New', 'workflow-captain' ) . '</th></tr></thead><tbody>';
 				foreach ( $preview['diff'] as $key => $pair ) {
-					echo '<tr><th scope="row">' . esc_html( self::field_label( (string) $key ) ) . ' <code>' . esc_html( (string) $key ) . '</code></th><td>' . esc_html( self::display_value( (string) $key, $pair[0] ) ) . '</td><td>' . esc_html( self::display_value( (string) $key, $pair[1] ) ) . '</td></tr>';
+					echo '<tr><th scope="row">' . esc_html( self::field_label( (string) $key ) ) . ' <code>' . esc_html( (string) $key ) . '</code></th><td>' . esc_html( self::display_value( (string) $key, $pair[0] ) ) . '</td><td>' . esc_html( self::display_value( (string) $key, $pair[1] ) ) . ( isset( $held[ $key ] ) ? '<br><span class="description">' . esc_html( self::held_note( (string) $key, $held[ $key ][0], $held[ $key ][1] ) ) . '</span>' : '' ) . '</td></tr>';
 				}
 				echo '</tbody></table>';
 			}
@@ -542,7 +567,7 @@ final class SettingsPage {
 			echo '<form method="post" action="' . $post . '"><input type="hidden" name="action" value="workflow_captain_settings_import"><input type="hidden" name="confirm" value="1">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $post is esc_url() above.
 			wp_nonce_field( 'workflow_captain_settings_import' );
 			echo '<p>';
-			submit_button( __( 'Apply', 'workflow-captain' ), 'primary', 'submit', false, array_merge( array( 'id' => 'wfc-import-apply' ), array() === $preview['diff'] ? array( 'disabled' => 'disabled' ) : array() ) );
+			submit_button( __( 'Apply', 'workflow-captain' ), 'primary', 'submit', false, array_merge( array( 'id' => 'wfc-import-apply' ), array() === $writable ? array( 'disabled' => 'disabled' ) : array() ) );
 			echo ' ';
 			submit_button( __( 'Discard', 'workflow-captain' ), 'secondary', 'discard', false, array( 'id' => 'wfc-import-discard' ) );
 			echo '</p></form></div>';
@@ -576,10 +601,17 @@ final class SettingsPage {
 					'id'      => 'wfc-undo-submit',
 					'style'   => 'white-space:normal;height:auto;max-width:100%;text-align:left',
 					/* translators: %s: date and time of the backup */
-					'onclick' => 'return confirm(' . wp_json_encode( sprintf( __( 'Reset all settings to the state of %s? Later changes will be lost. After that, there is no further undo.', 'workflow-captain' ), $when ) ) . ')',
+					'onclick' => 'return confirm(' . wp_json_encode( sprintf( __( 'Reset the settings changed then to the state of %s? Settings changed again since then keep their current value. After that, there is no further undo.', 'workflow-captain' ), $when ) ) . ')',
 				)
 			);
 			echo '</form>';
+			// Undo leaves fields changed again since then alone (final review P1): name them before the click.
+			$plan = \WorkflowCaptain\SettingsTransfer::undo_plan();
+			$kept = null === $plan ? array() : array_keys( $plan['kept'] + $plan['locked'] );
+			if ( array() !== $kept ) {
+				/* translators: %s: list of settings */
+				echo '<p class="description">' . esc_html( sprintf( __( 'Undo keeps the current value of: %s (changed again since then, or locked).', 'workflow-captain' ), implode( ', ', array_map( static fn( $k ): string => self::field_label( (string) $k ), $kept ) ) ) ) . '</p>';
+			}
 		}
 	}
 
@@ -649,7 +681,7 @@ final class SettingsPage {
 			} else {
 				$changed = \WorkflowCaptain\SettingsTransfer::apply( $preview['values'], 'import' );
 				/* translators: %d: number of changed settings */
-				add_settings_error( Settings::OPTION, 'wfc-import', sprintf( __( '%d settings applied. You can undo this for 30 days, until the next import or reset.', 'workflow-captain' ), count( $changed ) ), 'success' );
+				add_settings_error( Settings::OPTION, 'wfc-import', sprintf( _n( '%d setting applied. You can undo this for 30 days, until the next import or reset.', '%d settings applied. You can undo this for 30 days, until the next import or reset.', count( $changed ), 'workflow-captain' ), count( $changed ) ), 'success' );
 			}
 		} else {
 			$text = self::uploaded_text( $_FILES['settings_file'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only PHP's temp file of this upload is read (is_uploaded_file), its content is checked by parse().
@@ -684,6 +716,8 @@ final class SettingsPage {
 			'not_in_profile'      => __( 'not part of this profile', 'workflow-captain' ),
 			'too_long'            => __( 'too long', 'workflow-captain' ),
 			'not_text'            => __( 'not text', 'workflow-captain' ),
+			'locked'              => __( 'locked by an add-on, it cannot be changed here', 'workflow-captain' ),
+			'pair_incomplete'     => __( 'select “Quiet time from” and “Quiet time until” together; one alone leaves the quiet time off', 'workflow-captain' ),
 		);
 		return $texts[ $code ] ?? $code;
 	}
@@ -698,7 +732,7 @@ final class SettingsPage {
 		$tab = in_array( $tab, self::RESET_TABS, true ) ? $tab : '';
 		$changed = \WorkflowCaptain\SettingsTransfer::apply( \WorkflowCaptain\SettingsTransfer::reset_values( '' === $tab ? null : $tab ), 'reset' );
 		/* translators: %d: number of changed settings */
-		add_settings_error( Settings::OPTION, 'wfc-reset', sprintf( __( '%d settings reset to defaults. You can undo this for 30 days, until the next import or reset.', 'workflow-captain' ), count( $changed ) ), 'success' );
+		add_settings_error( Settings::OPTION, 'wfc-reset', sprintf( _n( '%d setting reset to its default. You can undo this for 30 days, until the next import or reset.', '%d settings reset to defaults. You can undo this for 30 days, until the next import or reset.', count( $changed ), 'workflow-captain' ), count( $changed ) ), 'success' );
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
 		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
 		exit;
@@ -709,7 +743,7 @@ final class SettingsPage {
 		self::guard( 'workflow_captain_settings_undo' );
 		$changed = \WorkflowCaptain\SettingsTransfer::undo();
 		/* translators: %d: number of restored settings */
-		add_settings_error( Settings::OPTION, 'wfc-undo', null === $changed ? __( 'There is nothing to undo.', 'workflow-captain' ) : sprintf( __( '%d settings restored.', 'workflow-captain' ), count( $changed ) ), null === $changed ? 'error' : 'success' );
+		add_settings_error( Settings::OPTION, 'wfc-undo', null === $changed ? __( 'There is nothing to undo.', 'workflow-captain' ) : sprintf( _n( '%d setting restored.', '%d settings restored.', count( $changed ), 'workflow-captain' ), count( $changed ) ), null === $changed ? 'error' : 'success' );
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
 		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
 		exit;
@@ -748,14 +782,15 @@ final class SettingsPage {
 		echo '<table class="widefat striped" tabindex="0" style="max-width:900px"><caption class="screen-reader-text">' . esc_html__( 'Proposed changes of the country profile', 'workflow-captain' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Apply', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Setting', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Current', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Proposed', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Review', 'workflow-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $diff as $key => $row ) {
 			$id = 'wfc-profile-key-' . $key;
-			echo '<tr><td><input type="checkbox" id="' . esc_attr( $id ) . '" name="keys[]" value="' . esc_attr( (string) $key ) . '"' . checked( $row[2], true, false ) . '></td>';
+			// A locked field cannot be taken over: shown, not selectable (final review P3); the time zone is never preselected.
+			echo '<tr><td><input type="checkbox" id="' . esc_attr( $id ) . '" name="keys[]" value="' . esc_attr( (string) $key ) . '"' . checked( \WorkflowCaptain\CountryProfiles::preselected( (string) $key, $row ), true, false ) . disabled( 'locked' === $row[3], true, false ) . '></td>';
 			echo '<th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( self::field_label( (string) $key ) ) . '</label> <code>' . esc_html( (string) $key ) . '</code></th>';
-			echo '<td>' . esc_html( self::display_value( (string) $key, $row[0] ) ) . '</td><td>' . esc_html( self::display_value( (string) $key, $row[1] ) ) . '</td>';
+			echo '<td>' . esc_html( self::display_value( (string) $key, $row[0] ) ) . ( '' !== $row[3] ? '<br><span class="description">' . esc_html( self::held_note( (string) $key, $row[3], $row[4] ) ) . '</span>' : '' ) . '</td><td>' . esc_html( self::display_value( (string) $key, $row[1] ) ) . '</td>';
 			echo '<td>' . ( $row[2] ? esc_html__( 'no legal weight', 'workflow-captain' ) : '<span class="wfc-badge wfc-badge-unchecked" style="display:inline-block;padding:0 .5em;border-radius:3px;background:#fcf0f1;color:#8a2424;border:1px solid #d63638">' . esc_html__( 'unchecked – legal review', 'workflow-captain' ) . '</span>' ) . '</td></tr>';
 		}
 		echo '</tbody></table><p>';
 		submit_button( __( 'Apply selected values', 'workflow-captain' ), 'primary', 'submit', false, array( 'id' => 'wfc-profile-apply' ) );
-		echo '</p><p class="description">' . esc_html__( 'Only the selected values are changed. You can undo this for 30 days, until the next import, reset or profile.', 'workflow-captain' ) . '</p></form></div>';
+		echo '</p><p class="description">' . esc_html__( 'Only the selected values are changed. You can undo this for 30 days, until the next import, reset or profile.', 'workflow-captain' ) . ' ' . esc_html__( 'The start and end of the quiet time are taken over together.', 'workflow-captain' ) . '</p></form></div>';
 	}
 
 	/** Applies the values of a country profile the operator selected (SET-WC-17). */
@@ -775,12 +810,25 @@ final class SettingsPage {
 				add_settings_error( Settings::OPTION, 'wfc-profile', __( 'The profile was not applied:', 'workflow-captain' ) . ' ' . implode( '; ', $messages ), 'error' );
 			} else {
 				/* translators: %d: number of changed settings */
-				add_settings_error( Settings::OPTION, 'wfc-profile', sprintf( __( '%d settings of the country profile applied. You can undo this for 30 days, until the next import, reset or profile.', 'workflow-captain' ), count( $changed ) ), 'success' );
+				add_settings_error( Settings::OPTION, 'wfc-profile', sprintf( _n( '%d setting of the country profile applied. You can undo this for 30 days, until the next import, reset or profile.', '%d settings of the country profile applied. You can undo this for 30 days, until the next import, reset or profile.', count( $changed ), 'workflow-captain' ), count( $changed ) ), 'success' );
 			}
 		}
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
 		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
 		exit;
+	}
+
+	/** Entries of the change log per page in the Status tab. */
+	const AUDIT_PER_PAGE = 25;
+
+	/**
+	 * Page of the change log to show and the number of pages: an asked page outside the range shows the nearest one.
+	 *
+	 * @return array{0:int,1:int}
+	 */
+	public static function audit_page( int $total, int $asked ): array {
+		$pages = max( 1, (int) ceil( $total / self::AUDIT_PER_PAGE ) );
+		return array( min( max( 1, $asked ), $pages ), $pages );
 	}
 
 	/** One audit value as text: old → new pairs, lists (such as the notice kinds) comma separated, nothing nested. */
@@ -834,8 +882,12 @@ final class SettingsPage {
 				$labels[ $key ] = $label;
 			}
 		}
-		echo '<h2>' . esc_html__( 'Recent security-relevant changes', 'workflow-captain' ) . '</h2>';
-		$entries = array_slice( Audit::entries(), 0, 20 );
+		echo '<h2 id="wfc-audit">' . esc_html__( 'Recent security-relevant changes', 'workflow-captain' ) . '</h2>';
+		// Every kept entry is reachable (setting audit_keep, up to 500), a page at a time (final review P1).
+		$all                  = array_slice( Audit::entries(), 0, Audit::keep() );
+		$asked                = isset( $_GET['wfc_audit_page'] ) ? absint( wp_unslash( $_GET['wfc_audit_page'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- page of a read-only list.
+		list( $page, $pages ) = self::audit_page( count( $all ), $asked );
+		$entries              = array_slice( $all, ( $page - 1 ) * self::AUDIT_PER_PAGE, self::AUDIT_PER_PAGE );
 		if ( ! $entries ) {
 			echo '<p>' . esc_html__( 'No entries yet.', 'workflow-captain' ) . '</p>';
 			return;
@@ -851,6 +903,19 @@ final class SettingsPage {
 			echo '<tr><td>' . esc_html( Time::show( (string) $e['at'] ) ) . '</td><td>' . esc_html( $user ? $user->display_name : ( 0 === (int) $e['user'] ? __( 'System/WP-CLI', 'workflow-captain' ) : '#' . (int) $e['user'] ) ) . '</td><td>' . esc_html( $labels[ $e['what'] ] ?? (string) $e['what'] ) . '</td><td>' . esc_html( implode( '; ', $detail ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+		if ( $pages > 1 ) {
+			$link = static fn( int $p ): string => esc_url( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'wfc_audit_page' => $p ), admin_url( 'admin.php' ) ) . '#wfc-audit' );
+			echo '<nav class="tablenav" aria-label="' . esc_attr__( 'Pages of the change log', 'workflow-captain' ) . '"><p>';
+			if ( $page > 1 ) {
+				echo '<a class="button" href="' . $link( $page - 1 ) . '">' . esc_html__( 'Newer entries', 'workflow-captain' ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_url() in $link.
+			}
+			/* translators: 1: current page, 2: number of pages */
+			echo '<span aria-current="page">' . esc_html( sprintf( __( 'Page %1$d of %2$d', 'workflow-captain' ), $page, $pages ) ) . '</span>';
+			if ( $page < $pages ) {
+				echo ' <a class="button" href="' . $link( $page + 1 ) . '">' . esc_html__( 'Older entries', 'workflow-captain' ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_url() in $link.
+			}
+			echo '</p></nav>';
+		}
 		echo '<p class="description">' . esc_html( sprintf( /* translators: 1: number, 2: option name */ __( 'The last %1$d entries are kept in the option %2$s (adjustable in the Privacy & retention tab).', 'workflow-captain' ), Audit::keep(), Audit::OPTION ) ) . '</p>';
 	}
 }

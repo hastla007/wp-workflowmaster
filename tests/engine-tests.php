@@ -841,7 +841,26 @@ foreach ( glob( WORKFLOW_CAPTAIN_PATH . 'docs/recipes/*.json' ) as $file ) {
 	$type = Graph::trigger( $graph )['event'];
 	preg_match_all( '/data\.([a-z0-9_]+)/', json_encode( $graph ), $m );
 	check( 'recipe ' . basename( $file ) . ' uses only catalog fields of ' . $type, isset( $fields[ $type ] ) && array() === array_diff( array_unique( $m[1] ), $fields[ $type ] ) );
+	// Final review P2-2: amounts in the minor unit and the UTC time are written only through a modifier (|money, |date).
+	$raw = array();
+	foreach ( $graph['nodes'] as $node ) {
+		foreach ( (array) ( $node['config'] ?? array() ) as $value ) {
+			preg_match_all( \WorkflowCaptain\Engine\Template::PATTERN, is_string( $value ) ? $value : (string) json_encode( $value ), $all, PREG_SET_ORDER );
+			foreach ( $all as $p ) {
+				if ( ( str_ends_with( $p[1], '_minor' ) || 'occurred_at' === $p[1] ) && '' === ( $p[2] ?? '' ) ) {
+					$raw[] = $p[0];
+				}
+			}
+		}
+	}
+	check( 'P2-2 recipe ' . basename( $file ) . ' writes *_minor and occurred_at only with a modifier', array() === $raw );
 }
+$wfc_woo = array_filter( glob( WORKFLOW_CAPTAIN_PATH . 'docs/recipes/*.json' ), static fn( $f ) => str_starts_with( (string) Graph::trigger( json_decode( (string) file_get_contents( $f ), true )['graph'] )['event'], 'woocommerce.' ) );
+check( 'P2-3 at least one recipe runs on a trigger of the free core (WooCommerce)', count( $wfc_woo ) >= 1 );
+$wfc_tpl_env = array( 'type' => 'woocommerce.order.paid', 'occurred_at' => '2026-11-30T23:30:00Z', 'subject' => array( 'type' => 'order', 'id' => '81' ), 'data' => array( 'currency' => 'EUR', 'total_minor' => 15000, 'payment_method' => 'stripe' ) );
+$wfc_paid = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'docs/recipes/order-paid-thanks.json' ), true );
+$wfc_text = \WorkflowCaptain\Engine\Template::render( Graph::node( $wfc_paid['graph'], 'shop' )['config']['message'], $wfc_tpl_env, 'en_US', 'UTC' );
+check( 'P2-2 the order recipe writes the amount in the major unit and the time not as raw UTC', ! str_contains( $wfc_text, '15000' ) && str_contains( $wfc_text, '150.00' ) && ! str_contains( $wfc_text, 'T23:30:00Z' ) );
 
 // ----- Bulk requeue (WF-CORE-10) -------------------------------------------------------------------------------
 
@@ -1101,7 +1120,7 @@ if ( ! function_exists( 'sanitize_key' ) ) {
 	}
 }
 $tpl = \WorkflowCaptain\Admin\TemplatesPage::templates( glob( WORKFLOW_CAPTAIN_PATH . 'assets/recipes/*.json' ) );
-check( 'WF-SET-02 templates: all shipped recipes listed with name and trigger', 4 === count( $tpl ) && 'pass.ticket.checked_in' === $tpl['einlass-hinweis']['event'] );
+check( 'WF-SET-02 templates: all shipped recipes listed with name and trigger', 5 === count( $tpl ) && 'pass.ticket.checked_in' === $tpl['einlass-hinweis']['event'] );
 $same = true;
 foreach ( glob( WORKFLOW_CAPTAIN_PATH . 'docs/recipes/*.json' ) as $doc ) {
 	$same = $same && is_file( WORKFLOW_CAPTAIN_PATH . 'assets/recipes/' . basename( $doc ) ) && file_get_contents( $doc ) === file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/recipes/' . basename( $doc ) );

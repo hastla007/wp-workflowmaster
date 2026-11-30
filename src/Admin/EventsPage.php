@@ -88,7 +88,7 @@ final class EventsPage {
 		}
 		if ( isset( $_GET['requeued_many'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
 			/* translators: %d: number of events */
-			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( __( '%d events queued again.', 'workflow-captain' ), absint( wp_unslash( $_GET['requeued_many'] ) ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
+			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( _n( '%d event queued again.', '%d events queued again.', absint( wp_unslash( $_GET['requeued_many'] ) ), 'workflow-captain' ), absint( wp_unslash( $_GET['requeued_many'] ) ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
 		}
 		$adapters = $this->plugin->adapters()->products();
 		echo '<p>' . esc_html(
@@ -100,7 +100,7 @@ final class EventsPage {
 		$rejected = (array) get_option( Plugin::REJECTED_OPTION, array() );
 		if ( ! empty( $rejected['count'] ) ) {
 			/* translators: 1: number of rejected events, 2: rule codes */
-			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( __( '%1$d events were rejected because they violated the schema. Most recent: %2$s', 'workflow-captain' ), (int) $rejected['count'], implode( ', ', (array) ( $rejected['last'] ?? array() ) ) ) ) . '</p></div>';
+			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%1$d event was rejected because it violated the schema. Most recent: %2$s', '%1$d events were rejected because they violated the schema. Most recent: %2$s', (int) $rejected['count'], 'workflow-captain' ), (int) $rejected['count'], implode( ', ', (array) ( $rejected['last'] ?? array() ) ) ) ) . '</p></div>';
 		}
 
 		if ( current_user_can( 'manage_workflow_captain' ) ) {
