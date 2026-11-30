@@ -138,6 +138,9 @@ None. Workflow Captain does not call any external service.
 * Privacy: a suggested text for the privacy policy (Settings → Privacy, marked "have it checked legally before use"), with the retention periods filled in from the settings.
 * Setup wizard (Workflow Captain → Setup): country profile as a proposal with before/after, sender and footer, a first recipe as a draft. Nothing is saved until "Apply"; every step can be skipped.
 * New setting "Keep tags and notes" (days, 0 = no limit, the previous behaviour).
+* Pausing a workflow now also holds its open runs (no further messages); resuming continues them. Archived workflows still finish their open runs.
+* Test mode is kept per run: a run started in test mode stays a test run to its end, even when test mode is switched off meanwhile (switching test mode on still applies at once). The run view shows "Test run".
+* Run views: steps put back for quiet hours or the daily limit say so with the time they wait until; reasons and errors such as mail_failed are explained in words (the code stays visible); "Occurred" is shown in the Workflow Captain time zone.
 * Fixes: the first save of the settings no longer logs every field as changed; sender settings appear in the change log, sender and reply-to addresses are masked there; a daily-limit slot of a failed mail goes back to the day it was taken; schedule list and undo show times in the Workflow Captain time zone; reset knows the sections General and Messages.
 
 = 0.2.0 =
