@@ -274,11 +274,57 @@ $req   = fn( array $over = array() ) => array_merge( array( 'connection' => 'n8n
 check( 'SEC-03 inbound: valid signed request accepted', true === $guard->check( $req(), $body, $now )['ok'] );
 check( 'SEC-03 inbound: same nonce again is a replay', 'replay' === $guard->check( $req(), $body, $now )['reason'] );
 check( 'SEC-03 inbound: wrong signature refused (constant-time compare)', 'bad_signature' === $guard->check( $req( array( 'nonce' => 'qrstuvwxyzabcdef' ) ), $body . ' ', $now )['reason'] );
-check( 'SEC-03 inbound: rate limit per connection', 'rate_limited' === $guard->check( $req( array( 'nonce' => 'zzzzzzzzzzzzzzzz' ) ), $body, $now )['reason'] );
+$signed = fn( string $nonce, array $over = array() ) => $req( array_merge( array( 'nonce' => $nonce, 'signature' => InboundGuard::sign( 's3cr3t-value', $now, $nonce, $body ) ), $over ) );
+check( 'SEC-03 inbound: the wrong signature did not use up the quota (third signed request accepted)', true === $guard->check( $signed( 'zzzzzzzzzzzzzzz1' ), $body, $now )['ok'] );
+check( 'SEC-03 inbound: rate limit per connection', array( 'ok' => false, 'reason' => 'rate_limited', 'status' => 429 ) === $guard->check( $signed( 'zzzzzzzzzzzzzzzz' ), $body, $now ) );
+$cnt = array();
+// P4-4 (final review): failed checks are counted apart; a stranger without the secret cannot lock out the sender.
+$wfc_bad = array();
+for ( $wfc_i = 0; $wfc_i < 70; $wfc_i++ ) {
+	$wfc_bad[] = $guard->check( $req( array( 'nonce' => 'bad-' . str_pad( (string) $wfc_i, 12, '0', STR_PAD_LEFT ), 'signature' => str_repeat( 'f', 64 ), 'ip' => '203.0.113.9' ) ), $body, $now )['reason'];
+}
+check( 'P4-4 inbound: 70 requests with a wrong signature are refused, past the limit with too_many_failures (429)', 'bad_signature' === $wfc_bad[0] && 'bad_signature' === $wfc_bad[2] && 'too_many_failures' === $wfc_bad[3] && 'too_many_failures' === $wfc_bad[69] && 429 === $guard->check( $req( array( 'nonce' => 'bad-zzzzzzzzzzzz', 'signature' => 'x', 'ip' => '203.0.113.9' ) ), $body, $now )['status'] );
+check( 'P4-4 inbound: after that the correctly signed request of the sender is accepted', true === $guard->check( $signed( 'after-attack-0001', array( 'ip' => '203.0.113.9' ) ), $body, $now )['ok'] && true === $guard->check( $signed( 'after-attack-0002' ), $body, $now )['ok'] );
+check( 'P4-4 inbound: failures are counted per client IP when the route passes it', 'bad_signature' === $guard->check( $req( array( 'nonce' => 'other-ip-0000001', 'signature' => 'x', 'ip' => '198.51.100.7' ) ), $body, $now )['reason'] );
+check( 'P4-4 inbound: a stale timestamp counts as a failure, not against the quota', 'too_many_failures' === $guard->check( $req( array( 'nonce' => 'stale-0000000001', 'timestamp' => (string) ( $now - 301 ), 'ip' => '203.0.113.9' ) ), $body, $now )['reason'] && 2 === $cnt[ 'rate:n8n-main:' . intdiv( $now, 60 ) ] );
 $cnt = array();
 check( 'SEC-03 inbound: timestamp outside the window refused', 'stale_timestamp' === $guard->check( $req( array( 'nonce' => 'yyyyyyyyyyyyyyyy' ) ), $body, $now + 301 )['reason'] );
 $sig = InboundGuard::sign( 's3cr3t-value', $now, 'wwwwwwwwwwwwwwww', $body );
 check( 'SEC-03 inbound: trigger not on the allowlist refused', 'trigger_not_allowed' === $guard->check( $req( array( 'nonce' => 'wwwwwwwwwwwwwwww', 'signature' => $sig, 'trigger' => 'user.delete' ) ), $body, $now )['reason'] );
+// P4-5 (final review): the WordPress store of nonces is atomic; P1-7: its names carry the plugin prefix.
+if ( ! function_exists( 'wp_using_ext_object_cache' ) ) {
+	function wp_using_ext_object_cache() { return ! empty( $GLOBALS['wfc_test_ext_cache'] ); }
+	function wp_cache_add( $k, $v, $g = '', $ttl = 0 ) { if ( isset( $GLOBALS['wfc_test_cache'][ $g ][ $k ] ) ) { return false; } $GLOBALS['wfc_test_cache'][ $g ][ $k ] = $v; return true; }
+	function wp_cache_incr( $k, $n = 1, $g = '' ) { if ( ! isset( $GLOBALS['wfc_test_cache'][ $g ][ $k ] ) ) { return false; } return $GLOBALS['wfc_test_cache'][ $g ][ $k ] += $n; }
+}
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $k ) { return $GLOBALS['wfc_test_transients'][ $k ] ?? false; }
+	function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['wfc_test_transients'][ $k ] = $v; return true; }
+}
+$wfc_prev_wpdb = $GLOBALS['wpdb'] ?? null;
+$wfc_pdo       = FakeWpdb::memory();
+$GLOBALS['wpdb'] = new FakeWpdb( $wfc_pdo, 'wp_' );
+$wfc_pdo->exec( 'CREATE TABLE wp_options ( option_id INTEGER PRIMARY KEY AUTOINCREMENT, option_name TEXT NOT NULL UNIQUE, option_value TEXT NOT NULL, autoload TEXT NOT NULL )' );
+$wfc_first  = InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 );
+$wfc_second = InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 );
+$wfc_names  = $wfc_pdo->query( 'SELECT option_name FROM wp_options ORDER BY option_name' )->fetchAll( PDO::FETCH_COLUMN );
+check( 'P4-5 inbound store: the first request takes the nonce, the same nonce again is refused (unique row, no read-then-write)', true === $wfc_first && false === $wfc_second && 2 === count( $wfc_names ) );
+check( 'P1-7 inbound store: the rows are transients with the plugin prefix, so uninstall removes them', array( '_transient_timeout_workflow_captain_in_' . md5( 'nonce:n8n-main:abcdefghijklmnop' ), '_transient_workflow_captain_in_' . md5( 'nonce:n8n-main:abcdefghijklmnop' ) ) === $wfc_names && 'off' === $wfc_pdo->query( "SELECT DISTINCT autoload FROM wp_options" )->fetchColumn() );
+$wfc_pdo->exec( "UPDATE wp_options SET option_value = '1000' WHERE option_name LIKE '_transient_timeout_%'" );
+check( 'P4-5 inbound store: an expired nonce can be taken again', true === InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 ) && false === InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 ) && 2 === (int) $wfc_pdo->query( 'SELECT COUNT(*) FROM wp_options' )->fetchColumn() );
+$GLOBALS['wfc_test_ext_cache'] = true;
+check( 'P4-5 inbound store: with a persistent object cache wp_cache_add decides', true === InboundGuard::wp_remember( 'nonce:x:1234567890abcdef', 600 ) && false === InboundGuard::wp_remember( 'nonce:x:1234567890abcdef', 600 ) && isset( $GLOBALS['wfc_test_cache']['workflow_captain'][ 'workflow_captain_in_' . md5( 'nonce:x:1234567890abcdef' ) ] ) && 2 === (int) $wfc_pdo->query( 'SELECT COUNT(*) FROM wp_options' )->fetchColumn() );
+check( 'P4-5 inbound counter: with a persistent object cache wp_cache_incr counts', 1 === InboundGuard::wp_count( 'rate:x:1', 60 ) && 2 === InboundGuard::wp_count( 'rate:x:1', 60 ) );
+$GLOBALS['wfc_test_ext_cache'] = false;
+check( 'P1-7 inbound counter: transient with the plugin prefix', 1 === InboundGuard::wp_count( 'rate:x:1', 60 ) && 2 === InboundGuard::wp_count( 'rate:x:1', 60 ) && array( 'workflow_captain_rl_' . md5( 'rate:x:1' ) ) === array_keys( $GLOBALS['wfc_test_transients'] ) );
+$wfc_install = (string) file_get_contents( __DIR__ . '/../src/Install.php' );
+check( 'P1-7 uninstall removes the transients of InboundGuard, also under their earlier names', str_contains( $wfc_install, "'\\\\_transient\\\\_workflow\\\\_captain\\\\_%'" ) && str_contains( $wfc_install, "'\\\\_transient\\\\_timeout\\\\_wfc\\\\_in\\\\_%'" ) && str_contains( $wfc_install, "'\\\\_transient\\\\_wfc\\\\_rl\\\\_%'" ) && ! str_contains( (string) file_get_contents( __DIR__ . '/../src/Security/InboundGuard.php' ), "'wfc_" ) );
+preg_match( '/foreach \( array\( self::DB_OPTION, Migrator::LOCK_OPTION, (.*?) \) as \$option \)/', $wfc_install, $wfc_m );
+$wfc_uninstall_options = array_merge( array( 'workflow_captain_db_version', 'workflow_captain_upgrade_lock' ), array_map( static fn( $o ) => trim( $o, " '" ), explode( ',', $wfc_m[1] ?? '' ) ) );
+$wfc_options_md        = (string) file_get_contents( __DIR__ . '/../docs/OPTIONS.md' );
+check( 'P1-7 docs/OPTIONS.md lists every option the uninstall deletes', count( $wfc_uninstall_options ) > 15 && array() === array_filter( $wfc_uninstall_options, static fn( $o ) => ! str_contains( $wfc_options_md, '| `' . $o . '` |' ) ) );
+$GLOBALS['wpdb'] = $wfc_prev_wpdb;
+unset( $GLOBALS['wfc_test_transients'], $GLOBALS['wfc_test_cache'], $GLOBALS['wfc_test_ext_cache'] );
 check( 'SEC-03 inbound: revoked or unknown connection refused, oversized body refused first', 'unknown_connection' === $guard->check( $req( array( 'connection' => 'old' ) ), $body, $now )['reason'] && 'unknown_connection' === $guard->check( $req( array( 'connection' => 'nope' ) ), $body, $now )['reason'] && 413 === $guard->check( $req(), str_repeat( 'a', InboundGuard::MAX_BYTES + 1 ), $now )['status'] );
 
 // ----- WF-SEC-02: re-encryption after a key change
