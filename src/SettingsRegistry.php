@@ -249,6 +249,52 @@ final class SettingsRegistry {
 	 * false (`__return_false` turns it off), addresses also a list. A result of the wrong type keeps the stored value:
 	 * falling back to the default would switch a mail back on or widen the chosen kinds (P1 finding).
 	 */
+	/** Fields an add-on can never lock: per-site choices with legal weight, test mode, personal addresses (SET-WC-20). */
+	const NOT_LOCKABLE = array( 'delete_data_on_uninstall', 'test_mode', 'recipients', 'sender_email', 'reply_to', 'notify_admin_roles' );
+
+	/**
+	 * Whether an add-on locks a field (network defaults, SET-WC-20): the page shows it read-only and every save
+	 * (form, import, reset, undo, WP-CLI) keeps the stored value. The value in effect still comes from the filter
+	 * workflow_captain_setting_<key>.
+	 */
+	public static function locked( string $key ): bool {
+		if ( in_array( $key, self::NOT_LOCKABLE, true ) || null === self::field( $key ) || ! function_exists( 'apply_filters' ) ) {
+			return false;
+		}
+		/**
+		 * Lock a setting so that the site cannot change it (for example a network default).
+		 *
+		 * @since 0.3.0 (contract 0.2.0)
+		 * @param bool   $locked Default false; only a strict true locks.
+		 * @param string $key    Field of the register.
+		 */
+		return true === apply_filters( 'workflow_captain_setting_locked_v1', false, $key );
+	}
+
+	/**
+	 * Hook for pre_update_option_<option> of the three settings options: locked fields keep their stored value.
+	 *
+	 * @param mixed $new
+	 * @param mixed $old
+	 * @return mixed
+	 */
+	public static function keep_locked( $new, $old, $option = '' ) {
+		if ( ! is_array( $new ) ) {
+			return $new;
+		}
+		$old = is_array( $old ) ? $old : array();
+		foreach ( self::keys( (string) $option ) as $key ) {
+			if ( self::locked( $key ) ) {
+				if ( array_key_exists( $key, $old ) ) {
+					$new[ $key ] = $old[ $key ];
+				} else {
+					unset( $new[ $key ] );
+				}
+			}
+		}
+		return $new;
+	}
+
 	public static function filtered( string $key, $value ) {
 		// Deleting data on uninstall follows only the stored choice with the typed word, never a filter (round 2, P1).
 		if ( 'delete_data_on_uninstall' === $key || ! function_exists( 'apply_filters' ) ) {
