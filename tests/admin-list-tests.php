@@ -143,6 +143,9 @@ check( 'summary: empty list asks nothing', array() === $e->store->workflow_run_s
 check( 'summary: error window is 30 days', '2026-10-17 10:00:00' === WorkflowsPage::error_since( strtotime( '2026-11-16 10:00:00 UTC' ) ) );
 $cells = WorkflowsPage::summary_cells( $ids[0], $sum[ $ids[0] ] );
 check( 'summary cells: last run as time with link and state, errors linked to the runs of the workflow', str_contains( $cells, '<time datetime="' ) && str_contains( $cells, 'run=' . $runs_wf[0]['id'] ) && str_contains( $cells, 'wfc-run-state-bad' ) && str_contains( $cells, 'workflow=' . $ids[0] . '"' ) && str_contains( $cells, '<strong>2</strong>' ) && str_contains( $cells, 'aria-label="2 runs with an error' ) );
+// a11y run of 30.11.2026 (axe label-content-name-mismatch, WCAG 2.5.3): the link showed a time but was named "View run 4";
+// the visible time now starts its name and the run number follows as screen reader text.
+check( 'summary cells: the last-run link is named by its visible time, then the run number', ! str_contains( $cells, 'aria-label="View run' ) && 1 === preg_match( '#<a href="[^"]*run=' . $runs_wf[0]['id'] . '"><time [^>]*>[^<]+</time><span class="screen-reader-text"> \(View run ' . $runs_wf[0]['id'] . '\)</span></a>#', $cells ) );
 check( 'summary cells: no run gives a dash for screen readers and 0', str_contains( WorkflowsPage::summary_cells( 7, null ), 'not specified' ) && str_ends_with( WorkflowsPage::summary_cells( 7, null ), '<td>0</td>' ) );
 
 // ----- Origin of events and actions (docs/UI-ENTWUERFE.md, section 2) -----------------------------------------

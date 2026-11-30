@@ -54,6 +54,8 @@ final class SetupWizard {
 		add_action( 'admin_post_workflow_captain_setup_apply', array( $this, 'handle_apply' ) );
 		add_action( 'admin_post_workflow_captain_setup_dismiss', array( $this, 'handle_dismiss' ) );
 		add_action( 'admin_notices', array( $this, 'plugins_notice' ) );
+		// Every step is a page load of its own: the step names the window ("Sender and footer ‹ Setup ‹ …"), WCAG 2.4.2.
+		PageTitle::register( self::SLUG, static fn() => self::step_title() );
 	}
 
 	public function menu(): void {
@@ -348,12 +350,7 @@ final class SetupWizard {
 		}
 		$templates = TemplatesPage::templates();
 		$current   = SettingsTransfer::current();
-		$in        = array();
-		// Moving between the steps writes nothing; the nonce only makes sure the choices come from this form.
-		if ( SettingsPage::is_post( $_SERVER ) && isset( $_POST['_wfc_setup_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wfc_setup_nonce'] ) ), 'workflow_captain_setup_step' ) ) {
-			$in = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read() keeps known keys only.
-		}
-		$nav = self::navigate( $in, $current, $templates );
+		$nav       = self::navigate( self::request(), $current, $templates );
 		self::progress( $nav['step'] );
 		if ( 'summary' === $nav['step'] ) {
 			$this->step_summary( $nav['plan'], $current, $templates );
@@ -386,6 +383,24 @@ final class SetupWizard {
 		}
 		echo '</p></form>';
 		echo '<p><a href="' . esc_url( add_query_arg( array( 'page' => OverviewPage::SLUG ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Cancel setup – nothing is changed', 'workflow-captain' ) . '</a></p></div>';
+	}
+
+	/** Choices sent by the form of a step; empty on the first call. */
+	private static function request(): array {
+		// Moving between the steps writes nothing; the nonce only makes sure the choices come from this form.
+		if ( SettingsPage::is_post( $_SERVER ) && isset( $_POST['_wfc_setup_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wfc_setup_nonce'] ) ), 'workflow_captain_setup_step' ) ) {
+			return wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read() keeps known keys only.
+		}
+		return array();
+	}
+
+	/** Label of the step shown, for the window title ('' after finishing). */
+	private static function step_title(): string {
+		if ( isset( $_GET['finished'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+			return '';
+		}
+		$nav = self::navigate( self::request(), SettingsTransfer::current(), TemplatesPage::templates() );
+		return self::step_labels()[ $nav['step'] ] ?? '';
 	}
 
 	/** Steps as an ordered list; the current one is named for screen readers. */

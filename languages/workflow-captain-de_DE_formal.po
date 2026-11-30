@@ -1409,8 +1409,8 @@ msgstr "Im Editor zeigen"
 
 #. translators: %s: node ID
 #: src/Admin/WorkflowsPage.php:708
-msgid "Show node %s in the editor"
-msgstr "Knoten %s im Editor zeigen"
+msgid "node %s"
+msgstr "Knoten %s"
 
 #: src/Admin/SettingsPage.php:438
 msgid "Show preview"
@@ -2394,6 +2394,12 @@ msgstr "Wochen"
 msgid "Zoom in"
 msgstr "Vergrößern"
 
+msgid "Reset zoom"
+msgstr "Zoom zurücksetzen"
+
+msgid "Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove."
+msgstr "Eingabetaste: bearbeiten. Pfeiltasten: verschieben (mit Umschalt um 50 px). C, dann Eingabetaste auf einem anderen Knoten: verbinden. Entf: entfernen."
+
 #: src/Admin/WorkflowsPage.php:194
 msgid "Zoom out"
 msgstr "Verkleinern"
@@ -3254,6 +3260,9 @@ msgstr "Zum Einschalten %s eintragen:"
 #: src/Settings.php:86
 msgid "“Delete all data when the plugin is deleted” was not switched on: type %s to confirm."
 msgstr "„Beim Löschen des Plugins alle Daten entfernen“ wurde nicht eingeschaltet: Bitte zur Bestätigung %s eintragen."
+
+msgid "Settings sections"
+msgstr "Bereiche der Einstellungen"
 
 #. translators: 1: who sets the value (e.g. the network administrator), 2: value in effect
 #: src/Admin/SettingsPage.php:235

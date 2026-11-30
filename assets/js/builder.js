@@ -49,6 +49,26 @@
 		return el( 'p', {}, [ el( 'label', { for: input.id, text } ), el( 'br' ), input ] );
 	}
 
+	/**
+	 * The text without its last word and the separators before it ("Message to site opera" -> "Message to site"). A
+	 * shortened text ends at a word boundary, so its words are still words of the accessible name (WCAG 2.5.3). One long
+	 * word is cut by characters.
+	 */
+	function dropWord( text ) {
+		const base = text.replace( /…$/, '' ).trimEnd();
+		const shorter = base.replace( /[\p{L}\p{N}]+[^\p{L}\p{N}]*$/u, '' ).replace( /[^\p{L}\p{N}]+$/u, '' );
+		return '' !== shorter && shorter !== base ? shorter : base.slice( 0, -1 ).trimEnd();
+	}
+
+	/** Text of at most $max characters, shortened by whole words with "…". */
+	function shorten( text, max ) {
+		let out = text;
+		while ( out.length > max - 1 && out.length > 1 ) {
+			out = dropWord( out );
+		}
+		return out === text ? text : out + '…';
+	}
+
 	function svg( tag, attrs ) {
 		const node = document.createElementNS( NS, tag );
 		Object.entries( attrs || {} ).forEach( ( [ k, v ] ) => node.setAttribute( k, v ) );
@@ -221,16 +241,37 @@
 
 		/** Small heading of a node: origin and kind, e.g. "WOOCOMMERCE · AUSLÖSER". */
 		kicker( n ) {
-			const kinds = { trigger: this.t( 'trigger', 'Trigger' ), action: this.t( 'action', 'Action' ), condition: this.t( 'condition', 'If/else' ), delay: this.t( 'delay', 'Delay' ), end: this.t( 'end', 'End' ) };
-			const o = this.origin( n );
-			return ( ( o ? o.label + ' · ' : '' ) + ( kinds[ n.type ] || n.type ) ).toLocaleUpperCase();
+			return this.kickerText( n ).toLocaleUpperCase();
 		}
 
-		/** Accessible name of a node: label, short description and origin. */
+		kickerText( n ) {
+			const kinds = { trigger: this.t( 'trigger', 'Trigger' ), action: this.t( 'action', 'Action' ), condition: this.t( 'condition', 'If/else' ), delay: this.t( 'delay', 'Delay' ), end: this.t( 'end', 'End' ) };
+			const o = this.origin( n );
+			return ( o ? o.label + ' · ' : '' ) + ( kinds[ n.type ] || n.type );
+		}
+
+		/** Title line of a node: the event of a trigger, otherwise its label. */
+		titleText( n ) {
+			return 'trigger' === n.type ? ( n.event || '?' ) : this.label( n );
+		}
+
+		/**
+		 * Whether the small heading only repeats the start of the title ("END" above "End", "DELAY" above "Delay: 1 day(s)").
+		 * Screen readers skip it then (aria-hidden), and the accessible name starts with the title.
+		 */
+		kickerRepeats( n ) {
+			return this.titleText( n ).toLocaleLowerCase().startsWith( this.kickerText( n ).toLocaleLowerCase() );
+		}
+
+		/**
+		 * Accessible name of a node. It starts with the texts shown on the node in the same order (heading, title, short
+		 * description), so speech input ("click Workflow Captain Action") finds it (WCAG 2.5.3, axe
+		 * label-content-name-mismatch), then the mark of the run.
+		 */
 		ariaLabel( n ) {
 			const summary = this.summary( n );
-			const o = this.origin( n );
-			return this.label( n ) + ( summary ? ', ' + summary : '' ) + ( o ? ' (' + o.label + ')' : '' ) + ( this.focusNode === n.id ? ', ' + this.t( 'fromRun', 'from the run' ) : '' );
+			const head = this.kickerRepeats( n ) ? this.titleText( n ) : this.kickerText( n ) + ': ' + this.titleText( n );
+			return head + ( summary ? ', ' + summary : '' ) + ( this.focusNode === n.id ? ', ' + this.t( 'fromRun', 'from the run' ) : '' );
 		}
 
 		/** Readable short description of a node instead of its ID (docs/UI-ENTWUERFE.md, section 2). */
@@ -575,10 +616,20 @@
 				if ( 'function' !== typeof t.getComputedTextLength || ! t.getClientRects().length ) {
 					return;
 				}
-				let text = t.textContent;
+				// The small heading is spaced out (letter-spacing): up to a tenth too wide it keeps every word and only loses
+				// that extra spacing ("WORKFLOW CAPTAIN · AUSLÖSER", 179 of 166 px). A cut heading followed by the title would
+				// break the match of the shown words with the accessible name (WCAG 2.5.3).
+				const width = t.getComputedTextLength();
+				if ( t.classList.contains( 'wfc-node-kicker' ) && width > max && width <= max * 1.1 ) {
+					t.setAttribute( 'textLength', String( max ) );
+					t.setAttribute( 'lengthAdjust', 'spacing' );
+					return;
+				}
+				const space = / $/.test( t.textContent ) ? ' ' : '';
+				let text = t.textContent.trimEnd();
 				while ( text.length > 1 && t.getComputedTextLength() > max ) {
-					text = text.replace( /…$/, '' ).slice( 0, -1 ).trimEnd();
-					t.textContent = text + '…';
+					text = dropWord( text );
+					t.textContent = text + '…' + space;
 				}
 			} );
 		}
@@ -623,6 +674,20 @@
 
 		toolbar() {
 			const bar = el( 'div', { class: 'wfc-toolbar', role: 'toolbar', 'aria-label': this.t( 'palette', 'Building blocks' ) } );
+			// A toolbar is announced as one; screen reader users expect the arrow keys (and Home/End) to move between its
+			// buttons (WAI-ARIA toolbar pattern). Tab still reaches every button as before.
+			bar.addEventListener( 'keydown', ( ev ) => {
+				const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last' };
+				const buttons = Array.from( bar.querySelectorAll( 'button:not([disabled])' ) );
+				const at = buttons.indexOf( ev.target );
+				if ( ! ( ev.key in keys ) || at < 0 ) {
+					return;
+				}
+				ev.preventDefault();
+				const k = keys[ ev.key ];
+				const next = 'first' === k ? 0 : ( 'last' === k ? buttons.length - 1 : ( at + k + buttons.length ) % buttons.length );
+				buttons[ next ].focus();
+			} );
 			// Click or Enter adds below the selected node; dragging onto the canvas places it there (workflow-builder.svg).
 			[ [ 'trigger', this.t( 'trigger', 'Trigger' ) ], [ 'condition', this.t( 'condition', 'If/else' ) ], [ 'action', this.t( 'action', 'Action' ) ], [ 'delay', this.t( 'delay', 'Delay' ) ], [ 'end', this.t( 'end', 'End' ) ] ].forEach( ( [ type, label ] ) => {
 				bar.appendChild( el( 'button', {
@@ -650,7 +715,9 @@
 				this.render();
 			};
 			bar.appendChild( el( 'button', { type: 'button', class: 'button wfc-zoom-out', 'aria-label': this.t( 'zoomOut', 'Zoom out' ), text: '−', onclick: () => zoomTo( this.zoom - 0.2 ) } ) );
-			bar.appendChild( el( 'button', { type: 'button', class: 'button wfc-zoom-reset', text: Math.round( this.zoom * 100 ) + ' %', onclick: () => zoomTo( 1 ) } ) );
+			// The name starts with the visible percentage (WCAG 2.5.3) and says what the button does (a bare "100 %" did not).
+			const percent = Math.round( this.zoom * 100 ) + ' %';
+			bar.appendChild( el( 'button', { type: 'button', class: 'button wfc-zoom-reset', 'aria-label': percent + ' – ' + this.t( 'zoomReset', 'Reset zoom' ), text: percent, onclick: () => zoomTo( 1 ) } ) );
 			bar.appendChild( el( 'button', { type: 'button', class: 'button wfc-zoom-in', 'aria-label': this.t( 'zoomIn', 'Zoom in' ), text: '+', onclick: () => zoomTo( this.zoom + 0.2 ) } ) );
 			bar.appendChild( el( 'p', { id: 'wfc-palette-hint', class: 'description wfc-palette-hint', text: this.t( 'paletteHint', 'Click building blocks or drag them onto the flow. Keyboard: Enter inserts the block below the selected node, the arrow keys move it.' ) } ) );
 			return bar;
@@ -690,8 +757,12 @@
 				const issues = this.issues[ n.id ] || [];
 				const unavailable = issues.some( ( p ) => 'provider' === p.code || 'action' === p.code );
 				const state = ( ( this.config.path || [] ).includes( n.id ) ? ' is-path' : '' ) + ( this.config.errorNode === n.id ? ' is-error' : '' ) + ( unavailable ? ' is-unavailable' : '' ) + ( issues.length ? ' has-problem' : '' ) + ( this.focusNode === n.id ? ' is-focus' : '' );
-				const g = svg( 'g', { class: 'wfc-node wfc-node-' + n.type + state + ( this.selected === n.id ? ' is-selected' : '' ), transform: `translate(${ n.x },${ n.y })`, tabindex: '0', role: 'button', 'aria-label': this.ariaLabel( n ) + ( issues.length ? '. ' + this.problemText( issues ) : '' ), 'data-id': n.id } );
-				g.appendChild( svg( 'rect', { width: W, height: H, rx: 'end' === n.type || 'trigger' === n.type ? 28 : 6 } ) );
+				const g = svg( 'g', { class: 'wfc-node wfc-node-' + n.type + state + ( this.selected === n.id ? ' is-selected' : '' ), transform: `translate(${ n.x },${ n.y })`, tabindex: '0', role: 'button', 'aria-label': this.ariaLabel( n ) + ( issues.length ? '. ' + this.problemText( issues ) : '' ), 'aria-describedby': 'wfc-node-keys', 'data-id': n.id } );
+				const rx = 'end' === n.type || 'trigger' === n.type ? 28 : 6;
+				// Focus ring of its own, outside the node: the border of a node already shows its state (selected, from the run,
+				// error, provider missing), so a focus shown on the border alone was invisible on those nodes (WCAG 2.4.7).
+				g.appendChild( svg( 'rect', { class: 'wfc-node-ring', x: -5, y: -5, width: W + 10, height: H + 10, rx: rx + 5, 'aria-hidden': 'true' } ) );
+				g.appendChild( svg( 'rect', { width: W, height: H, rx } ) );
 				if ( issues.length ) {
 					// Warning sign as a badge on the top right corner, clear of the texts: a shape and "!" (not only a colour);
 					// the text is in the name and the tooltip.
@@ -702,24 +773,24 @@
 					mark.appendChild( warn );
 					g.appendChild( mark );
 				}
-				const cut = ( text, max ) => ( text.length > max ? text.slice( 0, max - 1 ) + '…' : text );
-				const kicker = svg( 'text', { x: 12, y: 17, class: 'wfc-node-kicker' } );
-				kicker.textContent = cut( this.kicker( n ), 28 );
-				g.appendChild( kicker );
-				const title = svg( 'text', { x: 12, y: 36, class: 'wfc-node-title' } );
-				const full = 'trigger' === n.type ? ( n.event || '?' ) : this.label( n );
-				title.textContent = cut( full, 22 );
-				g.appendChild( title );
+				// The texts shown on a node are, in this order, the start of its accessible name (WCAG 2.5.3, axe
+				// label-content-name-mismatch): shortened by whole words only, a heading that repeats the title is left out, and
+				// each text but the last ends with a space (not drawn) so the words of two lines do not run together.
 				const summary = this.summary( n );
+				const repeats = this.kickerRepeats( n );
+				// Character limits are a coarse first cut only; fitNodeTexts() shortens by the width measured with the real fonts
+				// (the earlier limit of 22 cut "Message to site operator", which fits: 156 of 166 px with the wp-admin fonts).
+				const lines = ( repeats ? [] : [ [ 'wfc-node-kicker', this.kicker( n ), 36 ] ] ).concat( [ [ 'wfc-node-title', this.titleText( n ), 32 ] ], summary ? [ [ 'wfc-node-sub', summary, 36 ] ] : [] );
+				const ys = repeats ? ( summary ? [ 28, 46 ] : [ 37 ] ) : [ 17, 36, 54 ];
+				lines.forEach( ( [ cls, text, max ], i ) => {
+					const t = svg( 'text', { x: 12, y: ys[ i ], class: cls } );
+					t.textContent = shorten( text, max ) + ( i < lines.length - 1 ? ' ' : '' );
+					g.appendChild( t );
+				} );
 				const o = this.origin( n );
 				const tip = svg( 'title' );
 				tip.textContent = [ this.kicker( n ), this.label( n ), summary, o && o.contract ? this.t( 'contract', 'Contract' ) + ' ' + o.contract : '', 'ID: ' + n.id ].concat( issues.map( ( p ) => '⚠ ' + p.text ) ).filter( ( x ) => x ).join( '\n' );
 				g.appendChild( tip );
-				if ( summary ) {
-					const sub = svg( 'text', { x: 12, y: 54, class: 'wfc-node-sub' } );
-					sub.textContent = cut( summary, 28 );
-					g.appendChild( sub );
-				}
 				g.addEventListener( 'mousedown', ( ev ) => this.startDrag( ev, n ) );
 				g.addEventListener( 'click', () => this.clickNode( n.id ) );
 				g.addEventListener( 'keydown', ( ev ) => this.keyNode( ev, n ) );
@@ -729,6 +800,8 @@
 			s.addEventListener( 'mouseup', () => this.endDrag() );
 			s.addEventListener( 'mouseleave', () => this.endDrag() );
 			const wrap = el( 'div', { class: 'wfc-canvas-wrap' } );
+			// Keys of a node, read after its name (the visible hint in the empty inspector is gone once a node is selected).
+			wrap.appendChild( el( 'p', { id: 'wfc-node-keys', class: 'screen-reader-text', text: this.t( 'nodeKeys', 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove.' ) } ) );
 			wrap.appendChild( s );
 			// Drop target for palette buttons; the point under the pointer becomes the centre of the new node.
 			const fromPalette = ( ev ) => ev.dataTransfer && Array.from( ev.dataTransfer.types || [] ).includes( DRAG_TYPE );
@@ -1345,6 +1418,7 @@
 
 	Builder.upcoming = upcoming;
 	Builder.conditionViolations = conditionViolations;
+	Builder.shorten = shorten;
 	window.WorkflowCaptainBuilder = Builder;
 	document.addEventListener( 'DOMContentLoaded', () => {
 		const textarea = document.getElementById( 'wfc-graph' );

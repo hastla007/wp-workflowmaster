@@ -110,8 +110,8 @@ function check( label, ok ) {
 	check( 'renders two arrows', 2 === ( await page.$$( '.wfc-edge' ) ).length );
 
 	// Origin and short description on the node, jump from a run step (docs/UI-ENTWUERFE.md, sections 2 and 5)
-	check( 'trigger node shows its provider and kind', 'PASS CAPTAIN · TRIGGER' === await page.$eval( '.wfc-node[data-id="t"] .wfc-node-kicker', ( x ) => x.textContent ) );
-	check( 'action node shows its origin', 'WORKFLOW CAPTAIN · ACTION' === await page.$eval( '.wfc-node[data-id="mail"] .wfc-node-kicker', ( x ) => x.textContent ) );
+	check( 'trigger node shows its provider and kind', 'PASS CAPTAIN · TRIGGER' === await page.$eval( '.wfc-node[data-id="t"] .wfc-node-kicker', ( x ) => x.textContent.trim() ) );
+	check( 'action node shows its origin', 'WORKFLOW CAPTAIN · ACTION' === await page.$eval( '.wfc-node[data-id="mail"] .wfc-node-kicker', ( x ) => x.textContent.trim() ) );
 	check( 'action node shows a short description instead of the ID', 'Einlass' === await page.$eval( '.wfc-node[data-id="mail"] .wfc-node-sub', ( x ) => x.textContent ) && 0 === ( await page.$$( '.wfc-node-id' ) ).length );
 	const tipT = await page.$eval( '.wfc-node[data-id="t"] title', ( x ) => x.textContent );
 	check( 'node tooltip names the contract version and the ID', tipT.includes( 'Contract 1.0' ) && tipT.includes( 'ID: t' ) );
@@ -389,7 +389,68 @@ function check( label, ok ) {
 	await small.close();
 
 	check( 'linear view lists the steps in order', items.length > 0 && items[ 0 ].startsWith( 'Trigger' ) );
-	check( 'nodes are focusable with a label, origin and the run mark (the subject edited in the focus test may be part of it)', /^Nachricht an Betreiber(, X)? \(Workflow Captain\), from the run$/.test( await page.$eval( '.wfc-node[data-id="mail"]', ( n ) => n.getAttribute( 'aria-label' ) ) ) );
+	check( 'nodes are focusable with a name of heading, label and short description, and the run mark (the subject edited in the focus test may be part of it)', /^Workflow Captain · Action: Nachricht an Betreiber(, [^,]+)?, from the run$/.test( await page.$eval( '.wfc-node[data-id="mail"]', ( n ) => n.getAttribute( 'aria-label' ) ) ) );
+
+	// WF-BUILDER-09, axe run of 30.11.2026 (label-content-name-mismatch, WCAG 2.5.3): the words shown on a node are words
+	// of its name, line by line and in order (axe splits at every character that is no letter or digit), so speech input
+	// can say what it sees. Lines are shortened by whole words, end with a space (the texts would run together) and a
+	// heading that only repeats the title ("END" over "End") is left out. When no line but the last is shortened, all
+	// shown words are one run of the name, which is what axe checks.
+	const nameCheck = await page.evaluate( () => {
+		const words = ( t ) => t.toLocaleLowerCase().split( /[^\p{L}\p{N}]+/u ).filter( ( w ) => w );
+		const inside = ( part, whole ) => {
+			for ( let i = 0; i + part.length <= whole.length; i++ ) {
+				if ( part.every( ( w, j ) => w === whole[ i + j ] ) ) {
+					return i;
+				}
+			}
+			return -1;
+		};
+		return Array.from( document.querySelectorAll( '.wfc-node' ) ).map( ( g ) => {
+			const lines = Array.from( g.querySelectorAll( 'text' ) ).filter( ( t ) => ! t.closest( '[aria-hidden="true"]' ) ).map( ( t ) => t.textContent );
+			const name = words( g.getAttribute( 'aria-label' ) || '' );
+			let at = -1;
+			const inOrder = lines.every( ( l ) => {
+				const i = inside( words( l ), name.slice( at + 1 ) );
+				at = i < 0 ? Infinity : at + 1 + i;
+				return i >= 0;
+			} );
+			const spaced = lines.slice( 0, -1 ).every( ( l ) => l.endsWith( ' ' ) );
+			const whole = lines.slice( 0, -1 ).some( ( l ) => l.trim().endsWith( '…' ) ) || inside( words( lines.join( '' ) ), name ) >= 0;
+			const keys = document.getElementById( g.getAttribute( 'aria-describedby' ) );
+			return { id: g.getAttribute( 'data-id' ), ok: inOrder && spaced && whole && !! keys && keys.textContent.includes( 'Arrow keys' ), lines, name: name.join( ' ' ) };
+		} );
+	} );
+	const nameBad = nameCheck.filter( ( x ) => ! x.ok );
+	check( 'node names contain the visible node texts in order and point to the key help (WCAG 2.5.3)' + ( nameBad.length ? ': ' + JSON.stringify( nameBad ) : '' ), nameCheck.length > 2 && 0 === nameBad.length );
+	check( 'end node: no heading that only repeats the title, the name is "End"', 0 === ( await page.$$( '.wfc-node[data-id="e"] .wfc-node-kicker' ) ).length && 'End' === await page.$eval( '.wfc-node[data-id="e"]', ( x ) => x.getAttribute( 'aria-label' ) ) );
+	const cutWords = await page.evaluate( () => window.WorkflowCaptainBuilder.shorten( 'Message to site operator', 22 ) );
+	check( 'texts are shortened by whole words ("' + cutWords + '")', 'Message to site…' === cutWords );
+	// The palette is announced as a toolbar: arrow keys, Home and End move between its buttons (WAI-ARIA toolbar pattern).
+	const barKeys = [];
+	await page.focus( '.wfc-toolbar button[data-type="trigger"]' );
+	for ( const key of [ 'ArrowRight', 'End', 'Home', 'ArrowLeft' ] ) {
+		await page.keyboard.press( key );
+		barKeys.push( await page.evaluate( () => document.activeElement.getAttribute( 'data-type' ) || document.activeElement.className ) );
+	}
+	check( 'toolbar: arrow keys, Home and End move the focus between its buttons (' + barKeys.join( ', ' ) + ')', 'condition' === barKeys[ 0 ] && barKeys[ 1 ].includes( 'wfc-zoom-in' ) && 'trigger' === barKeys[ 2 ] && barKeys[ 3 ].includes( 'wfc-zoom-in' ) );
+	const zoomName = await page.$eval( '.wfc-zoom-reset', ( b ) => [ b.textContent, b.getAttribute( 'aria-label' ) ] );
+	check( 'zoom reset button: name starts with the visible percentage and says what it does', ( zoomName[ 1 ] || '' ).startsWith( zoomName[ 0 ] ) && ( zoomName[ 1 ] || '' ).includes( 'Reset zoom' ) );
+
+	// WF-BUILDER-09, keyboard run of 30.11.2026 (WCAG 2.4.7): the focus was drawn on the border of the node, which the
+	// state rules (selected, from the run, error, provider missing) override; a node with a problem showed no focus at all.
+	// The focus ring is a shape of its own outside the node and visible in every state.
+	const ring = async ( id ) => page.evaluate( ( sel ) => {
+		const r = document.querySelector( sel );
+		return r ? getComputedStyle( r ).stroke + ' ' + getComputedStyle( r ).strokeWidth : 'missing';
+	}, `.wfc-node[data-id="${ id }"] .wfc-node-ring` );
+	await page.$eval( '.wfc-node[data-id="t"]', ( g ) => g.classList.add( 'is-unavailable', 'is-error', 'is-path', 'is-focus', 'is-selected' ) );
+	await page.$eval( 'button[data-type="trigger"]', ( b ) => b.focus() );
+	const ringOff = await ring( 't' );
+	await page.$eval( '.wfc-node[data-id="t"]', ( g ) => g.focus() );
+	const ringOn = await ring( 't' );
+	check( 'focused node shows a focus ring in every state, an unfocused one none (' + ringOff + ' / ' + ringOn + ')', /^none/.test( ringOff ) && ! /^(none|missing)/.test( ringOn ) && '0px' !== ringOn.split( ' ' ).pop() );
+	await page.$eval( '.wfc-node[data-id="t"]', ( g ) => g.classList.remove( 'is-unavailable', 'is-error', 'is-path', 'is-focus', 'is-selected' ) );
 
 	// Texts on the nodes stay inside the node with the real fonts (E2E third run: "WORKFLOW CAPTAIN · AUSLÖSER" ran over
 	// the edge in wp-admin): a long event name is shortened with "…", the full name stays in the tooltip.
