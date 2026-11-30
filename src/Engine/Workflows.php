@@ -19,6 +19,9 @@ final class Workflows {
 
 	const PUBLISH_CAP = 'activate_workflows';
 
+	/** Reason of a run and step held because its workflow was archived while paused (owner decision 30.11.2026). */
+	const ARCHIVED_WHILE_PAUSED = 'workflow_archived_while_paused';
+
 	/** @var callable():string[]|null Event types offered by registered adapters; null = not checked (tests). */
 	private $available_types;
 
@@ -157,10 +160,19 @@ final class Workflows {
 
 	/**
 	 * Deleting archives (konzept 15.3): the workflow starts nothing any more, versions, runs and logs stay. Runs already
-	 * open continue; a human cancels them if wanted.
+	 * open continue; a human cancels them if wanted. Owner decision 30.11.2026 ("Pause bleibt"): when the workflow is
+	 * paused, its open runs stay held instead: they need a decision (ARCHIVED_WHILE_PAUSED) and a human resumes or
+	 * cancels each one in the run view. They are held before the status changes, so no worker picks a step in between.
 	 */
 	public function archive( int $id ): bool {
-		return null !== $this->store->get_workflow( $id ) && ! $this->is_anchor( $id ) && $this->store->set_workflow_status( $id, EngineStore::WF_ARCHIVED, $this->clock->mysql() );
+		$wf = $this->store->get_workflow( $id );
+		if ( null === $wf || EngineStore::WF_NETWORK === $wf['status'] ) {
+			return false;
+		}
+		if ( EngineStore::WF_PAUSED === $wf['status'] ) {
+			$this->store->hold_runs( $id, self::ARCHIVED_WHILE_PAUSED, $this->clock->mysql() );
+		}
+		return $this->store->set_workflow_status( $id, EngineStore::WF_ARCHIVED, $this->clock->mysql() );
 	}
 
 	/** Brings an archived workflow back as paused (if it was published) or as draft. */
@@ -196,7 +208,11 @@ final class Workflows {
 		if ( null === $step || ( EngineStore::EFFECT_STARTED === $step['effect'] && ! $confirmed ) ) {
 			return false;
 		}
-		if ( ! $this->store->requeue_step( $step_id, $confirmed, $this->clock->mysql() ) ) {
+		$now = $this->clock->mysql();
+		// A step held by archiving a paused workflow keeps its time (the rest of a delay, a retry, a sending window); a
+		// step that waited for something outside the run runs now and checks again.
+		$keep = self::ARCHIVED_WHILE_PAUSED === $step['last_error'] && ! isset( $step['result']['waiting'] ) && (string) $step['due_at'] > $now;
+		if ( ! $this->store->requeue_step( $step_id, $confirmed, $now, $keep ? (string) $step['due_at'] : null ) ) {
 			return false;
 		}
 		return $this->store->set_run_state( (int) $step['run_id'], EngineStore::RUN_RUNNING, null, $this->clock->mysql() );

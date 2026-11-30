@@ -312,6 +312,12 @@ final class Engine implements Dispatcher {
 			$this->finish( $step, $owner, EngineStore::STEP_CANCELLED );
 			return;
 		}
+		if ( EngineStore::RUN_ACTION_REQUIRED === $run['state'] && Workflows::ARCHIVED_WHILE_PAUSED === $run['last_error'] ) {
+			// The workflow was archived while paused and this step was still running then (or came after it): it
+			// does not run; it waits for a human like the other held steps. No attempt is counted.
+			$this->finish( $step, $owner, EngineStore::STEP_ACTION_REQUIRED, array( 'last_error' => Workflows::ARCHIVED_WHILE_PAUSED ) );
+			return;
+		}
 		if ( EngineStore::RUN_WAITING === $run['state'] ) {
 			// The waiting step is due again (its time has passed): the run continues.
 			$this->run_state( $run, EngineStore::RUN_RUNNING, null );
