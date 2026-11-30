@@ -52,12 +52,12 @@ final class PolicyText {
 		$out .= $p(
 			'<strong>' . __( 'Events:', 'workflow-captain' ) . '</strong> '
 			/* translators: 1: period for completed events, 2: period for failed and paused events (e.g. "30 days") */
-			. sprintf( __( 'When something happens on this website (for example an order, a check-in or a change of status), an event is stored: the type of event, the object concerned (for example an order number), the time, status values and amounts, and the user ID of the person who triggered it, if any. Email addresses, names and codes are not stored. The user ID is removed as soon as no workflow waits for the event any more. Completed events are deleted after %1$s, failed and paused events after %2$s.', 'workflow-captain' ), self::days( Privacy::days( 'finished' ) ), self::days( Privacy::days( 'stuck' ) ) )
+			. sprintf( __( 'When something happens on this website (for example an order, a check-in or a change of status), an event is stored: the type of event, the object concerned (for example an order number or a user ID), the time, its data (status values, amounts and user IDs named in it, for example of the customer) and the user ID of the person who triggered it, if any. Email addresses, names and codes are not stored. Once the event has been processed and no workflow run waits for it, the user ID of the person who triggered it and the data are removed from the event; type, object and time remain. If a run waits for the event, or if the event could not be processed or was paused, they stay until the event is deleted. Completed events are deleted after %1$s, failed and paused events after %2$s.', 'workflow-captain' ), self::days( Privacy::days( 'finished' ) ), self::days( Privacy::days( 'stuck' ) ) )
 		);
 		$out .= $p(
 			'<strong>' . __( 'Runs and logs:', 'workflow-captain' ) . '</strong> '
 			/* translators: %s: period for finished runs (e.g. "30 days") */
-			. sprintf( __( 'Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end.', 'workflow-captain' ), self::days( Privacy::days( 'runs' ) ) )
+			. sprintf( __( 'Each run of a workflow keeps a copy of the event, with its data and user IDs, and a log of its steps (state and a shortened result, no message content). The copy is kept as long as the run. Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end.', 'workflow-captain' ), self::days( Privacy::days( 'runs' ) ) )
 		);
 		$out .= $p(
 			'<strong>' . __( 'Tags and notes:', 'workflow-captain' ) . '</strong> '
@@ -91,7 +91,9 @@ final class PolicyText {
 		$out .= $tutorial( __( 'If you use an add-on that sends data to external services (outgoing webhooks, n8n), name here the recipients, the data sent and the purpose. Workflow Captain does not know these settings.', 'workflow-captain' ) );
 		$out .= $p(
 			'<strong>' . __( 'Your rights:', 'workflow-captain' ) . '</strong> '
-			. __( 'Workflow Captain is connected to the WordPress tools for exporting and erasing personal data. The export contains the stored events and runs, tags and notes on the user account and the time of unsubscribing. On erasure, or when a user account is deleted, the user ID is removed from stored events and runs, and tags and notes on the user account and the message counters are deleted. The unsubscribe from promotional messages is kept, so that none are sent again.', 'workflow-captain' )
+			. __( 'Workflow Captain is connected to the WordPress tools for exporting and erasing personal data. The export contains the stored events and runs that name the user (as the person who triggered them, as the object or in their data, for example as customer) with their data, tags and notes on the user account and the time of unsubscribing. On erasure, or when a user account is deleted, the user ID is removed from stored events and runs; where the user is the object or is named in their data, the data are removed too. Tags and notes on the user account and the message counters are deleted. The unsubscribe from promotional messages is kept, so that none are sent again.', 'workflow-captain' ) . ' '
+			/* translators: %s: how long the settings backup for "undo" is kept (e.g. "30 days") */
+			. sprintf( __( 'For an email address, export and erasure also cover the settings of Workflow Captain: the recipients of the daily notice email, the sender and reply-to address of the messages and the backup of the settings for “undo”, which is kept for %s. On erasure the address is removed from the recipients and from the backup; a sender or reply-to address in the current settings is kept, because it is an operating setting, and the erasure report says so.', 'workflow-captain' ), self::days( \WorkflowCaptain\SettingsTransfer::BACKUP_DAYS ) )
 		);
 		return $out;
 	}

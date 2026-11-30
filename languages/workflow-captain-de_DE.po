@@ -2898,6 +2898,9 @@ msgstr "Gib eine Locale wie de_DE oder de ein, die keine andere Fassung nutzt."
 msgid "Backup of the settings for “undo” (kept 30 days)"
 msgstr "Sicherung der Einstellungen für „Rückgängig“ (30 Tage aufbewahrt)"
 
+msgid "Sender or reply-to address in the backup of the settings for “undo” (kept 30 days)"
+msgstr "Absender- oder Antwortadresse in der Sicherung der Einstellungen für „Rückgängig“ (30 Tage aufbewahrt)"
+
 msgid "Email address"
 msgstr "E-Mail-Adresse"
 
@@ -2934,14 +2937,14 @@ msgstr "Wir nutzen auf dieser Website das Plugin Workflow Captain für automatis
 msgid "Events:"
 msgstr "Ereignisse:"
 
-msgid "When something happens on this website (for example an order, a check-in or a change of status), an event is stored: the type of event, the object concerned (for example an order number), the time, status values and amounts, and the user ID of the person who triggered it, if any. Email addresses, names and codes are not stored. The user ID is removed as soon as no workflow waits for the event any more. Completed events are deleted after %1$s, failed and paused events after %2$s."
-msgstr "Wenn auf dieser Website etwas geschieht (zum Beispiel eine Bestellung, ein Einlass oder eine Statusänderung), wird ein Ereignis gespeichert: die Art des Ereignisses, das betroffene Objekt (zum Beispiel eine Bestellnummer), der Zeitpunkt, Statuswerte und Beträge sowie die Benutzer-ID der auslösenden Person, falls vorhanden. E-Mail-Adressen, Namen und Codes werden nicht gespeichert. Die Benutzer-ID wird entfernt, sobald kein Ablauf mehr auf das Ereignis wartet. Erledigte Ereignisse werden nach %1$s gelöscht, fehlgeschlagene und pausierte nach %2$s."
+msgid "When something happens on this website (for example an order, a check-in or a change of status), an event is stored: the type of event, the object concerned (for example an order number or a user ID), the time, its data (status values, amounts and user IDs named in it, for example of the customer) and the user ID of the person who triggered it, if any. Email addresses, names and codes are not stored. Once the event has been processed and no workflow run waits for it, the user ID of the person who triggered it and the data are removed from the event; type, object and time remain. If a run waits for the event, or if the event could not be processed or was paused, they stay until the event is deleted. Completed events are deleted after %1$s, failed and paused events after %2$s."
+msgstr "Wenn auf dieser Website etwas geschieht (zum Beispiel eine Bestellung, ein Einlass oder eine Statusänderung), wird ein Ereignis gespeichert: die Art des Ereignisses, das betroffene Objekt (zum Beispiel eine Bestellnummer oder eine Benutzer-ID), der Zeitpunkt, seine Daten (Statuswerte, Beträge und darin genannte Benutzer-IDs, zum Beispiel die des Kunden) sowie die Benutzer-ID der auslösenden Person, falls vorhanden. E-Mail-Adressen, Namen und Codes werden nicht gespeichert. Sobald das Ereignis verarbeitet ist und kein Lauf mehr darauf wartet, werden die Benutzer-ID der auslösenden Person und die Daten aus dem Ereignis entfernt; Art, Objekt und Zeitpunkt bleiben. Wartet ein Lauf auf das Ereignis oder konnte es nicht verarbeitet werden oder wurde es pausiert, bleiben sie, bis das Ereignis gelöscht wird. Erledigte Ereignisse werden nach %1$s gelöscht, fehlgeschlagene und pausierte nach %2$s."
 
 msgid "Runs and logs:"
 msgstr "Läufe und Protokolle:"
 
-msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end."
-msgstr "Jeder Lauf eines Ablaufs hält eine Kopie des Ereignisses und ein Protokoll seiner Schritte (Zustand und ein gekürztes Ergebnis, keine Nachrichteninhalte). Erledigte, fehlgeschlagene und abgebrochene Läufe werden nach %s ab ihrem Ende gelöscht; Läufe, die noch warten, bleiben bis zu ihrem Ende."
+msgid "Each run of a workflow keeps a copy of the event, with its data and user IDs, and a log of its steps (state and a shortened result, no message content). The copy is kept as long as the run. Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end."
+msgstr "Jeder Lauf eines Ablaufs hält eine Kopie des Ereignisses mit seinen Daten und Benutzer-IDs und ein Protokoll seiner Schritte (Zustand und ein gekürztes Ergebnis, keine Nachrichteninhalte). Die Kopie bleibt so lange wie der Lauf. Erledigte, fehlgeschlagene und abgebrochene Läufe werden nach %s ab ihrem Ende gelöscht; Läufe, die noch warten, bleiben bis zu ihrem Ende."
 
 msgid "Tags and notes:"
 msgstr "Markierungen und Notizen:"
@@ -2988,8 +2991,12 @@ msgstr "Wenn du eine Erweiterung nutzt, die Daten an externe Dienste sendet (aus
 msgid "Your rights:"
 msgstr "Deine Rechte:"
 
-msgid "Workflow Captain is connected to the WordPress tools for exporting and erasing personal data. The export contains the stored events and runs, tags and notes on the user account and the time of unsubscribing. On erasure, or when a user account is deleted, the user ID is removed from stored events and runs, and tags and notes on the user account and the message counters are deleted. The unsubscribe from promotional messages is kept, so that none are sent again."
-msgstr "Workflow Captain ist an die Werkzeuge von WordPress für Export und Löschung personenbezogener Daten angebunden. Der Export enthält die gespeicherten Ereignisse und Läufe, Markierungen und Notizen am Benutzerkonto und den Zeitpunkt der Abmeldung. Bei einer Löschung oder wenn ein Benutzerkonto gelöscht wird, wird die Benutzer-ID aus gespeicherten Ereignissen und Läufen entfernt, und Markierungen und Notizen am Benutzerkonto sowie die Nachrichtenzähler werden gelöscht. Die Abmeldung von Werbenachrichten bleibt erhalten, damit keine mehr gesendet werden."
+msgid "Workflow Captain is connected to the WordPress tools for exporting and erasing personal data. The export contains the stored events and runs that name the user (as the person who triggered them, as the object or in their data, for example as customer) with their data, tags and notes on the user account and the time of unsubscribing. On erasure, or when a user account is deleted, the user ID is removed from stored events and runs; where the user is the object or is named in their data, the data are removed too. Tags and notes on the user account and the message counters are deleted. The unsubscribe from promotional messages is kept, so that none are sent again."
+msgstr "Workflow Captain ist an die Werkzeuge von WordPress für Export und Löschung personenbezogener Daten angebunden. Der Export enthält die gespeicherten Ereignisse und Läufe, in denen die Person vorkommt (als auslösende Person, als Objekt oder in den Daten, zum Beispiel als Kunde), mit ihren Daten, Markierungen und Notizen am Benutzerkonto und den Zeitpunkt der Abmeldung. Bei einer Löschung oder wenn ein Benutzerkonto gelöscht wird, wird die Benutzer-ID aus gespeicherten Ereignissen und Läufen entfernt; ist die Person das Objekt oder wird sie in den Daten genannt, werden auch die Daten entfernt. Markierungen und Notizen am Benutzerkonto sowie die Nachrichtenzähler werden gelöscht. Die Abmeldung von Werbenachrichten bleibt erhalten, damit keine mehr gesendet werden."
+
+#. translators: %s: how long the settings backup for "undo" is kept (e.g. "30 days")
+msgid "For an email address, export and erasure also cover the settings of Workflow Captain: the recipients of the daily notice email, the sender and reply-to address of the messages and the backup of the settings for “undo”, which is kept for %s. On erasure the address is removed from the recipients and from the backup; a sender or reply-to address in the current settings is kept, because it is an operating setting, and the erasure report says so."
+msgstr "Für eine E-Mail-Adresse erfassen Export und Löschung auch die Einstellungen von Workflow Captain: die Empfänger der täglichen Hinweis-Mail, die Absender- und Antwortadresse der Nachrichten und die Sicherung der Einstellungen für „Rückgängig“, die %s aufbewahrt wird. Bei einer Löschung wird die Adresse aus den Empfängern und aus der Sicherung entfernt; eine Absender- oder Antwortadresse in den aktuellen Einstellungen bleibt, weil sie eine Betriebseinstellung ist, und der Löschbericht sagt das."
 
 msgid "%d day"
 msgid_plural "%d days"
@@ -3283,3 +3290,66 @@ msgid "%d provider was rejected (for example, mismatched contract version)"
 msgid_plural "%d providers were rejected (for example, mismatched contract version)"
 msgstr[0] "%d Provider wurde abgelehnt (zum Beispiel unpassende Vertragsversion)"
 msgstr[1] "%d Provider wurden abgelehnt (zum Beispiel unpassende Vertragsversion)"
+
+msgid "A field used in the condition is missing in the event."
+msgstr "Ein Feld der Bedingung fehlt im Ereignis."
+
+msgid "Canceled by a user."
+msgstr "Von einem Benutzer abgebrochen."
+
+msgid "Pausing one workflow starts no new runs and holds its open runs; resuming continues them."
+msgstr "Ein pausierter Workflow startet keine neuen Läufe und hält seine offenen Läufe an; Fortsetzen lässt sie weiterlaufen."
+
+msgid "Pausing starts no new runs and holds the open runs of this workflow: their next steps wait. Resuming continues them; a step overdue by more than the catch-up limit then waits for a decision."
+msgstr "Pausieren startet keine neuen Läufe und hält die offenen Läufe dieses Workflows an, deren nächste Schritte warten. Fortsetzen lässt sie weiterlaufen; ein Schritt, der länger als die Nachholgrenze überfällig ist, wartet dann auf eine Entscheidung."
+
+msgid "The action is no longer available (add-on or connector inactive)."
+msgstr "Die Aktion ist nicht mehr verfügbar (Add-on oder Connector inaktiv)."
+
+msgid "The database could not store the run."
+msgstr "Die Datenbank konnte den Lauf nicht speichern."
+
+msgid "The database could not store the step."
+msgstr "Die Datenbank konnte den Schritt nicht speichern."
+
+msgid "The email could not be handed to the mail system."
+msgstr "Die E-Mail konnte nicht an das Mailsystem übergeben werden."
+
+msgid "The provider could not be reached."
+msgstr "Der Provider war nicht erreichbar."
+
+msgid "The provider of the action changed its contract since publishing."
+msgstr "Der Provider der Aktion hat seinen Vertrag seit dem Veröffentlichen geändert."
+
+msgid "The step has an unknown type."
+msgstr "Der Schritt hat einen unbekannten Typ."
+
+msgid "The step no longer exists in the workflow version."
+msgstr "Den Schritt gibt es in der Workflow-Version nicht mehr."
+
+msgid "The step was overdue for longer than the catch-up limit and was not run automatically."
+msgstr "Der Schritt war länger als die Nachholgrenze überfällig und wurde nicht automatisch ausgeführt."
+
+msgid "The user who published the workflow lacks a required capability or no longer exists."
+msgstr "Dem Benutzer, der den Workflow veröffentlicht hat, fehlt ein nötiges Recht, oder es gibt ihn nicht mehr."
+
+msgid "Unclear whether the action already took effect; it is not repeated automatically."
+msgstr "Unklar, ob die Aktion schon gewirkt hat; sie wird nicht automatisch wiederholt."
+
+msgid "Unexpected error in the action."
+msgstr "Unerwarteter Fehler in der Aktion."
+
+#. translators: %s: date and time
+msgid "Waits because the daily limit per recipient is reached, until %s."
+msgstr "Wartet, weil die Tagesgrenze je Empfänger erreicht ist, bis %s."
+
+#. translators: %s: date and time
+msgid "Waits for the sending window (quiet hours or sending days) until %s."
+msgstr "Wartet auf das Versandfenster (Ruhezeit oder Versandtage) bis %s."
+
+msgid "Yes: messages go to the test address."
+msgstr "Ja: Nachrichten gehen an die Testadresse."
+
+msgid "Yes: no step takes effect, steps are only logged."
+msgstr "Ja: Kein Schritt wirkt, die Schritte werden nur protokolliert."
+
