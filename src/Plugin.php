@@ -122,7 +122,7 @@ final class Plugin {
 			);
 		}
 		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
-		add_action( 'init', array( self::class, 'schedule_events' ) );
+		add_action( 'init', array( self::class, 'schedule_events_on_init' ) );
 		add_action( 'init', array( $this, 'register_adapters' ), 20 );
 		add_action( 'init', array( $this, 'register_connectors' ), 20 );
 		add_action( 'init', array( $this, 'announce_waiting' ), 20 );
@@ -523,9 +523,19 @@ final class Plugin {
 		return $schedules;
 	}
 
-	public static function schedule_events(): void {
+	/**
+	 * On init the plan of the worker queue is checked only in the admin, in cron and in WP-CLI: in Action Scheduler
+	 * that costs three database queries, which every front-end page paid before (final review P6-3). Cron requests
+	 * (also those WP-Cron spawns from front-end visits) and activation or update still repair a missing plan.
+	 */
+	public static function schedule_events_on_init(): void {
+		self::schedule_events( is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) );
+	}
+
+	/** Plans the worker queue (when $queue) and the daily maintenance. Activation and update call it directly. */
+	public static function schedule_events( bool $queue = true ): void {
 		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
-		if ( did_action( 'init' ) || doing_action( 'init' ) || ! function_exists( 'as_schedule_recurring_action' ) ) {
+		if ( $queue && ( did_action( 'init' ) || doing_action( 'init' ) || ! function_exists( 'as_schedule_recurring_action' ) ) ) {
 			Scheduler::ensure();
 		}
 		if ( ! wp_next_scheduled( Install::CRON_DAILY ) ) {
