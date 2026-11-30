@@ -68,6 +68,7 @@ body[class*="workflow-captain"] .button.button-link-delete { color: #b32d2e; }
 .wfc-node-warn-sign { fill: #b32d2e; stroke: #fff; stroke-width: 1; }
 .wfc-problems ul { list-style: disc; margin: .5em 0 .5em 1.5em; }
 .wfc-linear-warn { color: #b32d2e; }
+.wfc-field-error { display: block; color: #b32d2e; }
 /* Groups of rules ("+ Gruppe"). */
 .wfc-rule-group { border: 1px solid #c3c4c7; padding: 4px 8px 0; margin: 0 0 8px; min-width: 0; }
 .wfc-rule-group legend { font-weight: 600; padding: 0 4px; }

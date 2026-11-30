@@ -78,7 +78,6 @@ final class WorkflowsPage {
 		wp_enqueue_style( 'workflow-captain-builder', $base . 'css/builder.css', array(), WORKFLOW_CAPTAIN_VERSION );
 		wp_enqueue_script( 'workflow-captain-builder', $base . 'js/builder.js', array(), WORKFLOW_CAPTAIN_VERSION, true );
 		$fields  = array(
-			'notify.admin'        => array( array( 'key' => 'subject', 'label' => __( 'Subject', 'workflow-captain' ) ), array( 'key' => 'message', 'label' => __( 'Message', 'workflow-captain' ), 'type' => 'textarea' ), array( 'key' => 'to', 'label' => __( 'Recipients (site_admin or capability)', 'workflow-captain' ) ) ),
 			'workflow.tag.set'    => array( array( 'key' => 'tag', 'label' => __( 'Tag', 'workflow-captain' ) ) ),
 			'workflow.tag.remove' => array( array( 'key' => 'tag', 'label' => __( 'Tag', 'workflow-captain' ) ) ),
 			'workflow.note.add'   => array( array( 'key' => 'text', 'label' => __( 'Note', 'workflow-captain' ), 'type' => 'textarea' ) ),
@@ -88,10 +87,7 @@ final class WorkflowsPage {
 			$own       = method_exists( $action, 'builder_fields' ) ? self::clean_fields( (array) $action->builder_fields() ) : null;
 			$actions[] = array( 'key' => $key, 'label' => $action->label(), 'fields' => $own ?? ( $fields[ $key ] ?? array() ) );
 		}
-		$events = array();
-		foreach ( $this->plugin->adapters()->products() as $product ) {
-			$events = array_merge( $events, (array) $this->plugin->adapters()->get( $product )?->types() );
-		}
+		$events = $this->available_events();
 		$dry  = isset( $_GET['dryrun'] ) ? get_transient( 'workflow_captain_dryrun_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		$path = is_array( $dry ) ? array_column( $dry['result']['path'], 'node' ) : array();
 		$fields = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json' ), true );
@@ -100,6 +96,8 @@ final class WorkflowsPage {
 		$mails  = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/core-mails.json' ), true );
 		// Jump from a run step to its node (docs/UI-ENTWUERFE.md, section 5); node IDs as Graph allows them.
 		$node   = isset( $_GET['node'] ) ? (string) wp_unslash( $_GET['node'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
+		$select = isset( $_GET['select'] ) ? (string) wp_unslash( $_GET['select'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
+		$notice = get_transient( 'workflow_captain_notice_' . get_current_user_id() );
 		$config = array(
 			'actions'   => $actions,
 			'events'    => array_values( array_unique( $events ) ),
@@ -114,10 +112,12 @@ final class WorkflowsPage {
 			// Limits of conditions, so the form offers "+ Gruppe" only as deep as the engine allows (condition:too_deep).
 			'conditions' => array( 'maxDepth' => \WorkflowCaptain\Engine\Conditions::MAX_DEPTH, 'maxRules' => \WorkflowCaptain\Engine\Conditions::MAX_RULES ),
 			// Codes of the last check per node, for the warning sign on the node (shown until the first change).
-			'violations' => self::node_violations( get_transient( 'workflow_captain_notice_' . get_current_user_id() ) ),
+			'violations' => self::node_violations( $notice ),
+			// Node to select after "Show in editor" in the notice of the last check.
+			'selectNode' => 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $select ) ? $select : null,
 			// Last fired time of this workflow's schedule (option of the worker), for "Zuletzt ausgelöst" in the form.
 			'lastFired'  => self::last_fired( (array) get_option( 'workflow_captain_schedule_fired', array() ), absint( wp_unslash( $_GET['edit'] ) ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-			'i18n'      => self::builder_i18n(),
+			'i18n'      => self::builder_i18n( is_array( $notice ) ? (array) ( $notice['errors'] ?? array() ) : array() ),
 		);
 		wp_add_inline_script( 'workflow-captain-builder', 'window.workflowCaptainBuilder = ' . wp_json_encode( $config ) . ';', 'before' );
 	}
@@ -128,8 +128,13 @@ final class WorkflowsPage {
 	 *
 	 * @return array<string,string>
 	 */
-	private static function builder_i18n(): array {
-		return array(
+	private static function builder_i18n( array $violation_codes = array() ): array {
+		$texts = array();
+		// Sentences for the codes of the last check, keyed "violation:<code>" (final review P5-2).
+		foreach ( ViolationTexts::for_codes( $violation_codes ) as $code => $text ) {
+			$texts[ 'violation:' . $code ] = $text;
+		}
+		return $texts + array(
 			'trigger'            => __( 'Trigger', 'workflow-captain' ),
 			'action'             => __( 'Action', 'workflow-captain' ),
 			'condition'          => __( 'If/else', 'workflow-captain' ),
@@ -190,6 +195,8 @@ final class WorkflowsPage {
 			'problemEnd'         => __( 'An end has no output.', 'workflow-captain' ),
 			'problemUnreachable' => __( 'Not connected to the trigger.', 'workflow-captain' ),
 			'problemServer'      => __( 'Reported at the last check:', 'workflow-captain' ),
+			'fieldError'         => __( 'Error from the last check:', 'workflow-captain' ),
+			'hintOrderPaid'      => __( '“Order paid” fires only when a payment provider reports the payment. Bank transfer, check and cash on delivery never fire it, not even when the order is set to “Processing” by hand. For these payment methods use the trigger woocommerce.order.status_changed with the condition data.to_status = processing (it also fires for online payments, so use only one of the two).', 'workflow-captain' ),
 			'combineAnd'         => __( 'all rules (AND)', 'workflow-captain' ),
 			'combineOr'          => __( 'any rule (OR)', 'workflow-captain' ),
 			'combineGroup'       => __( 'Combination within the group', 'workflow-captain' ),
@@ -280,6 +287,94 @@ final class WorkflowsPage {
 			}
 		}
 		return array() === $out ? new \stdClass() : $out;
+	}
+
+	/** Readable sentence for a code that blocks saving, importing or publishing (final review P5-2); null when unknown. */
+	public static function violation_text( string $code ): ?string {
+		return ViolationTexts::text( $code );
+	}
+
+	/**
+	 * Notice after save, import or publish with findings: one line per code with the node, the sentence, the code (for
+	 * support) and a link that selects the node in the editor (final review P5-2). A code without a sentence is shown
+	 * as code only.
+	 *
+	 * @param array<int,mixed> $codes
+	 * @param array|null       $graph Draft of the workflow, for the kind of each node.
+	 */
+	public static function violation_notice( array $codes, ?array $graph, int $workflow_id, string $do ): string {
+		$heads = array(
+			'save'   => __( 'Saved as draft. It cannot be published until these points are fixed:', 'workflow-captain' ),
+			'import' => $workflow_id > 0 ? __( 'Imported as draft. It cannot be published until these points are fixed:', 'workflow-captain' ) : __( 'The file could not be imported:', 'workflow-captain' ),
+		);
+		$kinds = array(
+			'trigger'   => __( 'Trigger', 'workflow-captain' ),
+			'action'    => __( 'Action', 'workflow-captain' ),
+			'condition' => __( 'If/else', 'workflow-captain' ),
+			'delay'     => __( 'Delay', 'workflow-captain' ),
+			'end'       => __( 'End', 'workflow-captain' ),
+		);
+		$out = '<div class="notice notice-warning"><p>' . esc_html( $heads[ $do ] ?? __( 'The workflow cannot be published like this:', 'workflow-captain' ) ) . '</p><ul style="list-style:disc;margin-left:2em">';
+		foreach ( $codes as $code ) {
+			$code = (string) $code;
+			$text = ViolationTexts::text( $code );
+			$node = ViolationTexts::node( $code );
+			$line = '';
+			if ( null !== $node ) {
+				$n    = null === $graph ? null : Graph::node( $graph, $node );
+				$kind = is_array( $n ) ? ( $kinds[ $n['type'] ?? '' ] ?? '' ) : '';
+				$what = is_array( $n ) ? (string) ( $n['action'] ?? ( $n['event'] ?? '' ) ) : '';
+				$name = '' === $kind ? $node : $kind . ( '' === $what ? '' : ' ' . $what );
+				/* translators: 1: node ID, 2: kind of node, e.g. "Action notify.admin" */
+				$line .= '<strong>' . esc_html( is_array( $n ) ? sprintf( __( 'Node “%1$s” (%2$s):', 'workflow-captain' ), $node, $name ) : sprintf( /* translators: %s: node ID */ __( 'Node “%s”:', 'workflow-captain' ), $node ) ) . '</strong> ';
+			}
+			$line .= null === $text ? '<code>' . esc_html( $code ) . '</code>' : esc_html( $text ) . ' <code>' . esc_html( ViolationTexts::rule( $code ) ) . '</code>';
+			if ( null !== $node && $workflow_id > 0 && is_array( $graph ) && null !== Graph::node( $graph, $node ) ) {
+				$line .= ' <a href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $workflow_id, 'select' => $node ) ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '</a>';
+			}
+			$out .= '<li>' . $line . '</li>';
+		}
+		return $out . '</ul></div>';
+	}
+
+	/** @return string[] Event types of the registered adapters. */
+	private function available_events(): array {
+		$events = array();
+		foreach ( $this->plugin->adapters()->products() as $product ) {
+			$events = array_merge( $events, (array) $this->plugin->adapters()->get( $product )?->types() );
+		}
+		return array_values( array_unique( $events ) );
+	}
+
+	/**
+	 * Example flow of a new workflow (final review P2-3): trigger → message to the site operator → end, on a trigger a
+	 * registered adapter delivers (WooCommerce "order paid", else "user registered" of WordPress, else the first one),
+	 * with English source texts in the language of the editor and the modifiers |money and |date.
+	 *
+	 * @param string[] $events Available event types.
+	 */
+	public static function default_graph( array $events ): array {
+		if ( in_array( 'woocommerce.order.paid', $events, true ) || array() === $events ) {
+			$event   = 'woocommerce.order.paid';
+			$subject = __( 'Order {{subject.id}} paid', 'workflow-captain' );
+			$message = __( 'Order {{subject.id}} of {{data.total_minor|money}} was paid on {{occurred_at|date}} via {{data.payment_method}}.', 'workflow-captain' );
+		} elseif ( in_array( 'wordpress.user.registered', $events, true ) ) {
+			$event   = 'wordpress.user.registered';
+			$subject = __( 'New user {{subject.id}}', 'workflow-captain' );
+			$message = __( 'User {{subject.id}} registered on {{occurred_at|date}}.', 'workflow-captain' );
+		} else {
+			$event   = (string) reset( $events );
+			$subject = __( 'Event {{type}}', 'workflow-captain' );
+			$message = __( 'Event {{type}} for {{subject.id}} on {{occurred_at|date}}.', 'workflow-captain' );
+		}
+		return array(
+			'nodes' => array(
+				array( 'id' => 'start', 'type' => 'trigger', 'event' => $event ),
+				array( 'id' => 'mail', 'type' => 'action', 'action' => 'notify.admin', 'config' => array( 'subject' => $subject, 'message' => $message ) ),
+				array( 'id' => 'end', 'type' => 'end' ),
+			),
+			'edges' => array( array( 'from' => 'start', 'to' => 'mail' ), array( 'from' => 'mail', 'to' => 'end' ) ),
+		);
 	}
 
 	/**
@@ -468,11 +563,9 @@ final class WorkflowsPage {
 				);
 				echo '<div class="notice notice-success"><p>' . esc_html( $texts[ $notice['do'] ] ?? __( 'Saved.', 'workflow-captain' ) ) . '</p></div>';
 			} else {
-				echo '<div class="notice notice-warning"><p>' . esc_html__( 'The workflow cannot be published like this:', 'workflow-captain' ) . '</p><ul style="list-style:disc;margin-left:2em">';
-				foreach ( $notice['errors'] as $code ) {
-					echo '<li><code>' . esc_html( (string) $code ) . '</code></li>';
-				}
-				echo '</ul></div>';
+				$current = isset( $_GET['edit'] ) ? absint( wp_unslash( $_GET['edit'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+				$wf_now  = $current > 0 ? $store->get_workflow( $current ) : null;
+				echo self::violation_notice( (array) $notice['errors'], null === $wf_now ? null : $wf_now['draft'], $current, (string) ( $notice['do'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- violation_notice() escapes.
 			}
 		}
 
@@ -505,14 +598,7 @@ final class WorkflowsPage {
 
 	private function render_editor( ?array $wf ): void {
 		$id    = $wf['id'] ?? 0;
-		$graph = $wf['draft'] ?? array(
-			'nodes' => array(
-				array( 'id' => 'start', 'type' => 'trigger', 'event' => 'pass.ticket.checked_in' ),
-				array( 'id' => 'mail', 'type' => 'action', 'action' => 'notify.admin', 'config' => array( 'subject' => 'Einlass {{subject.id}}', 'message' => 'Ticket {{subject.id}} wurde um {{occurred_at}} eingecheckt.' ) ),
-				array( 'id' => 'end', 'type' => 'end' ),
-			),
-			'edges' => array( array( 'from' => 'start', 'to' => 'mail' ), array( 'from' => 'mail', 'to' => 'end' ) ),
-		);
+		$graph = $wf['draft'] ?? self::default_graph( $this->available_events() );
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="workflow_captain_workflow"><input type="hidden" name="workflow" value="' . (int) $id . '">';
 		wp_nonce_field( 'workflow_captain_workflow_' . (int) $id );
@@ -521,7 +607,7 @@ final class WorkflowsPage {
 		echo '<p><label for="wfc-graph"><strong>' . esc_html__( 'Flow (JSON)', 'workflow-captain' ) . '</strong></label><br><textarea id="wfc-graph" name="graph" rows="22" class="large-text code">' . esc_textarea( (string) wp_json_encode( $graph, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</textarea></p>';
 		$actions = array_map( static fn( $a ) => $a->key(), $this->plugin->engine()->actions()->all() );
 		/* translators: %s: comma separated action keys */
-		echo '<p class="description">' . esc_html( sprintf( __( 'Nodes: trigger, condition, action, delay, end. Available actions: %s. Placeholders in texts: {{type}}, {{occurred_at}}, {{subject.id}}, {{data.feld}}.', 'workflow-captain' ), implode( ', ', $actions ) ) ) . '</p>';
+		echo '<p class="description">' . esc_html( sprintf( __( 'Nodes: trigger, condition, action, delay, end. Available actions: %s. Placeholders in texts: {{type}}, {{occurred_at}}, {{subject.id}}, {{data.field}}. Modifiers write a value in the language of the message: {{occurred_at|date}} (or |day) for the time, {{data.total_minor|money}} for an amount (currency from data.currency, or |money:EUR), {{data.count|number}} for a number. Without a modifier the raw value is written: amounts in the smallest currency unit (15000 for 150.00), times in UTC.', 'workflow-captain' ), implode( ', ', $actions ) ) ) . '</p>';
 		$dry = isset( $_GET['dryrun'] ) ? get_transient( 'workflow_captain_dryrun_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		$sample = is_array( $dry ) && is_array( $dry['sample'] ) ? $dry['sample'] : array( 'data' => new \stdClass() );
 		echo '<details' . ( is_array( $dry ) ? ' open' : '' ) . '><summary><strong>' . esc_html__( 'Test run with sample data (without side effects)', 'workflow-captain' ) . '</strong></summary>';
