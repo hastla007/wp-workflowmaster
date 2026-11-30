@@ -3222,3 +3222,7 @@ msgstr "Wartet (angehalten)"
 
 msgid "until it is resumed"
 msgstr "bis zur Fortsetzung"
+
+#: src/Unsubscribe.php:99
+msgid "This is the link of a test message. Nothing was changed."
+msgstr "Dies ist der Link einer Testnachricht. Es wurde nichts geändert."

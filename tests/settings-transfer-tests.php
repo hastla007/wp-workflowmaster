@@ -197,3 +197,15 @@ check( 'S10 delete on uninstall: once on, saving other fields keeps it on withou
 check( 'S10 delete on uninstall: switching off needs no word', 0 === Settings::sanitize_and_report( array( 'delete_data_on_uninstall' => 0 ) )['delete_data_on_uninstall'] );
 $GLOBALS['wfc_test_options'][ Settings::OPTION ] = array();
 check( 'S10 the CLI asks for --confirm before switching it on', str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/src/Cli/Command.php' ), "Settings::deletion_confirmed( array( 'delete_data_on_uninstall_confirm' => \$assoc['confirm'] ?? '' ) )" ) );
+
+// Round 2 (P1): undo, import, reset, wizard and profiles never switch "delete data on uninstall" on; only the typed word.
+$GLOBALS['wfc_test_options'][ Settings::OPTION ] = array( 'delete_data_on_uninstall' => 0, 'batch' => 25 );
+$GLOBALS['wfc_test_options'][ SettingsTransfer::BACKUP_OPTION ] = array( 'at' => time() - 60, 'user' => 1, 'source' => 'reset', 'values' => array( 'delete_data_on_uninstall' => 1, 'batch' => 40 ) );
+$wfc_r2_undo = SettingsTransfer::undo();
+check( 'Round 2 undo restores other fields but never switches deletion on without the word', 0 === Settings::stored()['delete_data_on_uninstall'] && 40 === Settings::stored()['batch'] && is_array( $wfc_r2_undo ) && ! isset( $wfc_r2_undo['delete_data_on_uninstall'] ) );
+check( 'Round 2 import and wizard cannot switch deletion on either', array() === SettingsTransfer::apply( array( 'delete_data_on_uninstall' => 1 ), 'import' ) && 0 === Settings::stored()['delete_data_on_uninstall'] );
+check( 'Round 2 WP-CLI set (word checked there) still switches it on, and switching off works from everywhere', isset( SettingsTransfer::apply( array( 'delete_data_on_uninstall' => 1 ), 'cli' )['delete_data_on_uninstall'] ) && 1 === Settings::stored()['delete_data_on_uninstall'] && isset( SettingsTransfer::apply( array( 'delete_data_on_uninstall' => 0 ), 'reset' )['delete_data_on_uninstall'] ) );
+$GLOBALS['wfc_test_filters']['workflow_captain_setting_delete_data_on_uninstall'][] = static fn() => 1;
+check( 'Round 2 no filter switches deletion on (only the stored choice counts)', 0 === SettingsRegistry::filtered( 'delete_data_on_uninstall', 0 ) );
+unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_delete_data_on_uninstall'] );
+$GLOBALS['wfc_test_options'][ Settings::OPTION ] = array();

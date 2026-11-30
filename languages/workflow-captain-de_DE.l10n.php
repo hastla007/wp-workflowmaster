@@ -592,6 +592,7 @@ return array (
     'They are kept until a workflow removes them; no period is set.' => 'Sie bleiben gespeichert, bis ein Ablauf sie entfernt; eine Frist ist nicht eingestellt.',
     'This action is only possible via the form.' => 'Diese Aktion ist nur über das Formular möglich.',
     'This connector is not registered.' => 'Dieser Connector ist nicht angemeldet.',
+    'This is the link of a test message. Nothing was changed.' => 'Dies ist der Link einer Testnachricht. Es wurde nichts geändert.',
     'This many of the latest changes (settings, capabilities, emergency pause, approvals) stay visible in the Status tab. Older ones are dropped. The log contains user IDs but no event content.' => 'So viele der letzten Änderungen (Einstellungen, Rechte, Notfallpause, Freigaben) bleiben im Tab Status sichtbar. Ältere fallen weg. Das Protokoll enthält Benutzer-IDs, aber keine Inhalte von Ereignissen.',
     'This message is sent once a day as long as something is pending. Turn it off under Settings → Notifications.' => 'Diese Nachricht kommt einmal täglich, solange etwas offen ist. Abschalten unter Einstellungen → Benachrichtigungen.',
     'This node is the step from the run. The run used the published version; the draft may differ.' => 'Dieser Knoten ist der Schritt aus dem Lauf. Der Lauf nutzte die veröffentlichte Version; der Entwurf kann abweichen.',

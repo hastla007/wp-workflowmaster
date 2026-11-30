@@ -93,6 +93,9 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 	}
 
 	public function unsubscribe_url( int $user_id ): string {
+		if ( \WorkflowCaptain\TestMode::REDIRECT === \WorkflowCaptain\TestMode::mode() ) {
+			return \WorkflowCaptain\Unsubscribe::test_url();
+		}
 		return \WorkflowCaptain\Unsubscribe::url( $user_id );
 	}
 
@@ -101,7 +104,27 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 			$to      = \WorkflowCaptain\TestMode::catch_address();
 			$subject = '[Test] ' . $subject;
 		}
-		$headers = array_merge( \WorkflowCaptain\Messages::headers( \WorkflowCaptain\Messages::config() ), array( 'List-Unsubscribe: <' . esc_url_raw( $unsubscribe_url ) . '>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' ) );
-		return (bool) wp_mail( $to, $subject, $message, $headers );
+		$list = array( 'List-Unsubscribe: <' . esc_url_raw( $unsubscribe_url ) . '>' );
+		// One-click (RFC 8058) needs an https link; mail programs ignore it otherwise (round 2, P4).
+		if ( str_starts_with( $unsubscribe_url, 'https://' ) ) {
+			$list[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
+		}
+		$headers = array_merge( \WorkflowCaptain\Messages::headers( \WorkflowCaptain\Messages::config() ), $list );
+		// PHPMailer's mail() transport folds header values longer than 47 bytes into RFC 2047 words, which breaks the
+		// List-Unsubscribe value (no unsubscribe button in mail programs). For this one message, hand the mail to the
+		// same sendmail binary mail() would use, which keeps the header on one line (round 2, P2). SMTP is unchanged.
+		$raw = static function ( $phpmailer ): void {
+			$path = (string) ini_get( 'sendmail_path' );
+			if ( 'mail' === $phpmailer->Mailer && '' !== $path && 'Windows' !== PHP_OS_FAMILY ) {
+				$phpmailer->Mailer   = 'sendmail';
+				$phpmailer->Sendmail = $path;
+			}
+		};
+		add_action( 'phpmailer_init', $raw, PHP_INT_MAX );
+		try {
+			return (bool) wp_mail( $to, $subject, $message, $headers );
+		} finally {
+			remove_action( 'phpmailer_init', $raw, PHP_INT_MAX );
+		}
 	}
 }

@@ -250,7 +250,8 @@ final class SettingsRegistry {
 	 * falling back to the default would switch a mail back on or widen the chosen kinds (P1 finding).
 	 */
 	public static function filtered( string $key, $value ) {
-		if ( ! function_exists( 'apply_filters' ) ) {
+		// Deleting data on uninstall follows only the stored choice with the typed word, never a filter (round 2, P1).
+		if ( 'delete_data_on_uninstall' === $key || ! function_exists( 'apply_filters' ) ) {
 			return $value;
 		}
 		$filtered = apply_filters( 'workflow_captain_setting_' . $key, $value );
