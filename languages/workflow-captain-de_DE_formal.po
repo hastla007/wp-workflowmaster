@@ -3678,3 +3678,15 @@ msgstr "Der Workflow wurde archiviert, während er pausiert war, daher bleibt di
 #: src/Admin/WorkflowsPage.php
 msgid "Archive workflow? It was never published, so it has no runs."
 msgstr "Workflow archivieren? Er wurde nie veröffentlicht und hat deshalb keine Läufe."
+
+#: src/Admin/WorkflowsPage.php
+msgid "The target redirects to another address. Enter the target address directly; the message is not sent to a redirected address."
+msgstr "Das Ziel leitet auf eine andere Adresse weiter. Tragen Sie die Zieladresse direkt ein; an eine weitergeleitete Adresse wird nichts gesendet."
+
+#: src/Admin/WorkflowsPage.php
+msgid "This server cannot send the request safely (PHP cURL is missing or another plugin answers the request). Ask the host to enable cURL."
+msgstr "Dieser Server kann die Anfrage nicht sicher senden (PHP cURL fehlt, oder ein anderes Plugin beantwortet die Anfrage). Bitten Sie Ihren Hoster, cURL zu aktivieren."
+
+#: src/Admin/WorkflowsPage.php
+msgid "The request was sent without a checked address and was refused."
+msgstr "Die Anfrage kam ohne geprüfte Adresse und wurde abgelehnt."

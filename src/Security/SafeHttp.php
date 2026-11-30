@@ -92,6 +92,11 @@ final class SafeHttp {
 				}
 				$next = self::absolute( $url, $location );
 				if ( self::origin( $next ) !== self::origin( $url ) ) {
+					if ( 'webhook' === $profile && in_array( $code, array( 307, 308 ), true ) ) {
+						// Decision of the owner 30.11.2026: a webhook body (order data) never follows a 307/308 to another
+						// origin. Permanent: the target address must be entered directly. Callers do not retry it.
+						return self::fail( 'redirect:cross_origin' );
+					}
 					$headers = self::without_secrets( $headers );
 				}
 				$url = $next;
@@ -119,6 +124,22 @@ final class SafeHttp {
 			return __( 'Private address or internal name: the connection needs an exception for exactly this host and port. The test runs from the WordPress server; the firewall, Docker network or reverse proxy must let it through.', 'workflow-captain' );
 		}
 		return '';
+	}
+
+	/** Error codes that a retry cannot change (environment, call or a refused redirect); callers do not retry them. */
+	const PERMANENT_ERRORS = array( 'redirect:cross_origin', 'transport:no_curl', 'transport:no_pin' );
+
+	/**
+	 * Whether an error code of request() is permanent (contract 0.4.2), so add-ons keep no own list. Also true for a code
+	 * with a prefix of the caller, e.g. "webhook:redirect:cross_origin".
+	 */
+	public static function permanent( string $error ): bool {
+		foreach ( self::PERMANENT_ERRORS as $code ) {
+			if ( $error === $code || str_ends_with( $error, ':' . $code ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Headers that carry no secret and may follow a redirect to another origin (everything else is dropped). */

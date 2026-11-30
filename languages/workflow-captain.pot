@@ -1779,7 +1779,7 @@ msgstr ""
 msgid "Privacy & retention"
 msgstr ""
 
-#: src/Security/SafeHttp.php:119
+#: src/Security/SafeHttp.php:124
 msgid "Private address or internal name: the connection needs an exception for exactly this host and port. The test runs from the WordPress server; the firewall, Docker network or reverse proxy must let it through."
 msgstr ""
 
@@ -2736,6 +2736,10 @@ msgstr ""
 msgid "The recipe “%s” will be added as a draft. It does not run until you publish it."
 msgstr ""
 
+#: src/Admin/WorkflowsPage.php:1160
+msgid "The request was sent without a checked address and was refused."
+msgstr ""
+
 #: src/Admin/ViolationTexts.php:61
 msgid "The schedule is missing."
 msgstr ""
@@ -2762,6 +2766,10 @@ msgstr ""
 
 #: src/Admin/WorkflowsPage.php:1142
 msgid "The step was overdue for longer than the catch-up limit and was not run automatically."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1158
+msgid "The target redirects to another address. Enter the target address directly; the message is not sent to a redirected address."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:459
@@ -2862,6 +2870,10 @@ msgstr ""
 
 #: src/Admin/WorkflowsPage.php:154
 msgid "This node is the step from the run. The run used the published version; the draft may differ."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1159
+msgid "This server cannot send the request safely (PHP cURL is missing or another plugin answers the request). Ask the host to enable cURL."
 msgstr ""
 
 #: src/Admin/ViolationTexts.php:81
@@ -3014,7 +3026,7 @@ msgstr ""
 msgid "Undo: restore the state from %s"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:1155
+#: src/Admin/WorkflowsPage.php:1167
 msgid "Unexpected error in the action."
 msgstr ""
 
@@ -3347,11 +3359,11 @@ msgstr ""
 msgid "Yes, stop all workflows"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:1178
+#: src/Admin/WorkflowsPage.php:1190
 msgid "Yes: messages go to the test address."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:1181
+#: src/Admin/WorkflowsPage.php:1193
 msgid "Yes: no step takes effect, steps are only logged."
 msgstr ""
 
@@ -3883,7 +3895,7 @@ msgstr ""
 msgid "“Send on the next day” keeps every message; “Skip” drops the surplus and notes it in the run."
 msgstr ""
 
-#: src/Security/SafeHttp.php:115
+#: src/Security/SafeHttp.php:120
 msgid "“localhost” is the WordPress server itself, not your computer. If n8n runs in a different container or on a different device, enter its name or network address (for example, the Docker service name)."
 msgstr ""
 

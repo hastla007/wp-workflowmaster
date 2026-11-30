@@ -1152,6 +1152,18 @@ final class WorkflowsPage {
 			'step_insert_failed'        => __( 'The database could not store the step.', 'workflow-captain' ),
 			'workflow_archived_while_paused' => __( 'The workflow was archived while it was paused, so this run stays held. Resume or cancel it here.', 'workflow-captain' ),
 		);
+		// Permanent SafeHttp errors of add-on actions (the code may carry a prefix of the action, e.g. "webhook:"): the
+		// administrator has to change the target or the server, a retry changes nothing (owner decisions 30.11.2026).
+		$permanent = array(
+			'redirect:cross_origin' => __( 'The target redirects to another address. Enter the target address directly; the message is not sent to a redirected address.', 'workflow-captain' ),
+			'transport:no_curl'     => __( 'This server cannot send the request safely (PHP cURL is missing or another plugin answers the request). Ask the host to enable cURL.', 'workflow-captain' ),
+			'transport:no_pin'      => __( 'The request was sent without a checked address and was refused.', 'workflow-captain' ),
+		);
+		foreach ( $permanent as $suffix => $permanent_text ) {
+			if ( ! isset( $texts[ $code ] ) && ( $code === $suffix || str_ends_with( $code, ':' . $suffix ) ) ) {
+				$texts[ $code ] = $permanent_text;
+			}
+		}
 		$text = $texts[ $code ] ?? ( str_starts_with( $code, 'exception:' ) ? __( 'Unexpected error in the action.', 'workflow-captain' ) : '' );
 		return ( '' === $text ? '' : esc_html( $text ) . ' ' ) . '<code>' . esc_html( $code ) . '</code>';
 	}
