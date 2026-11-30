@@ -181,8 +181,8 @@ Workflows entstehen im visuellen Editor (Admin „Workflows“); darunter steht 
 
 ## 5a. Bausteine für Webhooks und n8n (für Add-ons)
 
-- `WorkflowCaptain\Security\SafeHttp`: ausgehende Anfragen mit den Profilen `webhook` (nur öffentliches HTTPS) und `n8n` (privat und HTTP nur mit Ausnahme je Verbindung), IP-Festnageln, geprüfte Weiterleitungen, Zeit- und Größenlimit, Fehlercodes ohne URL oder Token.
-- `WorkflowCaptain\Security\InboundGuard`: Prüfung eingehender Anfragen in fester Reihenfolge (Größe, Verbindung, Rate-Limit, Zeitfenster, HMAC-SHA256 über `timestamp.nonce.body`, Replay, Trigger-Allowlist); jede Ablehnung ist ein fester Code mit HTTP-Status.
+- `WorkflowCaptain\Security\SafeHttp`: ausgehende Anfragen mit den Profilen `webhook` (nur öffentliches HTTPS) und `n8n` (privat und HTTP nur mit Ausnahme je Verbindung), IP-Festnageln, geprüfte Weiterleitungen, Zeit- und Größenlimit, Fehlercodes ohne URL oder Token. Eine Weiterleitung auf einen anderen Ursprung (Schema, Host oder Port) entfernt jede Kopfzeile, die ein Geheimnis tragen kann (`Authorization`, `Proxy-Authorization`, `Cookie` und jeder Name mit `auth`, `token`, `key`, `secret`, `signature`, `session`, `password` oder `credential`); 301, 302 und 303 nach POST (oder einer anderen Methode außer GET/HEAD) gehen als GET ohne Body weiter, 307 und 308 behalten Methode und Body. Das Festnageln braucht cURL: Ohne cURL (nur fsockopen) lehnt der Standard-Transport mit `transport:no_curl` ab, statt den Namen neu auflösen zu lassen (DNS-Rebinding).
+- `WorkflowCaptain\Security\InboundGuard`: Prüfung eingehender Anfragen in fester Reihenfolge (Größe, Verbindung, Zeitfenster, HMAC-SHA256 über `timestamp.nonce.body`, Rate-Limit, Replay, Trigger-Allowlist); jede Ablehnung ist ein fester Code mit HTTP-Status. Das Rate-Limit je Verbindung zählt nur korrekt signierte Anfragen; Fehlversuche (Zeitfenster, Nonce-Format, Signatur) zählen getrennt je Verbindung und, wenn die Route die Client-Adresse als `ip` übergibt, je IP, und werden über der Grenze mit `too_many_failures` (429) beantwortet. So kann niemand ohne Geheimnis das Kontingent eines Senders aufbrauchen. Die WordPress-Speicher `wp_remember()` (Replay, atomar: `wp_cache_add()` mit persistentem Objekt-Cache, sonst ein INSERT auf den eindeutigen `option_name`) und `wp_count()` legen Transients `workflow_captain_in_*` und `workflow_captain_rl_*` an.
 - `WorkflowCaptain\Security\Vault`: Geheimnisse verschlüsselt speichern, rotieren, redigieren.
 
 Der Kern selbst registriert keine REST-Route und macht keinen ausgehenden Aufruf; die Routen und Verbindungen liegen in Workflow Captain Pro.
@@ -238,13 +238,13 @@ Am Ende eines Reiters steht danach eine graue Hinweiszeile, wenn die statische L
 
 | Ort | Was liegt dort | Personenbezug | Frist |
 |---|---|---|---|
-| Ereignisspeicher | Umschlag | `actor_user_id`; wird geleert, sobald kein Lauf mehr darauf wartet | erledigt 30 Tage, `dead_letter`/`paused` 90 Tage (Vorschlag, F-04) |
-| Lauf | Kopie des Umschlags | `actor_user_id` | erledigte Läufe 30 Tage; offene bleiben |
+| Ereignisspeicher | Umschlag | `actor_user_id`, `subject` vom Typ `user`, Datenfelder `…user_id` (z. B. `customer_user_id`, `author_user_id`); `actor_user_id` und `data` werden geleert, sobald das Ereignis verarbeitet ist und kein Lauf darauf wartet, ebenso bei `unknown_type`, `discarded` und `loop_blocked`; wartet ein Lauf oder steht es auf `dead_letter`/`paused`, bleiben sie bis zur Löschung | erledigt 30 Tage, `dead_letter`/`paused` 90 Tage (Vorschlag, F-04) |
+| Lauf | Kopie des Umschlags | wie im Ereignisspeicher; die Kopie bleibt so lange wie der Lauf | erledigte Läufe 30 Tage; offene bleiben |
 | Schritt | Zustand, redigiertes Ergebnis | keiner | mit dem Lauf |
 | Markierungen, Notizen | Text des Betreibers am Objekt | keiner, solange der Betreiber keinen hineinschreibt | bis zur Löschung |
 | Mail | Adresse wird zur Ausführung aufgelöst | Adresse wird nicht gespeichert | – |
 
-Export und Löschung persönlicher Daten über die Werkzeuge von WordPress erfassen Ereignisse und Läufe. Beim Löschen eines Benutzers und bei `affiliate.affiliate.erased` werden die Einträge anonymisiert (R-12.5). Die Fristen stehen unter dem Vorbehalt der Rechtsprüfung.
+Export und Löschung persönlicher Daten über die Werkzeuge von WordPress erfassen Ereignisse und Läufe, in denen der Benutzer als `actor_user_id`, als `subject` vom Typ `user` oder in einem Datenfeld steht, dessen Name auf `user_id` endet (`Privacy\UserRef`); der Export eines Laufs nennt auch die Daten seiner Kopie. Beim Löschen (Werkzeug oder Hook `deleted_user`) wird nur `actor_user_id` entfernt, wenn der Benutzer nur Auslöser ist; ist er Objekt oder steht er in den Daten, werden `actor_user_id` und `data` geleert, das Objekt (`subject`) bleibt. Bei `affiliate.affiliate.erased` werden die Einträge ebenso anonymisiert (R-12.5). Ein Add-on, das eine Benutzer-ID in `data` schreibt, nennt das Feld daher `…_user_id`. Die Fristen stehen unter dem Vorbehalt der Rechtsprüfung.
 
 ## 7. Betrieb
 

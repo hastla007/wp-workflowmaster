@@ -53,8 +53,9 @@ final class Messages {
 			foreach ( array( 'sender_email', 'reply_to' ) as $key ) {
 				$raw = is_scalar( $input[ $key ] ?? null ) ? trim( (string) $input[ $key ] ) : '';
 				if ( '' !== $raw && '' === $clean[ $key ] && ! in_array( 'wfc-' . $key, $codes, true ) ) {
+					// settings_errors() prints the message as HTML: the entered text is escaped here (P4-3).
 					/* translators: %s: entered address */
-					add_settings_error( Settings::OPTION, 'wfc-' . $key, sprintf( __( '“%s” is not a valid email address and was not saved.', 'workflow-captain' ), $raw ), 'error' );
+					add_settings_error( Settings::OPTION, 'wfc-' . $key, sprintf( __( '“%s” is not a valid email address and was not saved.', 'workflow-captain' ), esc_html( $raw ) ), 'error' );
 				}
 			}
 		}

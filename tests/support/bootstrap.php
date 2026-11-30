@@ -40,6 +40,10 @@ function __( $text, $domain = '' ) {
 	return $text;
 }
 
+function _n( $single, $plural, $number, $domain = '' ) {
+	return 1 === (int) $number ? $single : $plural;
+}
+
 function apply_filters( $hook, $value, ...$args ) {
 	foreach ( $GLOBALS['wfc_test_filters'][ $hook ] ?? array() as $callback ) {
 		$value = $callback( $value, ...$args );

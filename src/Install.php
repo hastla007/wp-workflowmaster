@@ -399,8 +399,9 @@ final class Install {
 		foreach ( array( self::DB_OPTION, Migrator::LOCK_OPTION, 'workflow_captain_adapters', 'workflow_captain_rejected', 'workflow_captain_settings', 'workflow_captain_emergency_pause', 'workflow_captain_audit', 'workflow_captain_notify', 'workflow_captain_messages', 'workflow_captain_log_detailed_since', 'workflow_captain_connectors', 'workflow_captain_connectors_registered', 'workflow_captain_schedule_fired', 'workflow_captain_maintenance_at', 'workflow_captain_settings_backup', 'workflow_captain_setup', 'workflow_captain_unsubscribe_key' ) as $option ) {
 			delete_option( $option );
 		}
-		// Short-lived transients per user (import preview, notices, dry run); fixed names, no input.
-		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_workflow\\_captain\\_%' OR option_name LIKE '\\_transient\\_timeout\\_workflow\\_captain\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed query on the plugin's own transients.
+		// Short-lived transients (import preview, notices, dry run, nonces and counters of InboundGuard); fixed names,
+		// no input. `wfc_in_*` / `wfc_rl_*` are the earlier names of InboundGuard.
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_workflow\\_captain\\_%' OR option_name LIKE '\\_transient\\_timeout\\_workflow\\_captain\\_%' OR option_name LIKE '\\_transient\\_wfc\\_in\\_%' OR option_name LIKE '\\_transient\\_timeout\\_wfc\\_in\\_%' OR option_name LIKE '\\_transient\\_wfc\\_rl\\_%' OR option_name LIKE '\\_transient\\_timeout\\_wfc\\_rl\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed query on the plugin's own transients.
 		// Unsubscribes of this site (user option with the site prefix, S11); the literal name, uninstall.php has no autoloader.
 		$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => $wpdb->get_blog_prefix() . 'workflow_captain_unsubscribed' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 		foreach ( wp_roles()->role_objects as $role ) {

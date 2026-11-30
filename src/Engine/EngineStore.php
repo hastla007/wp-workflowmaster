@@ -110,7 +110,8 @@ interface EngineStore {
 
 	/**
 	 * Due steps that are not held by a worker, with workflow and serialisation key of their run, oldest due first.
-	 * Waiting steps count as due once their due_at has passed.
+	 * Waiting steps count as due once their due_at has passed. Steps of a paused workflow are left out: its open runs
+	 * hold until the workflow is resumed (archived workflows and network anchors keep running).
 	 *
 	 * @return array<int,array{id:int,run_id:int,workflow_id:int,serial_key:?string}>
 	 */
@@ -226,11 +227,19 @@ interface EngineStore {
 	/** @return array<int,array<string,mixed>> */
 	public function notes_for( string $product, string $subject_type, string $subject_id ): array;
 
-	/** @return array<int,array<string,mixed>> Runs whose context actor is this user (R-12.5). */
-	public function runs_by_actor( int $user_id, int $limit, int $offset ): array;
+	/**
+	 * Runs whose copy of the event names this user (R-12.5, C-13): as actor, as object (subject of type "user") or in
+	 * a data field "…user_id" (Privacy\UserRef). Ordered by id; $offset counts matching runs.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function runs_by_user( int $user_id, int $limit, int $offset ): array;
 
-	/** Removes the user from the context of every run. Returns the count. */
-	public function anonymize_runs( int $user_id, string $now ): int;
+	/**
+	 * Removes the user from the context of every run: only the actor where the user is only the actor, actor and data
+	 * where the user is the object or named in data. Returns the count of runs changed.
+	 */
+	public function anonymize_runs_of_user( int $user_id, string $now ): int;
 
 	/** Deletes finished runs (and their steps) last updated before $before. */
 	public function delete_runs_older( array $states, string $before ): int;

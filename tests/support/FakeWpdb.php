@@ -13,11 +13,13 @@ final class FakeWpdb {
 	public string $prefix;
 	public string $last_error = '';
 	public int $insert_id = 0;
+	public string $options;
 	private PDO $pdo;
 
 	public function __construct( PDO $pdo, string $prefix = 'wp_' ) {
-		$this->pdo    = $pdo;
-		$this->prefix = $prefix;
+		$this->pdo     = $pdo;
+		$this->options = $prefix . 'options';
+		$this->prefix  = $prefix;
 		$this->pdo->setAttribute( PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION );
 	}
 

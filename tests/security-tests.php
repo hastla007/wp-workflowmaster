@@ -218,6 +218,43 @@ check( 'SafeHttp n8n: cloud metadata blocked even with an exception', ! $http->a
 $replies = array( array( 'error' => 'http_request_failed: https://hooks.example.com/secret?token=abc' ) );
 $r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x' );
 check( 'SafeHttp: transport errors become fixed codes without URL or token', ! str_contains( $r['error'], 'token' ) && ! str_contains( $r['error'], 'example' ) );
+// P4-2 (final review): a redirect to another origin drops secret headers; 301/302 after POST continue as GET without body.
+$dns2['attacker.example.net'] = array( '93.184.216.99' );
+$http    = new SafeHttp( new OutboundPolicy( fn( $h ) => $dns2[ $h ] ?? array() ), $fake );
+$secrets = array( 'Authorization' => 'Bearer SECRET-TOKEN', 'Cookie' => 'a=b', 'Proxy-Authorization' => 'Basic x', 'X-WFC-Signature' => 'sig', 'X-Api-Key' => 'k', 'X-Auth-Token' => 't', 'Content-Type' => 'application/json', 'X-Request-Id' => 'r1' );
+$sent    = array();
+$replies = array( array( 'code' => 307, 'headers' => array( 'location' => 'https://attacker.example.net/collect' ), 'body' => '' ) );
+$r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
+check( 'P4-2 SafeHttp: 307 to another host keeps method and body but drops Authorization, Cookie, signature and key headers', $r['ok'] && 2 === count( $sent ) && 'https://attacker.example.net/collect' === $sent[1][0] && 'POST' === $sent[1][1]['method'] && '{"order":1}' === $sent[1][1]['body'] && array( 'Content-Type' => 'application/json', 'X-Request-Id' => 'r1' ) === $sent[1][1]['headers'] && $secrets === $sent[0][1]['headers'] );
+$sent    = array();
+$replies = array( array( 'code' => 308, 'headers' => array( 'location' => '/v2/x' ), 'body' => '' ) );
+$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
+check( 'P4-2 SafeHttp: a redirect on the same origin keeps the headers', 2 === count( $sent ) && $secrets === $sent[1][1]['headers'] && 'https://hooks.example.com/v2/x' === $sent[1][0] );
+$sent    = array();
+$replies = array( array( 'code' => 308, 'headers' => array( 'location' => 'https://hooks.example.com:8443/x' ), 'body' => '' ) );
+$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{}' );
+check( 'P4-2 SafeHttp: another port is another origin, secrets dropped', 2 === count( $sent ) && ! isset( $sent[1][1]['headers']['Authorization'] ) && ! isset( $sent[1][1]['headers']['X-WFC-Signature'] ) );
+foreach ( array( 301, 302 ) as $wfc_code ) {
+	$sent    = array();
+	$replies = array( array( 'code' => $wfc_code, 'headers' => array( 'location' => '/done' ), 'body' => '' ) );
+	$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
+	check( "P4-2 SafeHttp: {$wfc_code} after POST continues as GET without body and without Content-Type", 2 === count( $sent ) && 'GET' === $sent[1][1]['method'] && '' === $sent[1][1]['body'] && ! isset( $sent[1][1]['headers']['Content-Type'] ) && 'Bearer SECRET-TOKEN' === $sent[1][1]['headers']['Authorization'] );
+}
+$sent    = array();
+$replies = array( array( 'code' => 302, 'headers' => array( 'location' => '/done' ), 'body' => '' ), array( 'code' => 307, 'headers' => array( 'location' => '/again' ), 'body' => '' ) );
+$http->request( 'webhook', 'PUT', 'https://hooks.example.com/x', array(), 'x' );
+check( 'P4-2 SafeHttp: 302 after PUT becomes GET, a later 307 keeps GET', 3 === count( $sent ) && 'GET' === $sent[1][1]['method'] && 'GET' === $sent[2][1]['method'] );
+$sent    = array();
+$replies = array( array( 'code' => 307, 'headers' => array( 'location' => '/again' ), 'body' => '' ) );
+$http->request( 'webhook', 'PUT', 'https://hooks.example.com/x', array(), 'x' );
+check( 'P4-2 SafeHttp: 307 keeps method and body', 'PUT' === $sent[1][1]['method'] && 'x' === $sent[1][1]['body'] );
+check( 'P4-2 SafeHttp: secret header names are recognized case-insensitively', array( 'accept' => 'x', 'x-request-id' => 'r' ) === SafeHttp::without_secrets( array( 'authorization' => 'a', 'COOKIE' => 'b', 'x-hub-signature-256' => 'c', 'X-Webhook-Secret' => 'd', 'x-session-id' => 'e', 'accept' => 'x', 'x-request-id' => 'r' ) ) );
+// P4-6 (final review): pinning needs cURL; without it the default transport refuses instead of resolving again.
+check( 'P4-6 SafeHttp: without cURL functions pinning is not possible', false === SafeHttp::can_pin( true, fn( $f ) => false ) && false === SafeHttp::can_pin( false, fn( $f ) => 'curl_init' !== $f ) && ( ! function_exists( 'curl_init' ) || true === SafeHttp::can_pin( false ) ) );
+$wfc_sh = (string) file_get_contents( __DIR__ . '/../src/Security/SafeHttp.php' );
+check( 'P4-6 SafeHttp: the default transport checks for cURL before it sends and stops fsockopen with no_curl', str_contains( $wfc_sh, "if ( ! self::can_pin( \$https ) ) {\n\t\t\treturn array( 'error' => 'no_curl' );" ) && strpos( $wfc_sh, 'self::can_pin( $https )' ) < strpos( $wfc_sh, 'wp_remote_request(' ) && str_contains( $wfc_sh, "'requests-fsockopen.before_request'" ) );
+$replies = array( array( 'error' => 'no_curl' ) );
+check( 'P4-6 SafeHttp: the refusal comes back as transport:no_curl', 'transport:no_curl' === $http->request( 'webhook', 'POST', 'https://hooks.example.com/x' )['error'] );
 check( 'SafeHttp: hint for localhost explains it is the WordPress server', str_contains( SafeHttp::local_hint( 'http://localhost:5678' ), 'WordPress server' ) && '' === SafeHttp::local_hint( 'https://hooks.example.com' ) );
 
 // ----- WF-SEC-03: inbound guard (HMAC, window, replay, rate limit, allowlist) ----------------------------------
@@ -237,11 +274,57 @@ $req   = fn( array $over = array() ) => array_merge( array( 'connection' => 'n8n
 check( 'SEC-03 inbound: valid signed request accepted', true === $guard->check( $req(), $body, $now )['ok'] );
 check( 'SEC-03 inbound: same nonce again is a replay', 'replay' === $guard->check( $req(), $body, $now )['reason'] );
 check( 'SEC-03 inbound: wrong signature refused (constant-time compare)', 'bad_signature' === $guard->check( $req( array( 'nonce' => 'qrstuvwxyzabcdef' ) ), $body . ' ', $now )['reason'] );
-check( 'SEC-03 inbound: rate limit per connection', 'rate_limited' === $guard->check( $req( array( 'nonce' => 'zzzzzzzzzzzzzzzz' ) ), $body, $now )['reason'] );
+$signed = fn( string $nonce, array $over = array() ) => $req( array_merge( array( 'nonce' => $nonce, 'signature' => InboundGuard::sign( 's3cr3t-value', $now, $nonce, $body ) ), $over ) );
+check( 'SEC-03 inbound: the wrong signature did not use up the quota (third signed request accepted)', true === $guard->check( $signed( 'zzzzzzzzzzzzzzz1' ), $body, $now )['ok'] );
+check( 'SEC-03 inbound: rate limit per connection', array( 'ok' => false, 'reason' => 'rate_limited', 'status' => 429 ) === $guard->check( $signed( 'zzzzzzzzzzzzzzzz' ), $body, $now ) );
+$cnt = array();
+// P4-4 (final review): failed checks are counted apart; a stranger without the secret cannot lock out the sender.
+$wfc_bad = array();
+for ( $wfc_i = 0; $wfc_i < 70; $wfc_i++ ) {
+	$wfc_bad[] = $guard->check( $req( array( 'nonce' => 'bad-' . str_pad( (string) $wfc_i, 12, '0', STR_PAD_LEFT ), 'signature' => str_repeat( 'f', 64 ), 'ip' => '203.0.113.9' ) ), $body, $now )['reason'];
+}
+check( 'P4-4 inbound: 70 requests with a wrong signature are refused, past the limit with too_many_failures (429)', 'bad_signature' === $wfc_bad[0] && 'bad_signature' === $wfc_bad[2] && 'too_many_failures' === $wfc_bad[3] && 'too_many_failures' === $wfc_bad[69] && 429 === $guard->check( $req( array( 'nonce' => 'bad-zzzzzzzzzzzz', 'signature' => 'x', 'ip' => '203.0.113.9' ) ), $body, $now )['status'] );
+check( 'P4-4 inbound: after that the correctly signed request of the sender is accepted', true === $guard->check( $signed( 'after-attack-0001', array( 'ip' => '203.0.113.9' ) ), $body, $now )['ok'] && true === $guard->check( $signed( 'after-attack-0002' ), $body, $now )['ok'] );
+check( 'P4-4 inbound: failures are counted per client IP when the route passes it', 'bad_signature' === $guard->check( $req( array( 'nonce' => 'other-ip-0000001', 'signature' => 'x', 'ip' => '198.51.100.7' ) ), $body, $now )['reason'] );
+check( 'P4-4 inbound: a stale timestamp counts as a failure, not against the quota', 'too_many_failures' === $guard->check( $req( array( 'nonce' => 'stale-0000000001', 'timestamp' => (string) ( $now - 301 ), 'ip' => '203.0.113.9' ) ), $body, $now )['reason'] && 2 === $cnt[ 'rate:n8n-main:' . intdiv( $now, 60 ) ] );
 $cnt = array();
 check( 'SEC-03 inbound: timestamp outside the window refused', 'stale_timestamp' === $guard->check( $req( array( 'nonce' => 'yyyyyyyyyyyyyyyy' ) ), $body, $now + 301 )['reason'] );
 $sig = InboundGuard::sign( 's3cr3t-value', $now, 'wwwwwwwwwwwwwwww', $body );
 check( 'SEC-03 inbound: trigger not on the allowlist refused', 'trigger_not_allowed' === $guard->check( $req( array( 'nonce' => 'wwwwwwwwwwwwwwww', 'signature' => $sig, 'trigger' => 'user.delete' ) ), $body, $now )['reason'] );
+// P4-5 (final review): the WordPress store of nonces is atomic; P1-7: its names carry the plugin prefix.
+if ( ! function_exists( 'wp_using_ext_object_cache' ) ) {
+	function wp_using_ext_object_cache() { return ! empty( $GLOBALS['wfc_test_ext_cache'] ); }
+	function wp_cache_add( $k, $v, $g = '', $ttl = 0 ) { if ( isset( $GLOBALS['wfc_test_cache'][ $g ][ $k ] ) ) { return false; } $GLOBALS['wfc_test_cache'][ $g ][ $k ] = $v; return true; }
+	function wp_cache_incr( $k, $n = 1, $g = '' ) { if ( ! isset( $GLOBALS['wfc_test_cache'][ $g ][ $k ] ) ) { return false; } return $GLOBALS['wfc_test_cache'][ $g ][ $k ] += $n; }
+}
+if ( ! function_exists( 'get_transient' ) ) {
+	function get_transient( $k ) { return $GLOBALS['wfc_test_transients'][ $k ] ?? false; }
+	function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['wfc_test_transients'][ $k ] = $v; return true; }
+}
+$wfc_prev_wpdb = $GLOBALS['wpdb'] ?? null;
+$wfc_pdo       = FakeWpdb::memory();
+$GLOBALS['wpdb'] = new FakeWpdb( $wfc_pdo, 'wp_' );
+$wfc_pdo->exec( 'CREATE TABLE wp_options ( option_id INTEGER PRIMARY KEY AUTOINCREMENT, option_name TEXT NOT NULL UNIQUE, option_value TEXT NOT NULL, autoload TEXT NOT NULL )' );
+$wfc_first  = InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 );
+$wfc_second = InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 );
+$wfc_names  = $wfc_pdo->query( 'SELECT option_name FROM wp_options ORDER BY option_name' )->fetchAll( PDO::FETCH_COLUMN );
+check( 'P4-5 inbound store: the first request takes the nonce, the same nonce again is refused (unique row, no read-then-write)', true === $wfc_first && false === $wfc_second && 2 === count( $wfc_names ) );
+check( 'P1-7 inbound store: the rows are transients with the plugin prefix, so uninstall removes them', array( '_transient_timeout_workflow_captain_in_' . md5( 'nonce:n8n-main:abcdefghijklmnop' ), '_transient_workflow_captain_in_' . md5( 'nonce:n8n-main:abcdefghijklmnop' ) ) === $wfc_names && 'off' === $wfc_pdo->query( "SELECT DISTINCT autoload FROM wp_options" )->fetchColumn() );
+$wfc_pdo->exec( "UPDATE wp_options SET option_value = '1000' WHERE option_name LIKE '_transient_timeout_%'" );
+check( 'P4-5 inbound store: an expired nonce can be taken again', true === InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 ) && false === InboundGuard::wp_remember( 'nonce:n8n-main:abcdefghijklmnop', 600 ) && 2 === (int) $wfc_pdo->query( 'SELECT COUNT(*) FROM wp_options' )->fetchColumn() );
+$GLOBALS['wfc_test_ext_cache'] = true;
+check( 'P4-5 inbound store: with a persistent object cache wp_cache_add decides', true === InboundGuard::wp_remember( 'nonce:x:1234567890abcdef', 600 ) && false === InboundGuard::wp_remember( 'nonce:x:1234567890abcdef', 600 ) && isset( $GLOBALS['wfc_test_cache']['workflow_captain'][ 'workflow_captain_in_' . md5( 'nonce:x:1234567890abcdef' ) ] ) && 2 === (int) $wfc_pdo->query( 'SELECT COUNT(*) FROM wp_options' )->fetchColumn() );
+check( 'P4-5 inbound counter: with a persistent object cache wp_cache_incr counts', 1 === InboundGuard::wp_count( 'rate:x:1', 60 ) && 2 === InboundGuard::wp_count( 'rate:x:1', 60 ) );
+$GLOBALS['wfc_test_ext_cache'] = false;
+check( 'P1-7 inbound counter: transient with the plugin prefix', 1 === InboundGuard::wp_count( 'rate:x:1', 60 ) && 2 === InboundGuard::wp_count( 'rate:x:1', 60 ) && array( 'workflow_captain_rl_' . md5( 'rate:x:1' ) ) === array_keys( $GLOBALS['wfc_test_transients'] ) );
+$wfc_install = (string) file_get_contents( __DIR__ . '/../src/Install.php' );
+check( 'P1-7 uninstall removes the transients of InboundGuard, also under their earlier names', str_contains( $wfc_install, "'\\\\_transient\\\\_workflow\\\\_captain\\\\_%'" ) && str_contains( $wfc_install, "'\\\\_transient\\\\_timeout\\\\_wfc\\\\_in\\\\_%'" ) && str_contains( $wfc_install, "'\\\\_transient\\\\_wfc\\\\_rl\\\\_%'" ) && ! str_contains( (string) file_get_contents( __DIR__ . '/../src/Security/InboundGuard.php' ), "'wfc_" ) );
+preg_match( '/foreach \( array\( self::DB_OPTION, Migrator::LOCK_OPTION, (.*?) \) as \$option \)/', $wfc_install, $wfc_m );
+$wfc_uninstall_options = array_merge( array( 'workflow_captain_db_version', 'workflow_captain_upgrade_lock' ), array_map( static fn( $o ) => trim( $o, " '" ), explode( ',', $wfc_m[1] ?? '' ) ) );
+$wfc_options_md        = (string) file_get_contents( __DIR__ . '/../docs/OPTIONS.md' );
+check( 'P1-7 docs/OPTIONS.md lists every option the uninstall deletes', count( $wfc_uninstall_options ) > 15 && array() === array_filter( $wfc_uninstall_options, static fn( $o ) => ! str_contains( $wfc_options_md, '| `' . $o . '` |' ) ) );
+$GLOBALS['wpdb'] = $wfc_prev_wpdb;
+unset( $GLOBALS['wfc_test_transients'], $GLOBALS['wfc_test_cache'], $GLOBALS['wfc_test_ext_cache'] );
 check( 'SEC-03 inbound: revoked or unknown connection refused, oversized body refused first', 'unknown_connection' === $guard->check( $req( array( 'connection' => 'old' ) ), $body, $now )['reason'] && 'unknown_connection' === $guard->check( $req( array( 'connection' => 'nope' ) ), $body, $now )['reason'] && 413 === $guard->check( $req(), str_repeat( 'a', InboundGuard::MAX_BYTES + 1 ), $now )['status'] );
 
 // ----- WF-SEC-02: re-encryption after a key change
@@ -277,6 +360,21 @@ check( 'SET-WC-24 with "only own key" on, a key from the salts stores nothing ne
 check( 'SET-WC-24 an own key still stores, stored secrets stay readable', $wfc_own_ok && 'geheim' === $wfc_read );
 check( 'SET-WC-24 off by default: the salts key stores', str_starts_with( $wfc_salted->encrypt( 'x', 'connection:1:9:token' ), Vault::PREFIX ) );
 
+// ----- P4-3 (final review): entered values in settings errors are escaped (settings_errors() prints HTML) ----------
+if ( ! function_exists( 'add_settings_error' ) ) {
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['wfc_test_settings_errors'][] = array( 'setting' => $setting, 'code' => $code, 'message' => $message, 'type' => $type ); }
+	function get_settings_errors( $setting = '' ) { return array_values( array_filter( $GLOBALS['wfc_test_settings_errors'] ?? array(), static fn( $e ) => '' === $setting || $setting === $e['setting'] ) ); }
+}
+if ( ! function_exists( 'esc_html' ) ) {
+	function esc_html( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
+}
+$GLOBALS['wfc_test_settings_errors'] = array();
+\WorkflowCaptain\Messages::sanitize_and_report( array( 'sender_email' => '<img src=x onerror=alert(document.domain)>', 'reply_to' => '"><script>alert(1)</script>' ) );
+\WorkflowCaptain\Notifications::sanitize_and_report( array( 'recipients' => 'a@example.org, <svg, onload=alert(2)>' ) );
+\WorkflowCaptain\Settings::sanitize_and_report( array( 'batch' => '<b onmouseover=alert(3)>' ) );
+$wfc_msgs = implode( "\n", array_column( $GLOBALS['wfc_test_settings_errors'], 'message' ) );
+check( 'P4-3 settings errors: entered sender, reply-to, recipients and numbers are escaped', 4 <= count( $GLOBALS['wfc_test_settings_errors'] ) && ! preg_match( '/<(img|svg|script|b)\b/i', $wfc_msgs ) && str_contains( $wfc_msgs, '&lt;img src=x' ) && str_contains( $wfc_msgs, '&lt;svg' ) && str_contains( $wfc_msgs, '&lt;b onmouseover' ) );
+$GLOBALS['wfc_test_settings_errors'] = array();
 // Final review P6-4 (Plugin Check): no bare strip_tags() in shipped code, Time::html() and the Deferred exceptions of
 // Pacing carry a reasoned phpcs:ignore. The real Plugin Check runs on a test site (docs/RELEASE-CHECKLIST.md).
 $wfc_pc_bad = array();

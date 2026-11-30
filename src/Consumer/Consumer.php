@@ -105,7 +105,12 @@ final class Consumer {
 				( $this->on_reject )( $violations );
 				return self::REJECTED;
 			}
-			$state  = $envelope['chain_depth'] > self::max_depth() ? EventStore::LOOP_BLOCKED : EventStore::RECEIVED;
+			$state = $envelope['chain_depth'] > self::max_depth() ? EventStore::LOOP_BLOCKED : EventStore::RECEIVED;
+			if ( EventStore::LOOP_BLOCKED === $state ) {
+				// Never processed and never requeued: stored without actor and data (R-12.4, as minimized).
+				unset( $envelope['actor_user_id'] );
+				$envelope['data'] = array();
+			}
 			$result = $this->store->insert( $envelope, $state, $this->clock->mysql() );
 			return EventStore::STORED === $result ? self::CAPTURED : $result;
 		} catch ( \Throwable $e ) {
@@ -194,7 +199,9 @@ final class Consumer {
 				return;
 			}
 			if ( (int) $envelope['chain_depth'] > self::max_depth() ) {
-				$finish( EventStore::LOOP_BLOCKED, array( 'last_error' => 'chain_depth' ) );
+				// Terminal states that are never requeued keep no actor and no data (R-12.4); dead_letter and paused
+				// keep both, because they can be requeued.
+				$finish( EventStore::LOOP_BLOCKED, array( 'last_error' => 'chain_depth', 'minimize' => true ) );
 				return;
 			}
 			$adapter = $this->adapters->get( (string) $envelope['source']['product'] );
@@ -209,11 +216,11 @@ final class Consumer {
 			}
 			if ( ! in_array( $envelope['type'], $adapter->types(), true ) ) {
 				// Stored, but starts nothing (R-13.3).
-				$finish( EventStore::DONE, array( 'last_error' => 'unknown_type' ) );
+				$finish( EventStore::DONE, array( 'last_error' => 'unknown_type', 'minimize' => true ) );
 				return;
 			}
 			if ( $adapter->needs_reread( (string) $envelope['type'] ) && ! $adapter->reread( $envelope ) ) {
-				$finish( EventStore::DISCARDED, array( 'last_error' => 'reread_mismatch' ) );
+				$finish( EventStore::DISCARDED, array( 'last_error' => 'reread_mismatch', 'minimize' => true ) );
 				return;
 			}
 			if ( 'affiliate.affiliate.erased' === $envelope['type'] ) {

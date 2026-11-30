@@ -1,7 +1,8 @@
 <?php
 /**
  * Personal data in the consumer's store (docs/SPEC-suite-events.md, section 12): export, erasure, deleted users and
- * retention. Only actor_user_id is personal in an envelope; data never holds e-mail addresses, names or codes (R-12.3).
+ * retention. An envelope names a user by actor_user_id, by a subject of type "user" or by a data field "…user_id"
+ * (UserRef); data never holds e-mail addresses, names or codes (R-12.3).
  *
  * @package WorkflowCaptain
  */
@@ -101,6 +102,9 @@ final class Privacy {
 			$where[] = __( 'Backup of the settings for “undo” (kept 30 days)', 'workflow-captain' );
 		}
 		$where = array_merge( $where, self::sender_roles( \WorkflowCaptain\Messages::stored(), $email ) );
+		if ( is_array( $backup ) && is_array( $backup['values'] ?? null ) && array() !== self::sender_roles( $backup['values'], $email ) ) {
+			$where[] = __( 'Sender or reply-to address in the backup of the settings for “undo” (kept 30 days)', 'workflow-captain' );
+		}
 		foreach ( $where as $i => $label ) {
 			$items[] = array(
 				'group_id'    => 'workflow-captain-settings',
@@ -115,7 +119,10 @@ final class Privacy {
 		return array( 'data' => $items, 'done' => true );
 	}
 
-	/** Eraser of SET-WC-29: removes the address from the notice recipients and from the settings backup. */
+	/**
+	 * Eraser of SET-WC-29: removes the address from the notice recipients and from the settings backup (recipients,
+	 * sender and reply-to address there).
+	 */
 	public static function erase_settings( string $email, int $page = 1 ): array {
 		$email   = strtolower( trim( $email ) );
 		$removed = false;
@@ -126,10 +133,24 @@ final class Privacy {
 			$removed = true;
 		}
 		$backup = function_exists( 'get_option' ) ? get_option( \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION, null ) : null;
-		if ( is_array( $backup ) && self::in_list( (string) ( $backup['values']['recipients'] ?? '' ), $email ) ) {
-			$backup['values']['recipients'] = self::without( (string) $backup['values']['recipients'], $email );
-			update_option( \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION, $backup, false );
-			$removed = true;
+		if ( is_array( $backup ) && is_array( $backup['values'] ?? null ) ) {
+			$hit = false;
+			if ( self::in_list( (string) ( $backup['values']['recipients'] ?? '' ), $email ) ) {
+				$backup['values']['recipients'] = self::without( (string) $backup['values']['recipients'], $email );
+				$hit                            = true;
+			}
+			// The backup is no operating setting: a sender or reply-to address in it is cleared, so "undo" cannot bring
+			// it back (empty = the default sender, or replies to the sender).
+			foreach ( array( 'sender_email', 'reply_to' ) as $key ) {
+				if ( '' !== $email && strtolower( trim( (string) ( $backup['values'][ $key ] ?? '' ) ) ) === $email ) {
+					$backup['values'][ $key ] = '';
+					$hit                      = true;
+				}
+			}
+			if ( $hit ) {
+				update_option( \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION, $backup, false );
+				$removed = true;
+			}
 		}
 		// Owner decision of 24.11.2026: the sender and reply-to address are an operating setting. They are named in the
 		// export but kept on erasure (clearing them would change the sender of every mail); the report says so.
@@ -168,13 +189,16 @@ final class Privacy {
 		return implode( ', ', array_values( array_filter( array_map( 'trim', explode( ',', $list ) ), static fn( $a ) => '' !== $a && strtolower( $a ) !== $email ) ) );
 	}
 
-	/** Exporter callback: every stored event with this user as actor (R-12.5, C-13). */
+	/**
+	 * Exporter callback: every stored event and run that names this user as actor, as object (subject of type "user")
+	 * or in a data field "…user_id" (R-12.5, C-13, Privacy\UserRef).
+	 */
 	public function export( string $email, int $page = 1 ): array {
 		$user = get_user_by( 'email', $email );
 		if ( ! $user ) {
 			return array( 'data' => array(), 'done' => true );
 		}
-		$rows  = $this->store()->by_actor( (int) $user->ID, self::PAGE_SIZE, ( max( 1, $page ) - 1 ) * self::PAGE_SIZE );
+		$rows  = $this->store()->by_user( (int) $user->ID, self::PAGE_SIZE, ( max( 1, $page ) - 1 ) * self::PAGE_SIZE );
 		$items = array();
 		foreach ( $rows as $row ) {
 			$envelope = $row['envelope'];
@@ -184,27 +208,29 @@ final class Privacy {
 				array( 'name' => __( 'Timestamp (UTC)', 'workflow-captain' ), 'value' => (string) ( $envelope['occurred_at'] ?? '' ) ),
 				array( 'name' => __( 'State', 'workflow-captain' ), 'value' => $row['state'] ),
 			);
-			foreach ( (array) ( $envelope['data'] ?? array() ) as $name => $value ) {
-				$fields[] = array( 'name' => (string) $name, 'value' => is_bool( $value ) ? ( $value ? 'true' : 'false' ) : (string) $value );
-			}
-			$items[] = array(
+			$fields   = array_merge( $fields, self::data_fields( $envelope ) );
+			$items[]  = array(
 				'group_id'    => 'workflow-captain-events',
 				'group_label' => __( 'Workflow Captain: Events', 'workflow-captain' ),
 				'item_id'     => 'workflow-captain-event-' . $row['id'],
 				'data'        => $fields,
 			);
 		}
-		$runs = null === $this->engine_provider ? array() : $this->engine()->runs_by_actor( (int) $user->ID, self::PAGE_SIZE, ( max( 1, $page ) - 1 ) * self::PAGE_SIZE );
+		$runs = null === $this->engine_provider ? array() : $this->engine()->runs_by_user( (int) $user->ID, self::PAGE_SIZE, ( max( 1, $page ) - 1 ) * self::PAGE_SIZE );
 		foreach ( $runs as $run ) {
 			$items[] = array(
 				'group_id'    => 'workflow-captain-runs',
 				'group_label' => __( 'Workflow Captain: Runs', 'workflow-captain' ),
 				'item_id'     => 'workflow-captain-run-' . $run['id'],
-				'data'        => array(
-					array( 'name' => __( 'Event', 'workflow-captain' ), 'value' => (string) ( $run['context']['type'] ?? '' ) ),
-					array( 'name' => __( 'Object', 'workflow-captain' ), 'value' => (string) ( $run['context']['subject']['type'] ?? '' ) . ' ' . (string) ( $run['context']['subject']['id'] ?? '' ) ),
-					array( 'name' => __( 'State', 'workflow-captain' ), 'value' => $run['state'] ),
-					array( 'name' => __( 'Started (UTC)', 'workflow-captain' ), 'value' => $run['created_at'] ),
+				// The run keeps a copy of the event with its data after the event itself was minimized (R-12.5).
+				'data'        => array_merge(
+					array(
+						array( 'name' => __( 'Event', 'workflow-captain' ), 'value' => (string) ( $run['context']['type'] ?? '' ) ),
+						array( 'name' => __( 'Object', 'workflow-captain' ), 'value' => (string) ( $run['context']['subject']['type'] ?? '' ) . ' ' . (string) ( $run['context']['subject']['id'] ?? '' ) ),
+						array( 'name' => __( 'State', 'workflow-captain' ), 'value' => $run['state'] ),
+						array( 'name' => __( 'Started (UTC)', 'workflow-captain' ), 'value' => $run['created_at'] ),
+					),
+					self::data_fields( (array) $run['context'] )
 				),
 			);
 		}
@@ -212,6 +238,24 @@ final class Privacy {
 			$items = array_merge( $items, $this->export_marks( (int) $user->ID ) );
 		}
 		return array( 'data' => $items, 'done' => count( $rows ) < self::PAGE_SIZE && count( $runs ) < self::PAGE_SIZE );
+	}
+
+	/**
+	 * The data fields of an envelope as export fields (name, value). Lists and objects are written as JSON.
+	 *
+	 * @return list<array{name:string,value:string}>
+	 */
+	private static function data_fields( array $envelope ): array {
+		$fields = array();
+		foreach ( (array) ( $envelope['data'] ?? array() ) as $name => $value ) {
+			if ( is_bool( $value ) ) {
+				$value = $value ? 'true' : 'false';
+			} elseif ( is_array( $value ) || is_object( $value ) ) {
+				$value = (string) json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+			}
+			$fields[] = array( 'name' => (string) $name, 'value' => (string) $value );
+		}
+		return $fields;
 	}
 
 	/**
@@ -261,12 +305,15 @@ final class Privacy {
 		return $items;
 	}
 
-	/** Eraser callback: removes the user from every stored event; the events stay without actor (R-12.5, C-13). */
+	/**
+	 * Eraser callback: removes the user from every stored event and run (R-12.5, C-13). Where the user is only the
+	 * actor, the actor goes; where the user is the object or named in a data field "…user_id", actor and data go.
+	 */
 	public function erase( string $email, int $page = 1 ): array {
 		$user  = get_user_by( 'email', $email );
-		$count = $user ? $this->store()->anonymize_actor( (int) $user->ID, $this->clock->mysql() ) : 0;
+		$count = $user ? $this->store()->anonymize_user( (int) $user->ID, $this->clock->mysql() ) : 0;
 		if ( $user && null !== $this->engine_provider ) {
-			$count += $this->engine()->anonymize_runs( (int) $user->ID, $this->clock->mysql() );
+			$count += $this->engine()->anonymize_runs_of_user( (int) $user->ID, $this->clock->mysql() );
 			$count += $this->engine()->erase_send_counts( (int) $user->ID );
 			$count += $this->engine()->erase_tags_notes_of_user( (int) $user->ID );
 		}
@@ -282,9 +329,9 @@ final class Privacy {
 	}
 
 	public function on_deleted_user( $user_id ): void {
-		$this->store()->anonymize_actor( (int) $user_id, $this->clock->mysql() );
+		$this->store()->anonymize_user( (int) $user_id, $this->clock->mysql() );
 		if ( null !== $this->engine_provider ) {
-			$this->engine()->anonymize_runs( (int) $user_id, $this->clock->mysql() );
+			$this->engine()->anonymize_runs_of_user( (int) $user_id, $this->clock->mysql() );
 			$this->engine()->erase_send_counts( (int) $user_id );
 			$this->engine()->erase_tags_notes_of_user( (int) $user_id );
 		}
