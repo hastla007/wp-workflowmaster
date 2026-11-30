@@ -181,7 +181,7 @@ Workflows entstehen im visuellen Editor (Admin „Workflows“); darunter steht 
 
 ## 5a. Bausteine für Webhooks und n8n (für Add-ons)
 
-- `WorkflowCaptain\Security\SafeHttp`: ausgehende Anfragen mit den Profilen `webhook` (nur öffentliches HTTPS) und `n8n` (privat und HTTP nur mit Ausnahme je Verbindung), IP-Festnageln, geprüfte Weiterleitungen, Zeit- und Größenlimit, Fehlercodes ohne URL oder Token.
+- `WorkflowCaptain\Security\SafeHttp`: ausgehende Anfragen mit den Profilen `webhook` (nur öffentliches HTTPS) und `n8n` (privat und HTTP nur mit Ausnahme je Verbindung), IP-Festnageln, geprüfte Weiterleitungen, Zeit- und Größenlimit, Fehlercodes ohne URL oder Token. Eine Weiterleitung auf einen anderen Ursprung (Schema, Host oder Port) entfernt jede Kopfzeile, die ein Geheimnis tragen kann (`Authorization`, `Proxy-Authorization`, `Cookie` und jeder Name mit `auth`, `token`, `key`, `secret`, `signature`, `session`, `password` oder `credential`); 301, 302 und 303 nach POST (oder einer anderen Methode außer GET/HEAD) gehen als GET ohne Body weiter, 307 und 308 behalten Methode und Body. Das Festnageln braucht cURL: Ohne cURL (nur fsockopen) lehnt der Standard-Transport mit `transport:no_curl` ab, statt den Namen neu auflösen zu lassen (DNS-Rebinding).
 - `WorkflowCaptain\Security\InboundGuard`: Prüfung eingehender Anfragen in fester Reihenfolge (Größe, Verbindung, Rate-Limit, Zeitfenster, HMAC-SHA256 über `timestamp.nonce.body`, Replay, Trigger-Allowlist); jede Ablehnung ist ein fester Code mit HTTP-Status.
 - `WorkflowCaptain\Security\Vault`: Geheimnisse verschlüsselt speichern, rotieren, redigieren.
 

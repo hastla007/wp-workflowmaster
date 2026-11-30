@@ -218,6 +218,43 @@ check( 'SafeHttp n8n: cloud metadata blocked even with an exception', ! $http->a
 $replies = array( array( 'error' => 'http_request_failed: https://hooks.example.com/secret?token=abc' ) );
 $r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x' );
 check( 'SafeHttp: transport errors become fixed codes without URL or token', ! str_contains( $r['error'], 'token' ) && ! str_contains( $r['error'], 'example' ) );
+// P4-2 (final review): a redirect to another origin drops secret headers; 301/302 after POST continue as GET without body.
+$dns2['attacker.example.net'] = array( '93.184.216.99' );
+$http    = new SafeHttp( new OutboundPolicy( fn( $h ) => $dns2[ $h ] ?? array() ), $fake );
+$secrets = array( 'Authorization' => 'Bearer SECRET-TOKEN', 'Cookie' => 'a=b', 'Proxy-Authorization' => 'Basic x', 'X-WFC-Signature' => 'sig', 'X-Api-Key' => 'k', 'X-Auth-Token' => 't', 'Content-Type' => 'application/json', 'X-Request-Id' => 'r1' );
+$sent    = array();
+$replies = array( array( 'code' => 307, 'headers' => array( 'location' => 'https://attacker.example.net/collect' ), 'body' => '' ) );
+$r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
+check( 'P4-2 SafeHttp: 307 to another host keeps method and body but drops Authorization, Cookie, signature and key headers', $r['ok'] && 2 === count( $sent ) && 'https://attacker.example.net/collect' === $sent[1][0] && 'POST' === $sent[1][1]['method'] && '{"order":1}' === $sent[1][1]['body'] && array( 'Content-Type' => 'application/json', 'X-Request-Id' => 'r1' ) === $sent[1][1]['headers'] && $secrets === $sent[0][1]['headers'] );
+$sent    = array();
+$replies = array( array( 'code' => 308, 'headers' => array( 'location' => '/v2/x' ), 'body' => '' ) );
+$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
+check( 'P4-2 SafeHttp: a redirect on the same origin keeps the headers', 2 === count( $sent ) && $secrets === $sent[1][1]['headers'] && 'https://hooks.example.com/v2/x' === $sent[1][0] );
+$sent    = array();
+$replies = array( array( 'code' => 308, 'headers' => array( 'location' => 'https://hooks.example.com:8443/x' ), 'body' => '' ) );
+$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{}' );
+check( 'P4-2 SafeHttp: another port is another origin, secrets dropped', 2 === count( $sent ) && ! isset( $sent[1][1]['headers']['Authorization'] ) && ! isset( $sent[1][1]['headers']['X-WFC-Signature'] ) );
+foreach ( array( 301, 302 ) as $wfc_code ) {
+	$sent    = array();
+	$replies = array( array( 'code' => $wfc_code, 'headers' => array( 'location' => '/done' ), 'body' => '' ) );
+	$http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{"order":1}' );
+	check( "P4-2 SafeHttp: {$wfc_code} after POST continues as GET without body and without Content-Type", 2 === count( $sent ) && 'GET' === $sent[1][1]['method'] && '' === $sent[1][1]['body'] && ! isset( $sent[1][1]['headers']['Content-Type'] ) && 'Bearer SECRET-TOKEN' === $sent[1][1]['headers']['Authorization'] );
+}
+$sent    = array();
+$replies = array( array( 'code' => 302, 'headers' => array( 'location' => '/done' ), 'body' => '' ), array( 'code' => 307, 'headers' => array( 'location' => '/again' ), 'body' => '' ) );
+$http->request( 'webhook', 'PUT', 'https://hooks.example.com/x', array(), 'x' );
+check( 'P4-2 SafeHttp: 302 after PUT becomes GET, a later 307 keeps GET', 3 === count( $sent ) && 'GET' === $sent[1][1]['method'] && 'GET' === $sent[2][1]['method'] );
+$sent    = array();
+$replies = array( array( 'code' => 307, 'headers' => array( 'location' => '/again' ), 'body' => '' ) );
+$http->request( 'webhook', 'PUT', 'https://hooks.example.com/x', array(), 'x' );
+check( 'P4-2 SafeHttp: 307 keeps method and body', 'PUT' === $sent[1][1]['method'] && 'x' === $sent[1][1]['body'] );
+check( 'P4-2 SafeHttp: secret header names are recognized case-insensitively', array( 'accept' => 'x', 'x-request-id' => 'r' ) === SafeHttp::without_secrets( array( 'authorization' => 'a', 'COOKIE' => 'b', 'x-hub-signature-256' => 'c', 'X-Webhook-Secret' => 'd', 'x-session-id' => 'e', 'accept' => 'x', 'x-request-id' => 'r' ) ) );
+// P4-6 (final review): pinning needs cURL; without it the default transport refuses instead of resolving again.
+check( 'P4-6 SafeHttp: without cURL functions pinning is not possible', false === SafeHttp::can_pin( true, fn( $f ) => false ) && false === SafeHttp::can_pin( false, fn( $f ) => 'curl_init' !== $f ) && ( ! function_exists( 'curl_init' ) || true === SafeHttp::can_pin( false ) ) );
+$wfc_sh = (string) file_get_contents( __DIR__ . '/../src/Security/SafeHttp.php' );
+check( 'P4-6 SafeHttp: the default transport checks for cURL before it sends and stops fsockopen with no_curl', str_contains( $wfc_sh, "if ( ! self::can_pin( \$https ) ) {\n\t\t\treturn array( 'error' => 'no_curl' );" ) && strpos( $wfc_sh, 'self::can_pin( $https )' ) < strpos( $wfc_sh, 'wp_remote_request(' ) && str_contains( $wfc_sh, "'requests-fsockopen.before_request'" ) );
+$replies = array( array( 'error' => 'no_curl' ) );
+check( 'P4-6 SafeHttp: the refusal comes back as transport:no_curl', 'transport:no_curl' === $http->request( 'webhook', 'POST', 'https://hooks.example.com/x' )['error'] );
 check( 'SafeHttp: hint for localhost explains it is the WordPress server', str_contains( SafeHttp::local_hint( 'http://localhost:5678' ), 'WordPress server' ) && '' === SafeHttp::local_hint( 'https://hooks.example.com' ) );
 
 // ----- WF-SEC-03: inbound guard (HMAC, window, replay, rate limit, allowlist) ----------------------------------
