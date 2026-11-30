@@ -4,7 +4,7 @@ Tags: automation, workflow, woocommerce, events
 Requires at least: 7.0
 Tested up to: 7.1
 Requires PHP: 8.5
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -127,7 +127,7 @@ None. Workflow Captain does not call any external service.
 
 == Changelog ==
 
-= Unreleased =
+= 0.3.0 =
 * "Message to user" has a kind: transaction (default, also for existing workflows) or promotional. Promotional messages are sent only when another plugin confirms consent through the filter workflow_captain_has_consent_v1, never after an unsubscribe, and always with a signed unsubscribe link and List-Unsubscribe headers. The unsubscribe line and page are in the recipient's language.
 * English source strings; German translations de_DE (du) and de_DE_formal (Sie) included, also used for de_AT, de_CH and other German locales.
 * "Delete all data when the plugin is deleted" can only be switched on by typing the confirmation word (LÖSCHEN or DELETE), in WP-CLI with --confirm; undo, import and other tools never switch it on.
