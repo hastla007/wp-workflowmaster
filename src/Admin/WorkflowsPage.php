@@ -661,9 +661,13 @@ final class WorkflowsPage {
 				echo ' <button class="button" name="do" value="restore">' . esc_html__( 'Restore', 'workflow-captain' ) . '</button>';
 			} else {
 				// Recheck P2 (owner decision 30.11.2026): a paused workflow keeps its open runs held when archived.
-				$ask = EngineStore::WF_PAUSED === $wf['status']
-					? __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. It is paused, so its open runs stay held: resume or cancel each one in its run view.', 'workflow-captain' )
-					: __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. Its open runs finish.', 'workflow-captain' );
+				if ( EngineStore::WF_DRAFT === $wf['status'] ) {
+					$ask = __( 'Archive workflow? It was never published, so it has no runs.', 'workflow-captain' ); // Second recheck P5.
+				} else {
+					$ask = EngineStore::WF_PAUSED === $wf['status']
+						? __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. It is paused, so its open runs stay held: resume or cancel each one in its run view.', 'workflow-captain' )
+						: __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. Its open runs finish.', 'workflow-captain' );
+				}
 				echo ' <button class="button button-link-delete" name="do" value="archive" onclick="return confirm(\'' . esc_js( $ask ) . '\')">' . esc_html__( 'Archive', 'workflow-captain' ) . '</button>';
 			}
 		}

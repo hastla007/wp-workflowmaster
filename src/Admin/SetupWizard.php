@@ -572,7 +572,7 @@ final class SetupWizard {
 			if ( $invalid ) {
 				echo '<p id="' . esc_attr( $id . '-error' ) . '" class="wfc-field-error" style="color:#b32d2e">' . esc_html( SettingsPage::import_error( $errors[ $key ] ) ) . '</p>';
 			}
-			echo '<p id="' . esc_attr( $id . '-help' ) . '" class="description">' . esc_html( $texts[ $key ][1] ) . ( SettingsRegistry::locked( $key ) ? ' ' . esc_html( SettingsPage::held_note( $key, 'locked', SettingsRegistry::filtered( $key, $current[ $key ] ?? '' ) ) ) : '' ) . '</p></td></tr>';
+			echo '<p id="' . esc_attr( $id . '-help' ) . '" class="description">' . esc_html( $texts[ $key ][1] ) . ( SettingsRegistry::locked( $key ) ? ' ' . esc_html( SettingsPage::locked_note( $key, SettingsRegistry::filtered( $key, $current[ $key ] ?? '' ) ) ) : '' ) . '</p></td></tr>';
 		}
 		echo '</table>';
 	}
