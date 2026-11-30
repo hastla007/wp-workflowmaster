@@ -77,6 +77,7 @@ final class Settings {
 
 	/** sanitize_callback of the settings form: clamps and reports each changed field at the field (WF-SET-13). */
 	public static function sanitize_and_report( $input ): array {
+		$input = self::scope_to_tab( $input );
 		$clean = self::sanitize( $input );
 		// Switching on "delete data on uninstall" needs the typed word, as in every Captain plugin (S10).
 		if ( 1 === $clean['delete_data_on_uninstall'] && 1 !== self::stored()['delete_data_on_uninstall'] && ! self::deletion_confirmed( $input ) ) {
@@ -98,6 +99,24 @@ final class Settings {
 			}
 		}
 		return $clean;
+	}
+
+	/**
+	 * The settings form of one tab sends only that tab's fields and `_tab`: the other fields of this option are taken
+	 * from what is stored now, not from hidden copies of the page as it was loaded, which would undo a change made in
+	 * the meantime (WP-CLI, an import, a second admin; final review P1). Input without `_tab` (apply(), add_option) is
+	 * returned as it is.
+	 *
+	 * @param mixed $input
+	 * @return mixed
+	 */
+	public static function scope_to_tab( $input ) {
+		if ( ! is_array( $input ) || ! array_key_exists( '_tab', $input ) ) {
+			return $input;
+		}
+		$own  = is_string( $input['_tab'] ) ? SettingsRegistry::tab( $input['_tab'], self::OPTION ) : array();
+		$sent = array_intersect_key( $input, array_flip( array_merge( $own, array( 'delete_data_on_uninstall_confirm' ) ) ) );
+		return $sent + self::stored();
 	}
 
 	/** Words that confirm "delete data on uninstall" (the same in every Captain plugin), case-insensitive. */

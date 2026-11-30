@@ -54,7 +54,7 @@ $GLOBALS['wfc_test_options'][ Settings::OPTION ] = array_merge( Settings::stored
 unset( $GLOBALS['wfc_test_options'][ SettingsTransfer::BACKUP_OPTION ] );
 $wfc_before = SettingsTransfer::current();
 $wfc_diff   = CountryProfiles::diff( 'DE', $wfc_before );
-check( 'SET-WC-17 diff: current, proposed and checked per changed key; equal values are left out', array( 14, 30, false ) === $wfc_diff['retention_finished'] && array( -1, 20, false ) === $wfc_diff['quiet_hours_start'] && ! isset( $wfc_diff['retention_stuck'] ) );
+check( 'SET-WC-17 diff: current, proposed and checked, state and value in effect per changed key; equal values are left out', array( 14, 30, false, '', 14 ) === $wfc_diff['retention_finished'] && array( -1, 20, false, '', -1 ) === $wfc_diff['quiet_hours_start'] && ! isset( $wfc_diff['retention_stuck'] ) );
 check( 'SET-WC-17 diff never writes (no silent overwrite)', $wfc_before === SettingsTransfer::current() && null === SettingsTransfer::backup() );
 
 list( $wfc_none, $wfc_none_errors ) = CountryProfiles::apply( 'DE', array() );

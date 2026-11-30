@@ -245,7 +245,7 @@ final class Command {
 	 * : For profile: comma-separated keys of the proposal to take over. Without: only the proposal is shown.
 	 *
 	 * [--yes]
-	 * : For reset: no confirmation.
+	 * : For reset and undo: no confirmation.
 	 *
 	 * [--confirm=<word>]
 	 * : For set delete_data_on_uninstall 1: the word LÖSCHEN (or DELETE), as in the settings form.
@@ -254,6 +254,10 @@ final class Command {
 		$command = (string) ( $args[0] ?? 'list' );
 		$current = \WorkflowCaptain\SettingsTransfer::current();
 		$show    = static fn( $v ): string => is_array( $v ) ? implode( ',', $v ) : (string) $v;
+		// An empty time zone means the one of WordPress: say which instead of printing nothing (final review P3).
+		$display = static fn( string $key, $v ): string => 'timezone' === $key && '' === $v ? sprintf( '(WordPress time zone: %s)', function_exists( 'wp_timezone_string' ) ? wp_timezone_string() : 'UTC' ) : $show( $v );
+		// A locked field is not written; a filtered one is written but the filter's value stays in effect (P1, P3).
+		$note = static fn( string $key, array $held ): string => 'locked' === $held[0] ? sprintf( 'locked by an add-on, stays %s', $display( $key, $held[1] ) ) : sprintf( 'a filter sets %s, that stays in effect', $display( $key, $held[1] ) );
 		switch ( $command ) {
 			case 'list':
 				$rows = array();
@@ -264,13 +268,14 @@ final class Command {
 						'key'     => $key,
 						'value'   => $show( $current[ $key ] ),
 						'filter'  => $eff === $show( $current[ $key ] ) ? '' : $eff, // Value in effect when a filter overrides the stored one.
+						'locked'  => \WorkflowCaptain\SettingsRegistry::locked( $key ) ? 'yes' : '',
 						'default' => $show( $f['default'] ),
 						'range'   => in_array( $f['type'], array( 'int' ), true ) ? $f['min'] . '-' . $f['max'] : $f['type'],
 						'tab'     => $f['tab'],
 						'export'  => $f['export'] ? 'yes' : 'no',
 					);
 				}
-				\WP_CLI\Utils\format_items( 'table', $rows, array( 'key', 'value', 'filter', 'default', 'range', 'tab', 'export' ) );
+				\WP_CLI\Utils\format_items( 'table', $rows, array( 'key', 'value', 'filter', 'locked', 'default', 'range', 'tab', 'export' ) );
 				return;
 			case 'get':
 				$key = (string) ( $args[1] ?? '' );
@@ -283,6 +288,9 @@ final class Command {
 					// The stored value is shown; a filter overrides it (SET-WC-01), say so instead of hiding it.
 					\WP_CLI::warning( sprintf( 'In effect: %s (set by the filter workflow_captain_setting_%s).', $show( $effective ), $key ) );
 				}
+				if ( \WorkflowCaptain\SettingsRegistry::locked( $key ) ) {
+					\WP_CLI::warning( 'Locked by an add-on: set, import, reset and undo do not change it.' );
+				}
 				return;
 			case 'set':
 				$key   = (string) ( $args[1] ?? '' );
@@ -290,6 +298,10 @@ final class Command {
 				$f     = \WorkflowCaptain\SettingsRegistry::field( $key );
 				if ( null === $f || null === $value ) {
 					\WP_CLI::error( 'Usage: wp workflow-captain settings set <key> <value>' );
+				}
+				if ( \WorkflowCaptain\SettingsRegistry::locked( $key ) ) {
+					// An error instead of "Unchanged." (final review P1): the value cannot be changed here at all.
+					\WP_CLI::error( sprintf( '%s is locked by an add-on (in effect: %s). Nothing was changed.', $key, $show( \WorkflowCaptain\SettingsRegistry::filtered( $key, $current[ $key ] ) ) ) );
 				}
 				if ( in_array( $f['type'], array( \WorkflowCaptain\SettingsRegistry::TYPE_KINDS, \WorkflowCaptain\SettingsRegistry::TYPE_ROLES ), true ) ) {
 					$value = '' === $value ? array() : array_map( 'trim', explode( ',', (string) $value ) );
@@ -305,6 +317,9 @@ final class Command {
 					\WP_CLI::error( 'Switching on delete_data_on_uninstall needs --confirm=LÖSCHEN (or DELETE). Nothing was changed.' );
 				}
 				$changed = \WorkflowCaptain\SettingsTransfer::apply( array( $key => $clean ), 'cli' );
+				foreach ( \WorkflowCaptain\SettingsTransfer::held( array( $key => $clean ), $current ) as $held ) {
+					\WP_CLI::warning( sprintf( 'Saved, but %s.', $note( $key, $held ) ) );
+				}
 				\WP_CLI::success( array() === $changed ? 'Unchanged.' : sprintf( '%s = %s', $key, $show( $clean ) ) );
 				return;
 			case 'export':
@@ -334,15 +349,17 @@ final class Command {
 					\WP_CLI::line( 'Ignored: ' . $key );
 				}
 				$diff = \WorkflowCaptain\SettingsTransfer::diff( $current, $parsed['values'] );
+				$held = \WorkflowCaptain\SettingsTransfer::held( array_intersect_key( $parsed['values'], $diff ), $current );
 				foreach ( $diff as $key => $pair ) {
-					\WP_CLI::line( sprintf( '%s: %s -> %s', $key, $show( $pair[0] ), $show( $pair[1] ) ) );
+					\WP_CLI::line( sprintf( '%s: %s -> %s%s', $key, $display( $key, $pair[0] ), $display( $key, $pair[1] ), isset( $held[ $key ] ) ? '  [' . $note( $key, $held[ $key ] ) . ']' : '' ) );
 				}
+				$writable = count( array_diff_key( $diff, array_filter( $held, static fn( array $h ): bool => 'locked' === $h[0] ) ) );
 				if ( isset( $assoc['dry-run'] ) ) {
-					\WP_CLI::success( sprintf( '%d changes (dry run, nothing written).', count( $diff ) ) );
+					\WP_CLI::success( sprintf( '%d changes (dry run, nothing written).', $writable ) );
 					return;
 				}
-				\WorkflowCaptain\SettingsTransfer::apply( $parsed['values'], 'import' );
-				\WP_CLI::success( sprintf( '%d changes imported. Undo: wp workflow-captain settings undo', count( $diff ) ) );
+				$changed = \WorkflowCaptain\SettingsTransfer::apply( $parsed['values'], 'import' );
+				\WP_CLI::success( array() === $changed ? 'Nothing changed.' : sprintf( '%d changes imported. Undo: wp workflow-captain settings undo', count( $changed ) ) );
 				return;
 			case 'reset':
 				$tab = isset( $assoc['tab'] ) ? (string) $assoc['tab'] : null;
@@ -350,15 +367,36 @@ final class Command {
 					\WP_CLI::error( 'Unknown tab. Use ' . implode( ', ', \WorkflowCaptain\Admin\SettingsPage::RESET_TABS ) . '.' );
 				}
 				\WP_CLI::confirm( null === $tab ? 'Reset all settings to their defaults?' : sprintf( 'Reset the settings of tab %s?', $tab ), $assoc );
-				$changed = \WorkflowCaptain\SettingsTransfer::apply( \WorkflowCaptain\SettingsTransfer::reset_values( $tab ), 'reset' );
+				$reset = \WorkflowCaptain\SettingsTransfer::reset_values( $tab );
+				foreach ( \WorkflowCaptain\SettingsTransfer::held( array_intersect_key( $reset, \WorkflowCaptain\SettingsTransfer::diff( $current, $reset ) ), $current ) as $key => $held ) {
+					if ( 'locked' === $held[0] ) {
+						\WP_CLI::line( sprintf( 'Not reset: %s (%s).', $key, $note( $key, $held ) ) );
+					}
+				}
+				$changed = \WorkflowCaptain\SettingsTransfer::apply( $reset, 'reset' );
 				\WP_CLI::success( sprintf( '%d settings reset. Undo: wp workflow-captain settings undo', count( $changed ) ) );
 				return;
 			case 'undo':
-				$changed = \WorkflowCaptain\SettingsTransfer::undo();
-				if ( null === $changed ) {
+				// Shows what undo would do and asks first, like the confirmation of the settings page (final review P1).
+				$plan = \WorkflowCaptain\SettingsTransfer::undo_plan( $current );
+				if ( null === $plan ) {
 					\WP_CLI::error( 'Nothing to undo (no backup of the last 30 days).' );
 				}
-				\WP_CLI::success( sprintf( '%d settings restored.', count( $changed ) ) );
+				foreach ( $plan['revert'] as $key => $pair ) {
+					\WP_CLI::line( sprintf( '%s: %s -> %s', $key, $display( $key, $pair[0] ), $display( $key, $pair[1] ) ) );
+				}
+				foreach ( $plan['kept'] as $key => $pair ) {
+					\WP_CLI::line( sprintf( 'Kept: %s stays %s (changed again since then; before: %s).', $key, $display( $key, $pair[0] ), $display( $key, $pair[1] ) ) );
+				}
+				foreach ( $plan['locked'] as $key => $pair ) {
+					\WP_CLI::line( sprintf( 'Kept: %s stays %s (locked by an add-on).', $key, $display( $key, $pair[0] ) ) );
+				}
+				if ( array() === $plan['revert'] ) {
+					\WP_CLI::error( 'Nothing to restore: every field of the last change was changed again since then or is locked.' );
+				}
+				\WP_CLI::confirm( sprintf( 'Restore %d settings? After that, there is no further undo.', count( $plan['revert'] ) ), $assoc );
+				$changed = \WorkflowCaptain\SettingsTransfer::undo();
+				\WP_CLI::success( sprintf( '%d settings restored.', count( (array) $changed ) ) );
 				return;
 			case 'profile':
 				// A country profile only proposes (SET-WC-17, S8/S9): without --apply, or with --dry-run, nothing is written.
@@ -368,7 +406,8 @@ final class Command {
 				}
 				$diff = \WorkflowCaptain\CountryProfiles::diff( $profile, $current );
 				foreach ( $diff as $key => $row ) {
-					\WP_CLI::line( sprintf( '%s: %s -> %s%s', $key, $show( $row[0] ), $show( $row[1] ), $row[2] ? '' : '  [unchecked - legal review]' ) );
+					$mark = '' === $row[3] ? '' : '  [' . $note( $key, array( $row[3], $row[4] ) ) . ']';
+					\WP_CLI::line( sprintf( '%s: %s -> %s%s%s', $key, $display( $key, $row[0] ), $display( $key, $row[1] ), $row[2] ? '' : '  [unchecked - legal review]', $mark ) );
 				}
 				$selected = isset( $assoc['apply'] ) ? array_values( array_filter( array_map( 'trim', explode( ',', (string) $assoc['apply'] ) ) ) ) : array();
 				if ( array() === $selected || isset( $assoc['dry-run'] ) ) {
@@ -376,7 +415,8 @@ final class Command {
 					foreach ( $errors as $key => $code ) {
 						\WP_CLI::warning( $key . ': ' . $code );
 					}
-					\WP_CLI::success( sprintf( '%d proposed changes (dry run, nothing written). Apply: --apply=<key1,key2>', count( $diff ) ) );
+					$open = count( array_filter( $diff, static fn( array $row ): bool => 'locked' !== $row[3] ) );
+					\WP_CLI::success( sprintf( '%d proposed changes (dry run, nothing written). Apply: --apply=<key1,key2> (quiet_hours_start and quiet_hours_end together)', $open ) );
 					return;
 				}
 				foreach ( $selected as $key ) {

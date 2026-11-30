@@ -6,11 +6,6 @@ msgstr ""
 "Language: de_DE\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#. translators: 1: number of rejected events, 2: rule codes
-#: src/Admin/EventsPage.php:103
-msgid "%1$d events were rejected because they violated the schema. Most recent: %2$s"
-msgstr "%1$d Ereignisse wurden abgelehnt, weil sie das Schema verletzten. Zuletzt: %2$s"
-
 #. translators: 1: current page, 2: number of pages
 #: src/Admin/Pagination.php:58
 msgid "%1$s of %2$s"
@@ -47,11 +42,6 @@ msgid_plural "%d event types"
 msgstr[0] "%d Ereignistyp"
 msgstr[1] "%d Ereignistypen"
 
-#. translators: %d: number of events
-#: src/Admin/EventsPage.php:91
-msgid "%d events queued again."
-msgstr "%d Ereignisse wieder eingereiht."
-
 #. translators: %d: hours
 #: src/Admin/SettingsPage.php:187
 msgid "%d h"
@@ -68,20 +58,6 @@ msgid "%d run with an error or pending action, view runs of this workflow"
 msgid_plural "%d runs with an error or pending action, view runs of this workflow"
 msgstr[0] "%d Lauf mit Fehler oder offener Aktion, Läufe dieses Workflows ansehen"
 msgstr[1] "%d Läufe mit Fehler oder offener Aktion, Läufe dieses Workflows ansehen"
-
-#. translators: %d: number of changed settings
-#: src/Admin/SettingsPage.php:537
-msgid "%d settings applied. You can undo this for 30 days, until the next import or reset."
-msgstr "%d Einstellungen übernommen. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import oder Zurücksetzen."
-
-#. translators: %d: number of changed settings
-#: src/Admin/SettingsPage.php:579
-msgid "%d settings reset to defaults. You can undo this for 30 days, until the next import or reset."
-msgstr "%d Einstellungen auf Standard gesetzt. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import oder Zurücksetzen."
-
-#: src/Admin/SettingsPage.php:590
-msgid "%d settings restored."
-msgstr "%d Einstellungen wiederhergestellt."
 
 #. translators: %s: name of the original workflow
 #: src/Engine/Workflows.php:154
@@ -841,10 +817,6 @@ msgstr "Nächster Termin"
 msgid "Next date:"
 msgstr "Nächster Termin:"
 
-#: src/Admin/WorkflowsPage.php:139
-msgid "Next dates (site time zone):"
-msgstr "Nächste Termine (Zeitzone der Website):"
-
 #: src/Admin/Pagination.php:59
 msgid "Next page"
 msgstr "Nächste Seite"
@@ -1148,11 +1120,6 @@ msgstr "Beim letzten Prüfen gemeldet:"
 msgid "Reset"
 msgstr "Zurücksetzen"
 
-#. translators: %s: date and time of the backup
-#: src/Admin/SettingsPage.php:464
-msgid "Reset all settings to the state of %s? Later changes will be lost. After that, there is no further undo."
-msgstr "Alle Einstellungen auf den Stand vom %s zurücksetzen? Spätere Änderungen gehen dabei verloren. Danach gibt es kein weiteres Rückgängig."
-
 #: src/Admin/WorkflowsPage.php:476
 msgid "Restore"
 msgstr "Wiederherstellen"
@@ -1326,10 +1293,6 @@ msgstr "Gespeichert."
 msgid "Schedule"
 msgstr "Zeitplan"
 
-#: src/Admin/WorkflowsPage.php:141
-msgid "Schedule (site time zone)"
-msgstr "Zeitplan (Zeitzone der Website)"
-
 #: src/Admin/SchedulesPage.php:27 src/Admin/SchedulesPage.php:27 src/Admin/SchedulesPage.php:116
 msgid "Schedules"
 msgstr "Zeitpläne"
@@ -1420,10 +1383,6 @@ msgstr "Vorschau anzeigen"
 msgid "Site address"
 msgstr "Adresse der Website"
 
-#: src/Admin/SettingsPage.php:382
-msgid "Site time zone"
-msgstr "Zeitzone der Website"
-
 #: src/Admin/WorkflowsPage.php:446
 msgid "Start test run"
 msgstr "Testlauf starten"
@@ -1451,11 +1410,6 @@ msgstr "Schritt fortgesetzt"
 #: src/Notifications.php:115
 msgid "Steps or runs are stuck"
 msgstr "Schritte oder Läufe hängen"
-
-#. translators: %d: number of running runs
-#: src/Admin/OverviewPage.php:131
-msgid "Stops all steps immediately. Affected: %d running runs. Overdue steps will then need a decision."
-msgstr "Hält sofort alle Schritte an. Betroffen: %d laufende Läufe. Überfällige Schritte brauchen danach eine Entscheidung."
 
 #: src/Admin/SettingsPage.php:307
 msgid "Storage"
@@ -2878,10 +2832,6 @@ msgstr "ungeprüft – rechtliche Prüfung"
 msgid "unknown profile"
 msgstr "unbekanntes Profil"
 
-#, php-format
-msgid "%d settings of the country profile applied. You can undo this for 30 days, until the next import, reset or profile."
-msgstr "%d Einstellungen des Länderprofils übernommen. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import, Zurücksetzen oder Profil."
-
 msgid "A country profile only proposes values. You see the current and the proposed value and choose which to take over; nothing is changed without your selection. Values marked “unchecked” have not been legally reviewed yet: check them with your legal advisor before you use them."
 msgstr "Ein Länderprofil schlägt Werte nur vor. Du siehst den aktuellen und den vorgeschlagenen Wert und wählst aus, was du übernimmst; ohne deine Auswahl wird nichts geändert. Mit „ungeprüft“ markierte Werte sind noch nicht rechtlich geprüft: Kläre sie mit deiner Rechtsberatung, bevor du sie verwendest."
 
@@ -3268,3 +3218,80 @@ msgstr "Bereiche der Einstellungen"
 #: src/Admin/SettingsPage.php:235
 msgid "Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted."
 msgstr "Festgelegt von %1$s auf „%2$s“. Der Wert im Feld bleibt gespeichert; er gilt erst wieder, wenn diese Festlegung aufgehoben ist."
+
+msgid "%1$d event was rejected because it violated the schema. Most recent: %2$s"
+msgid_plural "%1$d events were rejected because they violated the schema. Most recent: %2$s"
+msgstr[0] "%1$d Ereignis wurde abgelehnt, weil es das Schema verletzte. Zuletzt: %2$s"
+msgstr[1] "%1$d Ereignisse wurden abgelehnt, weil sie das Schema verletzten. Zuletzt: %2$s"
+
+msgid "%d event queued again."
+msgid_plural "%d events queued again."
+msgstr[0] "%d Ereignis wieder eingereiht."
+msgstr[1] "%d Ereignisse wieder eingereiht."
+
+msgid "%d setting applied. You can undo this for 30 days, until the next import or reset."
+msgid_plural "%d settings applied. You can undo this for 30 days, until the next import or reset."
+msgstr[0] "%d Einstellung übernommen. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import oder Zurücksetzen."
+msgstr[1] "%d Einstellungen übernommen. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import oder Zurücksetzen."
+
+msgid "%d setting of the country profile applied. You can undo this for 30 days, until the next import, reset or profile."
+msgid_plural "%d settings of the country profile applied. You can undo this for 30 days, until the next import, reset or profile."
+msgstr[0] "%d Einstellung des Länderprofils übernommen. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import, Zurücksetzen oder Profil."
+msgstr[1] "%d Einstellungen des Länderprofils übernommen. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import, Zurücksetzen oder Profil."
+
+msgid "%d setting reset to its default. You can undo this for 30 days, until the next import or reset."
+msgid_plural "%d settings reset to defaults. You can undo this for 30 days, until the next import or reset."
+msgstr[0] "%d Einstellung auf Standard gesetzt. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import oder Zurücksetzen."
+msgstr[1] "%d Einstellungen auf Standard gesetzt. Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import oder Zurücksetzen."
+
+msgid "%d setting restored."
+msgid_plural "%d settings restored."
+msgstr[0] "%d Einstellung wiederhergestellt."
+msgstr[1] "%d Einstellungen wiederhergestellt."
+
+msgid "Stops all steps immediately. Affected: %d running run. Overdue steps will then need a decision."
+msgid_plural "Stops all steps immediately. Affected: %d running runs. Overdue steps will then need a decision."
+msgstr[0] "Hält sofort alle Schritte an. Betroffen: %d laufender Lauf. Überfällige Schritte brauchen danach eine Entscheidung."
+msgstr[1] "Hält sofort alle Schritte an. Betroffen: %d laufende Läufe. Überfällige Schritte brauchen danach eine Entscheidung."
+
+msgid "A filter sets “%s”: the new value is saved but applies only without the filter."
+msgstr "Ein Filter setzt „%s“: Der neue Wert wird gespeichert, gilt aber erst ohne den Filter."
+
+msgid "Locked by an add-on: stays “%s” and is not changed."
+msgstr "Durch ein Add-on gesperrt: bleibt „%s“ und wird nicht geändert."
+
+msgid "Newer entries"
+msgstr "Neuere Einträge"
+
+msgid "Older entries"
+msgstr "Ältere Einträge"
+
+msgid "Page %1$d of %2$d"
+msgstr "Seite %1$d von %2$d"
+
+msgid "Pages of the change log"
+msgstr "Seiten des Änderungsprotokolls"
+
+msgid "Next dates (time zone of Workflow Captain):"
+msgstr "Nächste Termine (Zeitzone von Workflow Captain):"
+
+msgid "Schedule (time zone of Workflow Captain)"
+msgstr "Zeitplan (Zeitzone von Workflow Captain)"
+
+msgid "Reset the settings changed then to the state of %s? Settings changed again since then keep their current value. After that, there is no further undo."
+msgstr "Die damals geänderten Einstellungen auf den Stand vom %s zurücksetzen? Seitdem erneut geänderte Einstellungen behalten ihren aktuellen Wert. Danach gibt es kein weiteres Rückgängig."
+
+msgid "The start and end of the quiet time are taken over together."
+msgstr "Beginn und Ende der Ruhezeit werden nur zusammen übernommen."
+
+msgid "Undo keeps the current value of: %s (changed again since then, or locked)."
+msgstr "Rückgängig behält den aktuellen Wert von: %s (seitdem erneut geändert oder gesperrt)."
+
+msgid "WordPress time zone (%s)"
+msgstr "Zeitzone von WordPress (%s)"
+
+msgid "locked by an add-on, it cannot be changed here"
+msgstr "durch ein Add-on gesperrt, hier nicht änderbar"
+
+msgid "select “Quiet time from” and “Quiet time until” together; one alone leaves the quiet time off"
+msgstr "wähle „Ruhezeit von“ und „Ruhezeit bis“ zusammen; eines allein lässt die Ruhezeit aus"
