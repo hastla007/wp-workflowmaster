@@ -230,6 +230,11 @@ final class SettingsTransfer {
 	 */
 	public static function apply( array $values, string $source ): array {
 		$current = self::current();
+		// S10: "delete data on uninstall" is switched on only with the typed word (form, or WP-CLI set --confirm, which
+		// calls this with the source "cli"). Undo, import, reset, wizard and profiles never switch it on (round 2, P1).
+		if ( 'cli' !== $source && 1 === ( $values['delete_data_on_uninstall'] ?? 0 ) && 1 !== ( $current['delete_data_on_uninstall'] ?? 0 ) ) {
+			unset( $values['delete_data_on_uninstall'] );
+		}
 		$changed = self::diff( $current, $values );
 		if ( array() === $changed ) {
 			return array();

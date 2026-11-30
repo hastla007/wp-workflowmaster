@@ -25,15 +25,38 @@ final class Unsubscribe {
 	public static function register(): void {
 		add_action( 'admin_post_nopriv_' . self::ACTION, array( self::class, 'handle' ) );
 		add_action( 'admin_post_' . self::ACTION, array( self::class, 'handle' ) );
+		add_action( 'wp_uninitialize_site', array( self::class, 'site_deleted' ) );
 	}
 
 	/** Signature of the link for one user; changes when the salts of the site change. */
+	const KEY_OPTION = 'workflow_captain_unsubscribe_key';
+
+	/**
+	 * Signature of the link for one user on this site. The key is the plugin's own per site (not the WordPress salts,
+	 * so rotating the salts does not break links already sent), and the site ID is signed too, so a link of one site
+	 * of a network does not work on another (round 2, P1/P3/P4).
+	 */
 	public static function token( int $user_id ): string {
-		return hash_hmac( 'sha256', 'workflow-captain-unsubscribe|' . $user_id, self::key() );
+		$site = function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : 1;
+		return hash_hmac( 'sha256', 'workflow-captain-unsubscribe|' . $site . '|' . $user_id, self::key() );
 	}
 
 	public static function verify( int $user_id, string $token ): bool {
 		return $user_id > 0 && '' !== $token && hash_equals( self::token( $user_id ), $token );
+	}
+
+	/**
+	 * Link for messages in test mode "redirect messages" (SET-WC-14): it names no user and changes nothing, so a tester
+	 * or the unsubscribe button of the test inbox cannot unsubscribe the real recipient (round 2, P1/P2/P4).
+	 */
+	public static function test_url(): string {
+		return add_query_arg(
+			array(
+				'action' => self::ACTION,
+				'test'   => 1,
+			),
+			admin_url( 'admin-post.php' )
+		);
 	}
 
 	public static function url( int $user_id ): string {
@@ -72,7 +95,12 @@ final class Unsubscribe {
 			header( 'Referrer-Policy: no-referrer' );
 		}
 		$title = __( 'Unsubscribe', 'workflow-captain' );
-		if ( ! self::verify( $user_id, $token ) || false === get_userdata( $user_id ) ) {
+		if ( isset( $_REQUEST['test'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- changes nothing.
+			wp_die( esc_html__( 'This is the link of a test message. Nothing was changed.', 'workflow-captain' ), esc_html( $title ), array( 'response' => 200 ) );
+			return;
+		}
+		$member = ! function_exists( 'is_multisite' ) || ! is_multisite() || is_user_member_of_blog( $user_id, get_current_blog_id() );
+		if ( ! self::verify( $user_id, $token ) || false === get_userdata( $user_id ) || ! $member ) {
 			wp_die( esc_html__( 'This unsubscribe link is not valid (anymore).', 'workflow-captain' ), esc_html( $title ), array( 'response' => 400 ) );
 			return; // A wp_die handler of another plugin may not stop.
 		}
@@ -91,7 +119,27 @@ final class Unsubscribe {
 		wp_die( $form, esc_html( $title ), array( 'response' => 200 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 	}
 
+	/** The plugin's own signing key of this site, created on first use (not autoloaded). */
 	private static function key(): string {
-		return function_exists( 'wp_salt' ) ? wp_salt( 'auth' ) . '|workflow-captain' : 'workflow-captain-test-key';
+		if ( ! function_exists( 'get_option' ) || ! function_exists( 'add_option' ) ) {
+			return 'workflow-captain-test-key';
+		}
+		$key = get_option( self::KEY_OPTION, '' );
+		if ( ! is_string( $key ) || strlen( $key ) < 64 ) {
+			$key = bin2hex( random_bytes( 32 ) );
+			if ( ! add_option( self::KEY_OPTION, $key, '', false ) ) {
+				// Another request created it at the same moment: use that one.
+				$key = (string) get_option( self::KEY_OPTION, $key );
+			}
+		}
+		return $key;
+	}
+
+	/** A deleted site of a network takes its unsubscribe records with it (round 2, P1). */
+	public static function site_deleted( $site ): void {
+		global $wpdb;
+		if ( is_object( $site ) && isset( $site->id ) && $wpdb instanceof \wpdb ) {
+			$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => $wpdb->get_blog_prefix( (int) $site->id ) . self::META ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		}
 	}
 }
