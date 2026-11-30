@@ -70,7 +70,7 @@ final class LogLevel {
 			return false;
 		}
 		$stored['log_level'] = self::NORMAL;
-		update_option( Settings::OPTION, $stored, false );
+		update_option( Settings::OPTION, $stored, true ); // Autoloaded (Install::AUTOLOADED).
 		delete_option( self::OPTION_SINCE );
 		// An add-on may lock log_level (SET-WC-20): the save then keeps "detailed". Only a real switch back is logged,
 		// not one every day that changed nothing (final review P1).

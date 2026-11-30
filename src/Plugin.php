@@ -317,7 +317,7 @@ final class Plugin {
 		sort( $now );
 		sort( $previous );
 		if ( $now !== $previous ) {
-			update_option( \WorkflowCaptain\Connector\ConnectorRegistry::SEEN_OPTION, $now, false );
+			update_option( \WorkflowCaptain\Connector\ConnectorRegistry::SEEN_OPTION, $now, true ); // Autoloaded (Install::AUTOLOADED).
 		}
 	}
 
@@ -361,7 +361,7 @@ final class Plugin {
 		sort( $now );
 		sort( $previous );
 		if ( $now !== $previous ) {
-			update_option( self::ADAPTERS_OPTION, $now, false );
+			update_option( self::ADAPTERS_OPTION, $now, true ); // Autoloaded (Install::AUTOLOADED).
 		}
 	}
 
