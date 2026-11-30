@@ -56,7 +56,10 @@ if ( class_exists( NumberFormatter::class ) ) {
 	$wfc_en = Template::render( '{{occurred_at|day}}|{{data.total_minor|money}}|{{data.yen_minor|money:JPY}}', $wfc_env, 'en_US', 'Europe/Berlin' );
 	check( 'SET-WC-32 intl: English date and amounts with the ISO decimals', str_contains( $wfc_en, 'Nov 16, 2026' ) && str_contains( $wfc_en, '€1,234.50' ) && str_contains( $wfc_en, '1,500' ) && ! str_contains( $wfc_en, '1,500.00' ) );
 	$wfc_ch = Template::render( '{{data.total_minor|money}}|{{data.count|number}}', $wfc_env, 'de_CH', 'UTC' );
-	check( 'P3-8 intl: de_CH writes the same separators as the fallback', str_contains( $wfc_ch, "1\u{2019}234.50" ) && str_contains( $wfc_ch, "1\u{2019}234\u{2019}567" ) );
+	// ICU versions may differ in the apostrophe (’ with ICU 74 here, CI runs another version); both are Swiss grouping, the
+	// decimal separator is a point in all of them. The fallback writes ’.
+	$wfc_ch_ok = 1 === preg_match( "/1[\u{2019}']234\\.50/u", $wfc_ch ) && 1 === preg_match( "/1[\u{2019}']234[\u{2019}']567/u", $wfc_ch );
+	check( 'P3-8 intl: de_CH writes a point and an apostrophe like the fallback' . ( $wfc_ch_ok ? '' : ' (ICU ' . INTL_ICU_VERSION . ': ' . json_encode( $wfc_ch ) . ')' ), $wfc_ch_ok );
 } else {
 	check( 'SET-WC-32 intl: not installed, fallback tested above', true );
 }

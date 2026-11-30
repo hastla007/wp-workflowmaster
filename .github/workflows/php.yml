@@ -64,6 +64,7 @@ jobs:
         run: |
           rc=0
           php -d error_reporting=-1 -d display_errors=1 tests/run.php > "$RUNNER_TEMP/tests.txt" 2>&1 || rc=$?
+          grep "^FAIL" "$RUNNER_TEMP/tests.txt" || true
           tail -n 3 "$RUNNER_TEMP/tests.txt"
           if grep -E '(Deprecated|Warning|Notice|Fatal error):' "$RUNNER_TEMP/tests.txt"; then exit 1; fi
           exit $rc
