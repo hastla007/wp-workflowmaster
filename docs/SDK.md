@@ -173,7 +173,8 @@ Workflows entstehen im visuellen Editor (Admin „Workflows“); darunter steht 
 | `workflow_captain_test_mode` | Filter | Testmodus der Website (0 aus, 1 Nachrichten umleiten, 2 nichts ausführen); Add-ons mit eigenen Wirkungen (Webhooks) SOLLEN ihn beachten |
 | `workflow_captain_has_consent_v1` | Filter | Einwilligung eines Benutzers in Werbenachrichten (`bool $consent = false, int $user_id, array $context` mit `workflow_id` und `event`); nur ein striktes `true` zählt. Workflow Captain speichert keine Einwilligung (SET-WC-03, E-S2, S11) |
 | `workflow_captain_retention_max_days` | Filter | Obergrenze der Aufbewahrung (180 im kostenlosen Kern; ein Add-on darf sie anheben) |
-| `workflow_captain_setting_<feld>` | Filter | Wert einer Einstellung des Registers (`docs/OPTIONS.md`); gewinnt, wird aber gegen Typ und Bereich geprüft |
+| `workflow_captain_setting_<feld>` | Filter | Wert einer Einstellung des Registers (`docs/OPTIONS.md`); gewinnt beim Lesen, wird gegen Typ und Bereich geprüft; der gespeicherte Wert bleibt unverändert (Speichern verwirft nichts). Ausgenommen: `delete_data_on_uninstall` |
+| `workflow_captain_setting_source_v1` | Filter | Wer eine per Filter gesetzte Einstellung festlegt (`string $source = '', string $key`), z. B. „dem Netzwerk-Administrator“; die Einstellungsseite nennt dann diese Quelle statt des Filternamens (seit Vertrag 0.2.0, SET-WC-20) |
 | `workflow_captain_settings_fields_v1` | Filter | Felder eines Add-ons in einem Reiter der Einstellungen (Abschnitt 5d); der Kern zeichnet sie, speichert sie aber nicht |
 
 ## 5a. Bausteine für Webhooks und n8n (für Add-ons)
