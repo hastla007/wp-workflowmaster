@@ -18,8 +18,8 @@ use WorkflowCaptain\Store\EventStore;
 use WorkflowCaptain\Store\WpdbEventStore;
 
 $GLOBALS['wfc_test_options'] = array();
-// The connector runtime is off by default (F-18a, contract 0.4.0); these tests stand in for Workflow Captain Pro with a
-// license, which returns true. The default itself is tested at WF-CONNECTOR-12 below.
+// The connector runtime is free by default until Workflow Captain Pro is published (decision of the owner 30.11.2026);
+// these tests stand in for Pro with a license, which returns true. The default itself is tested at WF-CONNECTOR-12.
 $wfc_pro_runtime = fn( $allowed, $key ) => true;
 $GLOBALS['wfc_test_filters']['workflow_captain_connector_runtime_allowed_v1'] = array( $wfc_pro_runtime );
 if ( ! function_exists( 'get_option' ) ) {
@@ -263,7 +263,7 @@ $reg_rt = new \WorkflowCaptain\Connector\ConnectorRegistry( new \WorkflowCaptain
 check( 'WF-CONNECTOR-12 runtime switch: a refused runtime keeps the connector off with its own reason', false === $reg_rt->add( conn_manifest( 'blocked-connector' ), new TestAdapter( 'blocked-connector' ) ) && \WorkflowCaptain\Connector\ConnectorRegistry::RUNTIME_NOT_ALLOWED === $reg_rt->reason( 'blocked-connector' ) );
 unset( $GLOBALS['wfc_test_filters']['workflow_captain_connector_runtime_allowed_v1'] );
 $reg_def = new \WorkflowCaptain\Connector\ConnectorRegistry( new \WorkflowCaptain\Adapter\AdapterRegistry(), fn() => array(), '0.1.0' );
-check( 'F-18a without Workflow Captain Pro (no filter) an own connector does not run (runtime_not_allowed, contract 0.4.0)', false === $reg_def->add( conn_manifest( 'free-connector' ), new TestAdapter( 'free-connector' ) ) && \WorkflowCaptain\Connector\ConnectorRegistry::RUNTIME_NOT_ALLOWED === $reg_def->reason( 'free-connector' ) );
+check( 'without Workflow Captain Pro (no filter) an own connector runs until Pro is published (decision of the owner 30.11.2026)', true === $reg_def->add( conn_manifest( 'free-connector' ), new TestAdapter( 'free-connector' ) ) );
 $GLOBALS['wfc_test_filters']['workflow_captain_connector_runtime_allowed_v1'] = array( fn( $allowed, $key ) => 1 );
 $reg_def = new \WorkflowCaptain\Connector\ConnectorRegistry( new \WorkflowCaptain\Adapter\AdapterRegistry(), fn() => array(), '0.1.0' );
 check( 'F-18a only a strict true allows the runtime (1 is not true)', false === $reg_def->add( conn_manifest( 'free-connector' ), new TestAdapter( 'free-connector' ) ) );

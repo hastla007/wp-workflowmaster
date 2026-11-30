@@ -85,15 +85,16 @@ final class ConnectorRegistry {
 			return $this->refuse( $key, self::CONTRACT_MAJOR, $manifest );
 		}
 		/**
-		 * Whether the runtime for own connectors may run on this site (WF-CONNECTOR-12). Off by default (F-18a,
-		 * decision of the owner 30.11.2026): Workflow Captain Pro returns true when its license allows it. The core
-		 * checks no license. Default false since contract 0.4.0 (before: true).
+		 * Whether the runtime for own connectors may run on this site (WF-CONNECTOR-12). Free by default while Workflow
+		 * Captain Pro is not published (decision of the owner 30.11.2026); the switch to false (F-18a) comes with Workflow
+		 * Captain Pro. Pro returns true only with its license. Only a strict true allows the runtime (contract 0.4.0).
+		 * The core checks no license.
 		 *
 		 * @since 0.3.0 (contract 0.2.0)
 		 * @param bool   $allowed
 		 * @param string $key Connector key.
 		 */
-		if ( ! function_exists( 'apply_filters' ) || true !== apply_filters( 'workflow_captain_connector_runtime_allowed_v1', false, $key ) ) {
+		if ( ! function_exists( 'apply_filters' ) || true !== apply_filters( 'workflow_captain_connector_runtime_allowed_v1', true, $key ) ) {
 			return $this->refuse( $key, self::RUNTIME_NOT_ALLOWED, $manifest );
 		}
 		$wrapped = new ConnectorAdapter( $adapter, $manifest, $this );
