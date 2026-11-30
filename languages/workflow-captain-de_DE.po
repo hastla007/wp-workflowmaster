@@ -2960,7 +2960,7 @@ msgstr "Wenn auf dieser Website etwas geschieht (zum Beispiel eine Bestellung, e
 msgid "Runs and logs:"
 msgstr "Läufe und Protokolle:"
 
-msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and canceled runs are deleted %s after they end; runs that still wait are kept until they end."
+msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end."
 msgstr "Jeder Lauf eines Ablaufs hält eine Kopie des Ereignisses und ein Protokoll seiner Schritte (Zustand und ein gekürztes Ergebnis, keine Nachrichteninhalte). Erledigte, fehlgeschlagene und abgebrochene Läufe werden nach %s ab ihrem Ende gelöscht; Läufe, die noch warten, bleiben bis zu ihrem Ende."
 
 msgid "Tags and notes:"

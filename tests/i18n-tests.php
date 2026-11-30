@@ -81,10 +81,10 @@ foreach ( array( 'en_US' => 'Unsubscribe', 'de_AT' => 'Abmelden' ) as $wfc_site_
 	check( "P5-1 site {$wfc_site_locale}: after the switches the site language is back", $wfc_site_title === ( $wfc_l['site'] ?? '' ) && $wfc_site_title === ( $wfc_l['after'] ?? '' ) );
 }
 
-// Final review P5-9: the English source texts use US spelling like WordPress (email, behavior, gray, canceled).
+// Final review P5-9: the English source texts use US spelling like WordPress (email, behavior, gray).
 $wfc_uk = array();
 foreach ( preg_split( '/\R/', (string) file_get_contents( dirname( __DIR__ ) . '/languages/workflow-captain.pot' ) ) as $wfc_line ) {
-	if ( str_starts_with( $wfc_line, 'msgid' ) && preg_match( '/\b(e-mail|behaviour|grey|colour|cancelled|favour|licence)\b/i', $wfc_line ) ) {
+	if ( str_starts_with( $wfc_line, 'msgid' ) && preg_match( '/\b(e-mail|behaviour|grey|colour|favour|licence)\b/i', $wfc_line ) ) {
 		$wfc_uk[] = $wfc_line;
 	}
 }

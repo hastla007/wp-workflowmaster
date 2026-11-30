@@ -169,7 +169,7 @@ return array (
     'Draft' => 'Entwurf',
     'Duplicate' => 'Duplizieren',
     'Duration' => 'Dauer',
-    'Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and canceled runs are deleted %s after they end; runs that still wait are kept until they end.' => 'Jeder Lauf eines Ablaufs hält eine Kopie des Ereignisses und ein Protokoll seiner Schritte (Zustand und ein gekürztes Ergebnis, keine Nachrichteninhalte). Erledigte, fehlgeschlagene und abgebrochene Läufe werden nach %s ab ihrem Ende gelöscht; Läufe, die noch warten, bleiben bis zu ihrem Ende.',
+    'Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end.' => 'Jeder Lauf eines Ablaufs hält eine Kopie des Ereignisses und ein Protokoll seiner Schritte (Zustand und ein gekürztes Ergebnis, keine Nachrichteninhalte). Erledigte, fehlgeschlagene und abgebrochene Läufe werden nach %s ab ihrem Ende gelöscht; Läufe, die noch warten, bleiben bis zu ihrem Ende.',
     'Else' => 'Sonst',
     'Email address' => 'E-Mail-Adresse',
     'Emergency pause' => 'Notfallpause',

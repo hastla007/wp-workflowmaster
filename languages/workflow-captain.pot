@@ -702,7 +702,7 @@ msgstr ""
 
 #. translators: %s: period for finished runs (e.g. "30 days")
 #: src/Privacy/PolicyText.php:60
-msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and canceled runs are deleted %s after they end; runs that still wait are kept until they end."
+msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end."
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:223

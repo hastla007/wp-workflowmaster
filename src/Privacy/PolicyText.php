@@ -57,7 +57,7 @@ final class PolicyText {
 		$out .= $p(
 			'<strong>' . __( 'Runs and logs:', 'workflow-captain' ) . '</strong> '
 			/* translators: %s: period for finished runs (e.g. "30 days") */
-			. sprintf( __( 'Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and canceled runs are deleted %s after they end; runs that still wait are kept until they end.', 'workflow-captain' ), self::days( Privacy::days( 'runs' ) ) )
+			. sprintf( __( 'Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end.', 'workflow-captain' ), self::days( Privacy::days( 'runs' ) ) )
 		);
 		$out .= $p(
 			'<strong>' . __( 'Tags and notes:', 'workflow-captain' ) . '</strong> '
