@@ -816,6 +816,9 @@ check( 'MINVER-1 database: MySQL 8.4 and MariaDB 11.4 only get a recommendation'
 check( 'MINVER-1 database: MySQL 9.7 and MariaDB 12.3 are good', array( 'status' => 'good', 'code' => 'ok' ) === Requirements::database( '9.7.0' ) && array( 'status' => 'good', 'code' => 'ok' ) === Requirements::database( '12.3.1-MariaDB' ) );
 check( 'MINVER-1 database: old MariaDB replication prefix is skipped, MariaDB is not compared with the MySQL limit', array( 'type' => 'mariadb', 'version' => '10.11.6' ) === Requirements::parse_db_server( '5.5.5-10.11.6-MariaDB' ) && 'old_server' === Requirements::database( '5.5.5-10.11.6-MariaDB' )['code'] && 'ok' === Requirements::database( '12.3.0-MariaDB' )['code'] );
 check( 'MINVER-1 database: unreadable version is no warning', array( 'status' => 'good', 'code' => 'unknown' ) === Requirements::database( '' ) );
+$wfc_req_src = (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Requirements.php' );
+$wfc_refuse  = substr( $wfc_req_src, (int) strpos( $wfc_req_src, 'public static function refuse(' ) );
+check( 'MINVER-1 refuse() builds the text only when it is shown (no translation call while plugins load, WordPress 6.7 notice)', ! preg_match( '/^\t\t\$\w+\s*=\s*self::message\(/m', $wfc_refuse ) && 2 === substr_count( $wfc_refuse, 'self::message( $php, $wordpress )' ) );
 $old_db = $good;
 $old_db['environment']['database'] = '8.4.3';
 $r = SiteHealth::evaluate( $old_db, $now );

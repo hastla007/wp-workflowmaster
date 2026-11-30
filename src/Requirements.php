@@ -113,19 +113,20 @@ final class Requirements {
 	 * the activation. Nothing else of the plugin is loaded.
 	 */
 	public static function refuse( $plugin_file, $php, $wordpress ) {
-		$text   = self::message( $php, $wordpress );
-		$notice = static function () use ( $text ) {
+		// The text is built when it is shown, not here: this runs while plugins load, and a translation call this early
+		// makes WordPress 6.7+ report "translation loading triggered too early" on every request of such a site.
+		$notice = static function () use ( $php, $wordpress ) {
 			if ( ! current_user_can( 'activate_plugins' ) ) {
 				return;
 			}
-			echo '<div class="notice notice-error"><p>' . esc_html( $text ) . '</p></div>';
+			echo '<div class="notice notice-error"><p>' . esc_html( self::message( $php, $wordpress ) ) . '</p></div>';
 		};
 		add_action( 'admin_notices', $notice );
 		add_action( 'network_admin_notices', $notice );
 		register_activation_hook(
 			$plugin_file,
-			static function () use ( $text ) {
-				wp_die( esc_html( $text ), esc_html__( 'Workflow Captain', 'workflow-captain' ), array( 'back_link' => true ) );
+			static function () use ( $php, $wordpress ) {
+				wp_die( esc_html( self::message( $php, $wordpress ) ), esc_html__( 'Workflow Captain', 'workflow-captain' ), array( 'back_link' => true ) );
 			}
 		);
 	}
