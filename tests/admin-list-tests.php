@@ -286,3 +286,16 @@ check( 'SET-WC-20 without a source the note names the filter', str_contains( \Wo
 $GLOBALS['wfc_test_filters']['workflow_captain_setting_source_v1'][] = static fn( $s, $k ) => 'batch' === $k ? 'the <b>network</b> administrator' : $s;
 check( 'SET-WC-20 with a source the note names it (tags stripped) and not the filter', str_contains( \WorkflowCaptain\Admin\SettingsPage::filter_note( 'batch', '40' ), 'Set by the network administrator to “40”' ) && ! str_contains( \WorkflowCaptain\Admin\SettingsPage::filter_note( 'batch', '40' ), 'workflow_captain_setting_batch' ) && str_contains( \WorkflowCaptain\Admin\SettingsPage::filter_note( 'kinds', 'x' ), 'workflow_captain_setting_kinds' ) );
 unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_source_v1'] );
+// Recheck P5 N2: a locked field says it is locked (by whom) with the value as the operator reads it, not the filter note.
+$wfc_sp = \WorkflowCaptain\Admin\SettingsPage::class;
+check( 'P5 N2 locked note without a source: "an add-on", the value by name (-1 = Off), no filter name', 'This value is locked (by an add-on) and cannot be changed here. Value in effect: “Off”.' === $wfc_sp::locked_note( 'quiet_hours_start', -1 ) && ! str_contains( $wfc_sp::locked_note( 'batch', 40 ), 'workflow_captain_setting_' ) );
+check( 'P5 N2 locked note: weekdays and notice kinds by name, not 127 or "failed, pause"', str_contains( $wfc_sp::locked_note( 'send_days', 127 ), 'Monday, Tuesday' ) && str_contains( $wfc_sp::locked_note( 'kinds', array( 'failed', 'pause' ) ), $wfc_sp::kind_labels()['failed'] . ', ' . $wfc_sp::kind_labels()['pause'] ) );
+$GLOBALS['wfc_test_filters']['workflow_captain_setting_source_v1'][] = static fn( $s, $k ) => 'batch' === $k ? 'the <b>network</b> administrator' : $s;
+check( 'P5 N2 locked note names the source (tags stripped)', 'This value is locked (by the network administrator) and cannot be changed here. Value in effect: “40”.' === $wfc_sp::locked_note( 'batch', 40 ) );
+unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_source_v1'] );
+$wfc_on = $wfc_sp::override_note( 'send_days', 'wfc-send_days', true, true, 31 );
+check( 'P5 N2 the locked note has the ID the fieldset points to and wins over the filter note', str_contains( $wfc_on, 'id="wfc-send_days-locked"' ) && str_contains( $wfc_on, 'locked (by an add-on)' ) && ! str_contains( $wfc_on, 'filter' ) );
+$wfc_on = $wfc_sp::override_note( 'quiet_hours_start', 'wfc-quiet_hours_start', false, true, -1 );
+check( 'P5 N2 a filtered field keeps the filter note, with the value by name; neither gives nothing', str_contains( $wfc_on, 'workflow_captain_setting_quiet_hours_start' ) && str_contains( $wfc_on, '“Off”' ) && ! str_contains( $wfc_on, '-1' ) && '' === $wfc_sp::override_note( 'batch', 'wfc-batch', false, false, 40 ) );
+$wfc_sp_src = (string) file_get_contents( dirname( __DIR__ ) . '/src/Admin/SettingsPage.php' );
+check( 'P5 N2 the locked fieldsets point to their note (general and messages tab, notice kinds)', 2 === substr_count( $wfc_sp_src, "'<fieldset disabled class=\"wfc-locked\" aria-describedby=\"' . esc_attr( \$id . '-locked' ) . '\">'" ) && str_contains( $wfc_sp_src, 'aria-describedby="wfc-kinds-locked"' ) && 3 === substr_count( $wfc_sp_src, 'echo self::override_note(' ) );

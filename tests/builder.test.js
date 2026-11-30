@@ -498,9 +498,48 @@ function check( label, ok ) {
 	} );
 	check( 'P5-2 the field of a finding is aria-invalid and described by its help and the sentence', 'true' === toField.invalid && 2 === toField.texts.length && toField.texts[ 0 ].includes( 'Site address or a capability.' ) && toField.texts[ 1 ].includes( 'Recipients: choose the site address.' ) );
 	check( 'P5-2 the subject field is marked too, the message field is not', 'true' === await page2.$eval( '.wfc-inspector input.regular-text', ( x ) => x.getAttribute( 'aria-invalid' ) ) && 0 === ( await page2.$$( '.wfc-inspector textarea[aria-invalid]' ) ).length );
+	check( 'P5 N1 after "Show in editor" the focus is on the first marked field, not on the page', await page2.evaluate( () => document.activeElement === document.querySelector( '.wfc-inspector [aria-invalid="true"]' ) && 'INPUT' === document.activeElement.tagName ) );
+	const invalidTo = await page2.evaluate( () => {
+		const sel = Array.from( document.querySelectorAll( '.wfc-inspector select' ) ).pop();
+		return { value: sel.value, text: sel.options[ sel.selectedIndex ].textContent, first: sel.options[ 0 ].value, count: sel.options.length };
+	} );
+	check( 'P5 N3 an unknown stored value of a select stays selected as "— (invalid: …)" before the valid options', 'nope' === invalidTo.value && '— (invalid: nope)' === invalidTo.text && 'nope' === invalidTo.first && 2 === invalidTo.count );
 	await page2.click( '.wfc-node[data-id="t"]' );
 	check( 'P2-7 the trigger "order paid" says that bank transfer and cash on delivery never fire it', ( await page2.$eval( '.wfc-event-hint', ( x ) => x.textContent ) ).includes( 'not for bank transfer' ) );
 	fs.unlinkSync( file2 );
+
+	// Recheck P5 N1: the link in the notice selects the node on the same editor without a reload; the codes stay marked.
+	const page3 = await browser.newPage();
+	page3.on( 'pageerror', ( e ) => errors.push( e.message ) );
+	const config3 = Object.assign( {}, config2, { selectNode: null } );
+	const notice = '<div class="notice"><a id="go" data-wfc-select="mail" href="?page=wfc&edit=3&select=mail">Show in editor<span class="screen-reader-text"> (node mail)</span></a> <a id="gone" data-wfc-select="gone" href="?page=wfc&edit=3&select=gone">Show in editor</a></div>';
+	const file3 = path.join( os.tmpdir(), 'wfc-builder-test3-' + process.pid + '.html' );
+	fs.writeFileSync( file3, html.replace( '<body>', '<body>' + notice ).replace( JSON.stringify( graph ), JSON.stringify( graph2 ) ).replace( JSON.stringify( config ), JSON.stringify( config3 ) ) );
+	await page3.goto( 'file://' + file3 + '?page=wfc&edit=3' );
+	await page3.evaluate( () => {
+		window.wfcMarker = 1;
+	} );
+	check( 'P5 N1 without "select" no node is selected', 0 === ( await page3.$$( '.wfc-node.is-selected' ) ).length );
+	await page3.click( '#go' );
+	const after = await page3.evaluate( () => ( {
+		marker: window.wfcMarker,
+		search: location.search,
+		selected: !! document.querySelector( '.wfc-node.is-selected[data-id="mail"]' ),
+		focusInvalid: document.activeElement === document.querySelector( '.wfc-inspector [aria-invalid="true"]' ),
+		invalid: document.querySelectorAll( '.wfc-inspector [aria-invalid="true"]' ).length,
+		problem: document.querySelectorAll( '.wfc-node.has-problem[data-id="mail"]' ).length,
+	} ) );
+	check( 'P5 N1 the link selects the node without a reload, its fields stay marked and get the focus', 1 === after.marker && '?page=wfc&edit=3' === after.search && after.selected && after.focusInvalid && after.invalid >= 2 && 1 === after.problem );
+	await page3.evaluate( () => {
+		const sel = Array.from( document.querySelectorAll( '.wfc-inspector select' ) ).pop();
+		sel.value = 'site_admin';
+		sel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	} );
+	const fixed = await page3.evaluate( () => ( { to: JSON.parse( document.getElementById( 'wfc-graph' ).value ).nodes[ 1 ].config.to, invalid: Array.from( document.querySelectorAll( '.wfc-inspector option' ) ).some( ( o ) => o.textContent.includes( 'invalid' ) ) } ) );
+	check( 'P5 N3 choosing a valid option replaces the unknown value', 'site_admin' === fixed.to && ! fixed.invalid );
+	await Promise.all( [ page3.waitForNavigation(), page3.click( '#gone' ) ] );
+	check( 'P5 N1 a link to a node that is gone is followed as a normal link', ( await page3.evaluate( () => location.search ) ).includes( 'select=gone' ) );
+	fs.unlinkSync( file3 );
 
 	check( 'no JavaScript errors', 0 === errors.length );
 	if ( errors.length ) {

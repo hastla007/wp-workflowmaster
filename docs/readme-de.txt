@@ -172,6 +172,9 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 * Die Beschreibung auf der Seite „Plugins“ ist englisch und übersetzt.
 * Seiten im Frontend prüfen den Plan der Worker-Warteschlange nicht mehr (mit Action Scheduler drei Datenbankabfragen weniger); Admin, Cron und WP-CLI tun es weiter.
 * Plugin Check meldet keine Fehler (wp_strip_all_tags() statt strip_tags(), Begründungen für die übrigen Escape-Hinweise).
+* Editor: „Im Editor zeigen“ im Hinweis nach Speichern, Import oder Veröffentlichen wählt den Knoten ohne Neuladen der Seite, sodass seine Felder als fehlerhaft markiert bleiben und den Fokus erhalten; in einem neuen Tab geöffnet, wird der Entwurf neu geprüft. Der Link nennt den Knoten für Screenreader.
+* Einstellungen: Ein Feld, das ein Add-on sperrt, sagt das („Dieser Wert ist gesperrt (von …) und kann hier nicht geändert werden“) mit dem Wert im Klartext, verknüpft mit der Feldgruppe; Hinweise an gefilterten Feldern zeigen den Wert ebenfalls im Klartext (z. B. „Aus“ statt -1, Wochentage statt 127).
+* Editor: Ein gespeicherter Wert, der keine Option des Feldes ist, erscheint als „— (ungültig: …)“, statt wie die erste gültige Option auszusehen.
 * Rückgängig auf der Einstellungsseite wird nur angeboten, wenn es etwas wiederherstellen würde; sind alle Felder seitdem erneut geändert oder gesperrt, meldet es „Nichts wiederherzustellen“ und behält die Sicherung (wie WP-CLI).
 * Datenschutz: Die Löschung einer E-Mail-Adresse entfernt auch ihren Fingerabdruck aus der Sicherung der Einstellungen für „Rückgängig“.
 * Länderprofile: Sperrt ein Add-on ein Ende der Ruhezeit, lässt sich das andere Ende allein übernehmen, wenn das gesperrte einen Wert hat; schaltet das gesperrte Ende die Ruhezeit aus, sagt das Profil das (pair_locked), statt beide Enden zu verlangen.
