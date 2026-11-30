@@ -388,6 +388,11 @@ msgstr ""
 msgid "Automated workflows"
 msgstr ""
 
+#. Description of the plugin
+#: workflow-captain.php
+msgid "Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably."
+msgstr ""
+
 #: src/Admin/SetupWizard.php:406
 msgid "Back"
 msgstr ""

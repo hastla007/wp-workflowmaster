@@ -92,6 +92,7 @@ return array (
     'Attempts' => 'Versuche',
     'Austria' => 'Österreich',
     'Automated workflows' => 'Automatisierte Abläufe',
+    'Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably.' => 'Automatisierungsbaukasten der Captain Suite: Ereignisse speichern, Workflows im visuellen Editor bauen und zuverlässig ausführen.',
     'Back' => 'Zurück',
     'Backup of the settings for “undo” (kept 30 days)' => 'Sicherung der Einstellungen für „Rückgängig“ (30 Tage aufbewahrt)',
     'Building blocks' => 'Bausteine',

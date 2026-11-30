@@ -6,7 +6,7 @@
  *   php bin/make-pot.php --check   exit 1 if the file is missing strings or lists strings no longer used
  *
  * Reads __(), _e(), esc_html__(), esc_html_e(), esc_attr__(), esc_attr_e(), _x(), _n() with literal strings and the
- * text domain "workflow-captain", and "translators:" comments right before a call.
+ * text domain "workflow-captain", and "translators:" comments right before a call, plus the Description of the plugin header.
  *
  * @package WorkflowCaptain
  */
@@ -96,12 +96,19 @@ foreach ( $files as $rel ) {
 		$comment = null;
 	}
 }
+// The plugin header: WordPress translates the description on the plugins screen with the plugin's text domain.
+if ( preg_match( '/^[ \t\/*#@]*Description:\s*(.+)$/mi', (string) file_get_contents( $root . '/workflow-captain.php' ), $m ) ) {
+	$entries[ "\x04" . trim( $m[1] ) ] = array( 'msgid' => trim( $m[1] ), 'context' => null, 'plural' => null, 'refs' => array( 'workflow-captain.php' ), 'comments' => array(), 'note' => 'Description of the plugin' );
+}
 ksort( $entries );
 
 $esc = static fn( string $s ): string => '"' . str_replace( array( '\\', '"', "\n", "\t" ), array( '\\\\', '\\"', '\\n', '\\t' ), $s ) . '"';
 $out = "# Copyright (C) Captain Suite\n# This file is distributed under the GPL-2.0-or-later.\nmsgid \"\"\nmsgstr \"\"\n\"Project-Id-Version: Workflow Captain\\n\"\n\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n\"X-Domain: workflow-captain\\n\"\n";
 foreach ( $entries as $e ) {
 	$out .= "\n";
+	if ( isset( $e['note'] ) ) {
+		$out .= '#. ' . $e['note'] . "\n";
+	}
 	foreach ( array_keys( $e['comments'] ) as $c ) {
 		$out .= '#. translators: ' . $c . "\n";
 	}

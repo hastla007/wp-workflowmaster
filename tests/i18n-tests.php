@@ -89,3 +89,9 @@ foreach ( preg_split( '/\R/', (string) file_get_contents( dirname( __DIR__ ) . '
 	}
 }
 check( 'P5-9 no British spelling or "e-mail" in the source texts', array() === $wfc_uk );
+
+// Final review P6-8: the plugin header describes the plugin in English, like the readme, and is in the POT.
+preg_match( '/^ \* Description:\s*(.+)$/m', $wfc_main, $wfc_desc );
+$wfc_desc = trim( $wfc_desc[1] ?? '' );
+check( 'P6-8 the plugin header description is the English short description of the readme', '' !== $wfc_desc && str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/readme.txt' ), "\n" . $wfc_desc . "\n" ) );
+check( 'P6-8 the header description is in the POT, so WordPress can show it translated', str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/languages/workflow-captain.pot' ), "#. Description of the plugin\n#: workflow-captain.php\nmsgid \"" . $wfc_desc . "\"\n" ) );

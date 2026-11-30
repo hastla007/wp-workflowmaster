@@ -3271,3 +3271,6 @@ msgstr "Festgelegt von %1$s auf „%2$s“. Der Wert im Feld bleibt gespeichert;
 
 msgid "Please correct the following:"
 msgstr "Bitte Folgendes korrigieren:"
+
+msgid "Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably."
+msgstr "Automatisierungsbaukasten der Captain Suite: Ereignisse speichern, Workflows im visuellen Editor bauen und zuverlässig ausführen."

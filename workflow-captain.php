@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Workflow Captain
  * Plugin URI:        https://github.com/hastla007/wp-workflowmaster
- * Description:       Automatisierungsbaukasten der Captain Suite. Diese Fassung enthält den Ereignis-Abnehmer (Consumer): Speicher, Wiederholung, Schleifenschutz und die Anmeldeschnittstelle für Adapter.
+ * Description:       Automation toolkit of the Captain Suite: store events, build workflows in a visual editor and run them reliably.
  * Version:           0.2.0
  * Requires at least: 7.0
  * Requires PHP:      8.5
