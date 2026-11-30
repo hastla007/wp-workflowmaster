@@ -126,6 +126,32 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 
 == Changelog ==
 
+= Unreleased =
+* „Nachricht an Benutzer“ hat eine Art: Transaktion (Vorgabe, auch für bestehende Workflows) oder Werbung. Werbenachrichten gehen nur hinaus, wenn ein anderes Plugin die Einwilligung über den Filter workflow_captain_has_consent_v1 bestätigt, nie nach einer Abmeldung und immer mit signiertem Abmeldelink und List-Unsubscribe-Kopfzeilen. Abmeldezeile und Abmeldeseite erscheinen in der Sprache des Empfängers.
+* Englische Quelltexte; deutsche Übersetzungen de_DE (du) und de_DE_formal (Sie) liegen bei und gelten auch für de_AT, de_CH und andere deutsche Sprachvarianten.
+* „Beim Löschen des Plugins alle Daten entfernen“ lässt sich nur mit dem eingetippten Bestätigungswort (LÖSCHEN oder DELETE) einschalten, in WP-CLI mit --confirm; Rückgängig, Import und andere Werkzeuge schalten es nie ein.
+* `wp workflow-captain process` ohne `--limit` nutzt jetzt die Einstellung „Ereignisse und Schritte je Worker-Durchlauf“ (Vorgabe 25) statt fest 100. Mit `--limit=100` im System-Cron bleibt der bisherige Durchsatz.
+* Das Speichern der Einstellungsseiten braucht jetzt das Recht manage_workflow_captain (wie Import, Zurücksetzen und Rückgängig).
+* Datenschutz: Export und Löschung personenbezogener Daten von WordPress erfassen jetzt Adressen in den Empfängern der Hinweise und in der Sicherung der Einstellungen.
+* Datenschutz: Export und Löschung erfassen jetzt auch Markierungen und Notizen an einem Benutzer, und der Export nennt eine Abmeldung (bleibt bei einer Löschung erhalten, damit keine Werbung mehr hinausgeht; verschwindet mit dem Konto).
+* Datenschutz: ein Textvorschlag für die Datenschutzerklärung (Einstellungen → Datenschutz, markiert „vor der Verwendung rechtlich prüfen lassen“), mit den Aufbewahrungsfristen aus den Einstellungen.
+* Einrichtungsassistent (Workflow Captain → Einrichtung): Länderprofil als Vorschlag mit vorher/nachher, Absender und Fußzeile, ein erstes Rezept als Entwurf. Gespeichert wird erst mit „Übernehmen und Einrichtung abschließen“; jeder Schritt lässt sich überspringen.
+* Neue Einstellung „Markierungen und Notizen löschen nach (Tagen)“ (0 = keine Frist, das bisherige Verhalten).
+* Korrekturen: Das erste Speichern der Einstellungen protokolliert nicht mehr jedes Feld als geändert; Absender-Einstellungen erscheinen im Änderungsprotokoll, Absender- und Antwortadresse sind dort maskiert; ein Platz der Tagesgrenze geht bei einer fehlgeschlagenen Mail an den Tag zurück, an dem er genommen wurde; Zeitplanliste und Rückgängig zeigen Zeiten in der Zeitzone von Workflow Captain; Zurücksetzen kennt die Bereiche Allgemein und Nachrichten.
+* Versandregeln für Nachrichten an Kunden: Ruhezeit, Versandtage und eine Grenze für Nachrichten je Kunde und Tag. Außerhalb des Fensters wartet eine Nachricht; über der Grenze wartet sie auf den nächsten Tag oder wird übersprungen (Einstellung).
+* Absendername, Absenderadresse, Antwortadresse und eine Fußzeile für Nachrichten (Einstellungen → Nachrichten); leere Felder behalten das bisherige Verhalten.
+* Eigene Zeitzone von Workflow Captain für Zeitpläne, Wartezeiten in Tagen, die Ruhezeit, die Tagesgrenze und die Zeiten im Admin (leer: die Zeitzone von WordPress).
+* Ausführliches Schrittprotokoll zur Fehlersuche; es schaltet sich nach 7 Tagen von selbst auf normal zurück.
+* „Nachricht an Benutzer“ kann bis zu zehn Sprachfassungen haben: Die Profilsprache des Empfängers wählt eine aus, und Platzhalter mit |date, |day, |number und |money schreiben in dieser Sprache.
+* Pro-Hinweise (eine graue Textzeile am Ende eines Einstellungsreiters, abschaltbar; keine Werbung, keine Daten werden gesendet) und Felder von Add-ons in den Einstellungsreitern.
+* Für Entwickler: Adapter-Vertrag 0.3.0. Vertrag 0.2.0 brachte Suspend, Halt und Waiting und die Hooks workflow_captain_waiting_v1, workflow_captain_has_consent_v1 und workflow_captain_settings_fields_v1; Vertrag 0.3.0 ergänzt workflow_captain_setting_source_v1, workflow_captain_setting_locked_v1 und workflow_captain_unsubscribed_v1. Jeder Hook nennt seine Plugin- und Vertragsversion (@since und docs/SDK.md).
+* Korrektur: Abmeldeseite und Abmeldezeile sind wieder deutsch für Empfänger mit de_AT, de_CH, de_CH_informal und anderen deutschen Sprachvarianten (die deutsche Ersatzsprache ging nach dem Wechsel in die Sprache des Empfängers verloren).
+* Korrektur: Ohne die PHP-Erweiterung intl stehen Zahlen und Beträge für die Schweiz und Liechtenstein als 1’234.56 (vorher 1.234,56).
+* Einrichtungsassistent: „Schritt überspringen“ und „Zurück“ funktionieren auch bei einer ungültigen Adresse im Formular; Fehler stehen oben im Schritt, werden Screenreadern angesagt und verlinken auf ihr Feld.
+* Die Beschreibung auf der Seite „Plugins“ ist englisch und übersetzt.
+* Seiten im Frontend prüfen den Plan der Worker-Warteschlange nicht mehr (mit Action Scheduler drei Datenbankabfragen weniger); Admin, Cron und WP-CLI tun es weiter.
+* Plugin Check meldet keine Fehler (wp_strip_all_tags() statt strip_tags(), Begründungen für die übrigen Escape-Hinweise).
+
 = 0.2.0 =
 * Mindestversionen: PHP 8.5 und WordPress 7.0; darunter bleibt das Plugin mit einem Hinweis inaktiv. Der WooCommerce-Adapter braucht WooCommerce 11.2.2. Website-Zustand empfiehlt ein Update, wenn der Datenbankserver älter als MySQL 9.7 bzw. MariaDB 12.3 ist (keine Sperre).
 * Workflow-Engine: Workflows, Versionen, Läufe, Schritte, Bedingungen, Wartezeiten, Aktionen der Version 1.

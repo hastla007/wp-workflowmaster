@@ -31,3 +31,20 @@ check( 'SET-WC-36 wp workflow-captain process without --limit uses the batch set
 
 check( 'Decision 24.11.2026: sender and reply-to address are named in the export, case-insensitive', array( 'Sender address of the messages', 'Reply-to address of the messages' ) === Privacy::sender_roles( array( 'sender_email' => 'Shop@X.example', 'reply_to' => 'shop@x.example' ), ' shop@x.example ' ) && array() === Privacy::sender_roles( array( 'sender_email' => 'a@x.example', 'reply_to' => '' ), 'b@x.example' ) && array() === Privacy::sender_roles( array( 'sender_email' => '', 'reply_to' => '' ), '' ) );
 check( 'Decision 24.11.2026: the eraser keeps the sender settings and reports them as retained', str_contains( $wfc_priv, "'items_retained' => \$kept" ) && ! preg_match( '/update_option\(\s*\\\\?WorkflowCaptain\\\\Messages::OPTION/', $wfc_priv ) );
+
+// Final review P6-5 and P6-6: the changelog names the features and the contract, carries no internal note, the German
+// readme has the same section, and the release checklist blocks on the legal review.
+$wfc_rm      = (string) file_get_contents( dirname( __DIR__ ) . '/readme.txt' );
+$wfc_rm_de   = (string) file_get_contents( dirname( __DIR__ ) . '/docs/readme-de.txt' );
+$wfc_unrel   = (string) strstr( (string) strstr( $wfc_rm, '== Changelog ==' ), '= 0.2.0 =', true );
+$wfc_unrel_d = (string) strstr( (string) strstr( $wfc_rm_de, '== Changelog ==' ), '= 0.2.0 =', true );
+$wfc_missing = array();
+foreach ( array( 'quiet time', 'sending days', 'per customer and day', 'reply-to address and a footer', 'Own time zone', 'Detailed step log', 'language versions', 'Pro hints', 'fields of add-ons', 'Developer: adapter contract 0.3.0', 'workflow_captain_waiting_v1', 'workflow_captain_settings_fields_v1', 'workflow_captain_setting_source_v1', 'workflow_captain_setting_locked_v1', 'workflow_captain_unsubscribed_v1', 'workflow_captain_has_consent_v1' ) as $wfc_term ) {
+	if ( ! str_contains( $wfc_unrel, $wfc_term ) ) {
+		$wfc_missing[] = $wfc_term;
+	}
+}
+check( 'P6-5 the changelog of the coming version names the new features and contracts 0.2.0 and 0.3.0' . ( $wfc_missing ? ': ' . implode( ', ', $wfc_missing ) : '' ), array() === $wfc_missing );
+check( 'P6-5 no internal legal-review note in the public changelog', ! str_contains( $wfc_rm, 'legal review before publishing' ) );
+check( 'P6-5 docs/readme-de.txt has the section of the coming version with the same contract line', '' !== $wfc_unrel_d && str_contains( $wfc_unrel_d, 'Adapter-Vertrag 0.3.0' ) && str_contains( $wfc_unrel_d, 'Ruhezeit' ) && ! str_contains( $wfc_rm_de, 'legal review before publishing' ) );
+check( 'P6-6 the release checklist has a blocking line for the legal review (unsubscribe, privacy text, retention periods)', 1 === preg_match( '/^- \[ \] \*\*Rechtsprüfung beantwortet und eingetragen \(blockierend\):\*\*.*RP-05.*RP-09.*RP-08/m', (string) file_get_contents( dirname( __DIR__ ) . '/docs/RELEASE-CHECKLIST.md' ) ) );

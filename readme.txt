@@ -128,7 +128,7 @@ None. Workflow Captain does not call any external service.
 == Changelog ==
 
 = Unreleased =
-* "Message to user" has a kind: transaction (default, also for existing workflows) or promotional. Promotional messages are sent only when another plugin confirms consent through the filter workflow_captain_has_consent_v1, never after an unsubscribe, and always with a signed unsubscribe link and List-Unsubscribe headers. The unsubscribe line and page are in the recipient's language. Wording: legal review before publishing.
+* "Message to user" has a kind: transaction (default, also for existing workflows) or promotional. Promotional messages are sent only when another plugin confirms consent through the filter workflow_captain_has_consent_v1, never after an unsubscribe, and always with a signed unsubscribe link and List-Unsubscribe headers. The unsubscribe line and page are in the recipient's language.
 * English source strings; German translations de_DE (du) and de_DE_formal (Sie) included, also used for de_AT, de_CH and other German locales.
 * "Delete all data when the plugin is deleted" can only be switched on by typing the confirmation word (LÖSCHEN or DELETE), in WP-CLI with --confirm; undo, import and other tools never switch it on.
 * `wp workflow-captain process` without `--limit` now uses the setting "Events and steps per worker pass" (default 25) instead of a fixed 100. Add `--limit=100` to your system cron to keep the previous throughput.
@@ -137,8 +137,21 @@ None. Workflow Captain does not call any external service.
 * Privacy: the export and erasure now also cover tags and notes on a user, and the export names an unsubscribe record (kept on erasure so no marketing goes out again; removed with the account).
 * Privacy: a suggested text for the privacy policy (Settings → Privacy, marked "have it checked legally before use"), with the retention periods filled in from the settings.
 * Setup wizard (Workflow Captain → Setup): country profile as a proposal with before/after, sender and footer, a first recipe as a draft. Nothing is saved until "Apply"; every step can be skipped.
-* New setting "Keep tags and notes" (days, 0 = no limit, the previous behaviour).
+* New setting "Delete tags and notes after (days)" (0 = no period, the previous behavior).
 * Fixes: the first save of the settings no longer logs every field as changed; sender settings appear in the change log, sender and reply-to addresses are masked there; a daily-limit slot of a failed mail goes back to the day it was taken; schedule list and undo show times in the Workflow Captain time zone; reset knows the sections General and Messages.
+* Sending rules for messages to customers: quiet time, sending days and a limit of messages per customer and day. Outside the window a message waits; over the limit it waits for the next day or is skipped (setting).
+* Sender name, sender address, reply-to address and a footer for messages (Settings → Messages); empty fields keep the previous behavior.
+* Own time zone of Workflow Captain for schedules, delays in days, the quiet time, the daily limit and the times shown in the admin (empty: the time zone of WordPress).
+* Detailed step log for finding a problem; it switches back to normal by itself after 7 days.
+* "Message to user" can have up to ten language versions: the recipient's profile language picks one, and placeholders with |date, |day, |number and |money write in that language.
+* Pro hints (a gray line of text at the end of a settings tab, can be switched off; no ads, no data sent) and fields of add-ons in the settings tabs.
+* Developer: adapter contract 0.3.0. Contract 0.2.0 added Suspend, Halt and Waiting and the hooks workflow_captain_waiting_v1, workflow_captain_has_consent_v1 and workflow_captain_settings_fields_v1; contract 0.3.0 adds workflow_captain_setting_source_v1, workflow_captain_setting_locked_v1 and workflow_captain_unsubscribed_v1. Every hook names its plugin and contract version (@since and docs/SDK.md).
+* Fix: the unsubscribe page and line are German again for recipients with de_AT, de_CH, de_CH_informal and other German locales (the German fallback was lost after switching to the recipient's language).
+* Fix: without the PHP extension intl, numbers and amounts for Switzerland and Liechtenstein are written as 1’234.56 (before: 1.234,56).
+* Setup wizard: "Skip this step" and "Back" work even with an invalid address in the form; errors are listed at the top of the step, announced to screen readers and linked to their fields.
+* The plugin description on the Plugins screen is English and translated.
+* Front-end pages no longer check the plan of the worker queue (three database queries fewer with Action Scheduler); the admin, cron and WP-CLI still do.
+* Plugin Check reports no errors (wp_strip_all_tags() instead of strip_tags(), reasons for the remaining escaping notes).
 
 = 0.2.0 =
 * Minimum versions: PHP 8.5 and WordPress 7.0; below that the plugin stays inactive with a notice. The WooCommerce adapter needs WooCommerce 11.2.2. Site Health recommends an update when the database server is older than MySQL 9.7 or MariaDB 12.3 (no block).
