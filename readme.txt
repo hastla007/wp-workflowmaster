@@ -172,6 +172,9 @@ None. Workflow Captain does not call any external service.
 * The plugin description on the Plugins screen is English and translated.
 * Front-end pages no longer check the plan of the worker queue (three database queries fewer with Action Scheduler); the admin, cron and WP-CLI still do.
 * Plugin Check reports no errors (wp_strip_all_tags() instead of strip_tags(), reasons for the remaining escaping notes).
+* Editor: "Show in editor" in the notice after saving, importing or publishing selects the node without reloading the page, so its fields stay marked as invalid and get the focus; opened in a new tab, the draft is checked again. The link names the node for screen readers.
+* Settings: a field an add-on locks says so ("This value is locked (by …) and cannot be changed here") with the value by name, linked to the field group; notes on filtered fields show the value by name too (e.g. "Off" instead of -1, weekdays instead of 127).
+* Editor: a stored value that is not one of a field's options is shown as "— (invalid: …)" instead of looking like the first valid option.
 
 = 0.2.0 =
 * Minimum versions: PHP 8.5 and WordPress 7.0; below that the plugin stays inactive with a notice. The WooCommerce adapter needs WooCommerce 11.2.2. Site Health recommends an update when the database server is older than MySQL 9.7 or MariaDB 12.3 (no block).

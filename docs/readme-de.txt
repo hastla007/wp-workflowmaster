@@ -171,6 +171,9 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 * Die Beschreibung auf der Seite „Plugins“ ist englisch und übersetzt.
 * Seiten im Frontend prüfen den Plan der Worker-Warteschlange nicht mehr (mit Action Scheduler drei Datenbankabfragen weniger); Admin, Cron und WP-CLI tun es weiter.
 * Plugin Check meldet keine Fehler (wp_strip_all_tags() statt strip_tags(), Begründungen für die übrigen Escape-Hinweise).
+* Editor: „Im Editor zeigen“ im Hinweis nach Speichern, Import oder Veröffentlichen wählt den Knoten ohne Neuladen der Seite, sodass seine Felder als fehlerhaft markiert bleiben und den Fokus erhalten; in einem neuen Tab geöffnet, wird der Entwurf neu geprüft. Der Link nennt den Knoten für Screenreader.
+* Einstellungen: Ein Feld, das ein Add-on sperrt, sagt das („Dieser Wert ist gesperrt (durch …) und kann hier nicht geändert werden“) mit dem Wert im Klartext, verknüpft mit der Feldgruppe; Hinweise an gefilterten Feldern zeigen den Wert ebenfalls im Klartext (z. B. „Aus“ statt -1, Wochentage statt 127).
+* Editor: Ein gespeicherter Wert, der keine Option des Feldes ist, erscheint als „— (ungültig: …)“, statt wie die erste gültige Option auszusehen.
 
 = 0.2.0 =
 * Mindestversionen: PHP 8.5 und WordPress 7.0; darunter bleibt das Plugin mit einem Hinweis inaktiv. Der WooCommerce-Adapter braucht WooCommerce 11.2.2. Website-Zustand empfiehlt ein Update, wenn der Datenbankserver älter als MySQL 9.7 bzw. MariaDB 12.3 ist (keine Sperre).
