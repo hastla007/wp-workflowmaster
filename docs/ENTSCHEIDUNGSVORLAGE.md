@@ -148,7 +148,7 @@ Bei F-10, F-06, F-08, F-02, F-03, F-14, F-21, F-11 und den Widersprüchen folgen
 
 ## Ohne Entscheidung nachzuziehen (redaktionell)
 
-Diese Stellen der Spezifikation sind durch frühere Entscheidungen veraltet. Ich ziehe sie mit der Abnahme nach; eine Antwort ist nicht nötig:
+Diese Stellen der Spezifikation waren durch frühere Entscheidungen veraltet. **Erledigt in Spezifikation 1.0.0-draft.15 (30.11.2026)**, ohne neue Entscheidung; eine Antwort ist nicht nötig. Dazu kamen der `status` der Review-Befehle in `catalog/actions-v1.json`, R-13.7 (gebauter Name `WORKFLOW_CAPTAIN_CONTRACT_VERSION`, Bestätigung bleibt F-03) und die Verweise auf die aktuelle Fassung in `SDK.md`, `PROVIDERS.md`, `KOMPATIBILITAET.md` und `README.md`. Offene Fragen sind dort nur mit Stand und Verweis auf diese Vorlage versehen:
 
 - 10.2: `workflow.custom_connectors` und `workflow.multisite_network` „nicht reserviert“ (F-01, entschieden 16.11.2026); `workflow.delays` entfällt; `workflow.branding` neu (E-S8).
 - R-10.1: „Welches Recht … ist offen (F-09)“ (entschieden 24.11.2026).
