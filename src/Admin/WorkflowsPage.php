@@ -661,9 +661,13 @@ final class WorkflowsPage {
 				echo ' <button class="button" name="do" value="restore">' . esc_html__( 'Restore', 'workflow-captain' ) . '</button>';
 			} else {
 				// Recheck P2 (owner decision 30.11.2026): a paused workflow keeps its open runs held when archived.
-				$ask = EngineStore::WF_PAUSED === $wf['status']
-					? __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. It is paused, so its open runs stay held: resume or cancel each one in its run view.', 'workflow-captain' )
-					: __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. Its open runs finish.', 'workflow-captain' );
+				if ( EngineStore::WF_DRAFT === $wf['status'] ) {
+					$ask = __( 'Archive workflow? It was never published, so it has no runs.', 'workflow-captain' ); // Second recheck P5.
+				} else {
+					$ask = EngineStore::WF_PAUSED === $wf['status']
+						? __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. It is paused, so its open runs stay held: resume or cancel each one in its run view.', 'workflow-captain' )
+						: __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. Its open runs finish.', 'workflow-captain' );
+				}
 				echo ' <button class="button button-link-delete" name="do" value="archive" onclick="return confirm(\'' . esc_js( $ask ) . '\')">' . esc_html__( 'Archive', 'workflow-captain' ) . '</button>';
 			}
 		}
@@ -882,7 +886,7 @@ final class WorkflowsPage {
 		if ( self::held_by_pause( $run, $wf ) ) {
 			$meta[ __( 'Held', 'workflow-captain' ) ] = esc_html__( 'Held: the workflow is paused. Its open steps continue when the workflow is resumed.', 'workflow-captain' );
 		}
-		$test = self::test_run_text( $context, in_array( $run['state'], EngineStore::RUN_OPEN, true ) );
+		$test = self::test_run_text( $context, in_array( $run['state'], EngineStore::RUN_OPEN, true ), $store->steps_for_run( $run['id'] ) );
 		if ( '' !== $test ) {
 			$meta[ __( 'Test run', 'workflow-captain' ) ] = esc_html( $test );
 		}
@@ -1155,12 +1159,21 @@ final class WorkflowsPage {
 	/**
 	 * "Test run" in the run view (final review P2-4): the test mode in effect for the run, empty for a live run. An open
 	 * run follows the stricter of its start mode and the site's mode now (TestMode::of_run(), recheck P2-G3); a finished
-	 * run shows the mode it started in.
+	 * run shows the stricter of the mode it started in and the mode its steps were run in (second recheck P2).
 	 *
-	 * @param array<string,mixed> $context Context of the run.
+	 * @param array<string,mixed>            $context Context of the run.
+	 * @param array<int,array<string,mixed>> $steps   From EngineStore::steps_for_run().
 	 */
-	public static function test_run_text( array $context, bool $open = false ): string {
+	public static function test_run_text( array $context, bool $open = false, array $steps = array() ): string {
 		$mode = $open ? \WorkflowCaptain\TestMode::of_run( $context ) : ( $context[ \WorkflowCaptain\TestMode::CONTEXT_KEY ] ?? null );
+		foreach ( $steps as $step ) {
+			$result = is_array( $step['result'] ?? null ) ? $step['result'] : array();
+			if ( 'test_mode' === ( $result['skipped'] ?? null ) ) {
+				$mode = \WorkflowCaptain\TestMode::DRY;
+			} elseif ( 'redirect' === ( $result['test_mode'] ?? null ) && \WorkflowCaptain\TestMode::DRY !== $mode ) {
+				$mode = \WorkflowCaptain\TestMode::REDIRECT;
+			}
+		}
 		if ( \WorkflowCaptain\TestMode::REDIRECT === $mode ) {
 			return __( 'Yes: messages go to the test address.', 'workflow-captain' );
 		}

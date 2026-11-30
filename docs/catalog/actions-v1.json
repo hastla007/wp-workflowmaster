@@ -34,7 +34,8 @@
       "network_safe": true,
       "skip_reasons": [
         "recipient_not_allowed",
-        "no_recipient"
+        "no_recipient",
+        "test_mode"
       ]
     },
     {

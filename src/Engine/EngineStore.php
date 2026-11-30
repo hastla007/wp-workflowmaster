@@ -3,6 +3,11 @@
  * Storage of the workflow engine: workflows with draft graph, immutable published versions, runs, steps, tags and
  * notes. One set of tables per site (R-12.6).
  *
+ * Implemented only by the core (WpdbEngineStore). Not for implementation by add-ons: methods may be added in any
+ * version (for example hold_runs() in 0.3.0). Add-ons use the documented SDK classes instead.
+ *
+ * @internal
+ *
  * @package WorkflowCaptain
  */
 

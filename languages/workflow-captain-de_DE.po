@@ -3504,7 +3504,7 @@ msgid "an add-on"
 msgstr "einem Add-on"
 
 msgid "This value is locked (by %1$s) and cannot be changed here. Value in effect: “%2$s”."
-msgstr "Dieser Wert ist gesperrt (von %1$s) und kann hier nicht geändert werden. Gültiger Wert: „%2$s“."
+msgstr "Dieser Wert ist gesperrt (von %1$s) und kann hier nicht geändert werden. Es gilt: „%2$s“."
 
 msgid "Newer entries"
 msgstr "Neuere Einträge"
@@ -3674,3 +3674,7 @@ msgstr "Archivieren eines pausierten Workflows hält seine offenen Läufe weiter
 
 msgid "The workflow was archived while it was paused, so this run stays held. Resume or cancel it here."
 msgstr "Der Workflow wurde archiviert, während er pausiert war, daher bleibt dieser Lauf angehalten. Setze ihn hier fort oder brich ihn ab."
+
+#: src/Admin/WorkflowsPage.php
+msgid "Archive workflow? It was never published, so it has no runs."
+msgstr "Workflow archivieren? Er wurde nie veröffentlicht und hat deshalb keine Läufe."
