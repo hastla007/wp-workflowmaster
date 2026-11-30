@@ -226,11 +226,19 @@ interface EngineStore {
 	/** @return array<int,array<string,mixed>> */
 	public function notes_for( string $product, string $subject_type, string $subject_id ): array;
 
-	/** @return array<int,array<string,mixed>> Runs whose context actor is this user (R-12.5). */
-	public function runs_by_actor( int $user_id, int $limit, int $offset ): array;
+	/**
+	 * Runs whose copy of the event names this user (R-12.5, C-13): as actor, as object (subject of type "user") or in
+	 * a data field "…user_id" (Privacy\UserRef). Ordered by id; $offset counts matching runs.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function runs_by_user( int $user_id, int $limit, int $offset ): array;
 
-	/** Removes the user from the context of every run. Returns the count. */
-	public function anonymize_runs( int $user_id, string $now ): int;
+	/**
+	 * Removes the user from the context of every run: only the actor where the user is only the actor, actor and data
+	 * where the user is the object or named in data. Returns the count of runs changed.
+	 */
+	public function anonymize_runs_of_user( int $user_id, string $now ): int;
 
 	/** Deletes finished runs (and their steps) last updated before $before. */
 	public function delete_runs_older( array $states, string $before ): int;

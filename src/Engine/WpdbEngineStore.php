@@ -7,6 +7,8 @@
 
 namespace WorkflowCaptain\Engine;
 
+use WorkflowCaptain\Privacy\UserRef;
+
 defined( 'ABSPATH' ) || exit;
 
 final class WpdbEngineStore implements EngineStore {
@@ -559,23 +561,82 @@ final class WpdbEngineStore implements EngineStore {
 
 	// ----- Privacy --------------------------------------------------------------------------------------------
 
-	public function runs_by_actor( int $user_id, int $limit, int $offset ): array {
-		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$this->t( 'runs' )} WHERE actor_user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d", $user_id, $limit, $offset ), ARRAY_A );
-		return array_map( array( self::class, 'run_row' ), (array) $rows );
+	public function runs_by_user( int $user_id, int $limit, int $offset ): array {
+		if ( $user_id <= 0 || $limit <= 0 ) {
+			return array();
+		}
+		$found = array();
+		$skip  = max( 0, $offset );
+		$last  = 0;
+		// The LIKE conditions only narrow the rows; UserRef::find() decides (exact, also for paging).
+		$like = UserRef::like_patterns( $user_id );
+		do {
+			$rows = $this->db->get_results(
+				$this->db->prepare(
+					"SELECT * FROM {$this->t( 'runs' )} WHERE id > %d AND ( actor_user_id = %d OR context LIKE %s OR context LIKE %s OR context LIKE %s OR ( context LIKE %s AND context LIKE %s ) ) ORDER BY id ASC LIMIT 200",
+					$last,
+					$user_id,
+					$like[0],
+					$like[1],
+					$like[2],
+					'%"type":"user"%',
+					'%"' . $user_id . '"%'
+				),
+				ARRAY_A
+			);
+			foreach ( (array) $rows as $raw ) {
+				$run  = self::run_row( $raw );
+				$last = $run['id'];
+				if ( UserRef::NONE === self::user_ref( $run, $user_id ) ) {
+					continue;
+				}
+				if ( $skip > 0 ) {
+					--$skip;
+					continue;
+				}
+				$found[] = $run;
+				if ( count( $found ) >= $limit ) {
+					return $found;
+				}
+			}
+		} while ( is_array( $rows ) && count( $rows ) === 200 );
+		return $found;
 	}
 
-	public function anonymize_runs( int $user_id, string $now ): int {
-		$count = 0;
+	public function anonymize_runs_of_user( int $user_id, string $now ): int {
+		$count  = 0;
+		$offset = 0;
 		do {
-			$rows = $this->runs_by_actor( $user_id, 200, 0 );
+			$rows = $this->runs_by_user( $user_id, 200, $offset );
 			foreach ( $rows as $run ) {
 				$context = $run['context'];
-				unset( $context['actor_user_id'] );
+				if ( UserRef::OBJECT === self::user_ref( $run, $user_id ) ) {
+					// The user is the object or named in data: actor and data of the copy go (as in the event store).
+					// A step still waiting then finds no user ID and sends nothing.
+					$changed = isset( $context['actor_user_id'] ) || null !== $run['actor_user_id'] || array() !== (array) ( $context['data'] ?? array() );
+					unset( $context['actor_user_id'] );
+					$context['data'] = new \stdClass();
+					if ( 'user' === (string) ( $context['subject']['type'] ?? '' ) && (string) $user_id === (string) ( $context['subject']['id'] ?? '' ) ) {
+						++$offset; // Stays findable by its object; the next page starts after it.
+					}
+				} else {
+					$changed = true;
+					unset( $context['actor_user_id'] );
+				}
+				if ( ! $changed ) {
+					continue;
+				}
 				$this->db->update( $this->t( 'runs' ), array( 'context' => self::json( $context ), 'actor_user_id' => null, 'updated_at' => $now ), array( 'id' => $run['id'] ) );
 				++$count;
 			}
 		} while ( count( $rows ) === 200 );
 		return $count;
+	}
+
+	/** How a run names the user: by its actor column or its context (UserRef::find()). */
+	private static function user_ref( array $run, int $user_id ): int {
+		$ref = UserRef::find( $run['context'], $user_id );
+		return UserRef::NONE === $ref && $user_id === $run['actor_user_id'] ? UserRef::ACTOR : $ref;
 	}
 
 	public function delete_runs_older( array $states, string $before ): int {
