@@ -33,6 +33,8 @@ final class SettingsPage {
 		add_action( 'admin_post_workflow_captain_settings_undo', array( $this, 'handle_undo' ) );
 		add_action( 'admin_post_workflow_captain_settings_profile', array( $this, 'handle_profile' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		// The open tab names the window ("Execution ‹ Settings ‹ …"), WCAG 2.4.2.
+		PageTitle::register( self::SLUG, static fn() => self::tabs()[ self::current_tab() ] );
 		// Form saves of both options, the first save of a site included (it creates the option).
 		Audit::watch_settings( true );
 	}
@@ -76,12 +78,9 @@ final class SettingsPage {
 		add_submenu_page( OverviewPage::SLUG, __( 'Settings', 'workflow-captain' ), __( 'Settings', 'workflow-captain' ), 'manage_workflow_captain', self::SLUG, array( $this, 'render' ) );
 	}
 
-	public function render(): void {
-		if ( ! current_user_can( 'manage_workflow_captain' ) ) {
-			return;
-		}
-		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tab switch only.
-		$tabs = array(
+	/** Tabs of the page: key => label. */
+	public static function tabs(): array {
+		return array(
 			'general'   => __( 'General', 'workflow-captain' ),
 			'execution' => __( 'Execution', 'workflow-captain' ),
 			'messages'  => __( 'Messages', 'workflow-captain' ),
@@ -90,13 +89,28 @@ final class SettingsPage {
 			'roles'     => __( 'Roles & capabilities', 'workflow-captain' ),
 			'status'    => __( 'Status', 'workflow-captain' ),
 		);
-		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'general';
+	}
+
+	/** The tab asked for in the address, general for an unknown one. */
+	public static function current_tab(): string {
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- tab switch only.
+		return isset( self::tabs()[ $tab ] ) ? $tab : 'general';
+	}
+
+	public function render(): void {
+		if ( ! current_user_can( 'manage_workflow_captain' ) ) {
+			return;
+		}
+		$tabs = self::tabs();
+		$tab  = self::current_tab();
 		// After an action (settings-updated, which WordPress removes from the address bar at once) settings.js moves
 		// focus to its message.
 		$result = isset( $_GET['settings-updated'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-		echo '<div class="wrap"' . ( $result ? ' data-wfc-result="1"' : '' ) . '><h1>' . esc_html__( 'Settings', 'workflow-captain' ) . '</h1><nav class="nav-tab-wrapper">';
+		// The tab row is a named navigation and says which tab is open (screen readers: "current page"); before, only the
+		// colour of the active tab showed it (WF-SET-15, a11y run of 30.11.2026).
+		echo '<div class="wrap"' . ( $result ? ' data-wfc-result="1"' : '' ) . '><h1>' . esc_html__( 'Settings', 'workflow-captain' ) . '</h1><nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Settings sections', 'workflow-captain' ) . '">';
 		foreach ( $tabs as $key => $label ) {
-			echo '<a class="nav-tab' . ( $tab === $key ? ' nav-tab-active' : '' ) . '" href="' . esc_url( add_query_arg( array( 'page' => self::SLUG, 'tab' => $key ), admin_url( 'admin.php' ) ) ) . '">' . esc_html( $label ) . '</a>';
+			echo '<a class="nav-tab' . ( $tab === $key ? ' nav-tab-active" aria-current="page' : '' ) . '" href="' . esc_url( add_query_arg( array( 'page' => self::SLUG, 'tab' => $key ), admin_url( 'admin.php' ) ) ) . '">' . esc_html( $label ) . '</a>';
 		}
 		echo '</nav>';
 		settings_errors( Settings::OPTION );

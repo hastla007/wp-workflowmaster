@@ -87,3 +87,7 @@ body[class*="workflow-captain"] .button.button-link-delete { color: #b32d2e; }
    24 px (WCAG 2.5.8), also with a warning next to them; the × measured 9 x 16 px in wp-admin (E2E third run). */
 .wfc-linear .button-link { min-height: 24px; }
 .wfc-builder .button-link { min-height: 24px; min-width: 24px; }
+/* Focus ring outside the node (WF-BUILDER-09, WCAG 2.4.7): the border shows the state (selected, from the run, error),
+   so the focus needs a mark of its own that every state keeps. Placed last: it wins over the state rules above. */
+.wfc-node rect.wfc-node-ring { fill: none; stroke: none; stroke-dasharray: none; }
+.wfc-node:focus rect.wfc-node-ring { stroke: #1d2327; stroke-width: 2; }

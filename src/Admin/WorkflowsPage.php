@@ -33,6 +33,30 @@ final class WorkflowsPage {
 		add_action( 'admin_post_workflow_captain_export', array( $this, 'handle_export' ) );
 		add_action( 'admin_post_workflow_captain_import', array( $this, 'handle_import' ) );
 		add_action( 'admin_post_workflow_captain_run_export', array( $this, 'handle_run_export' ) );
+		// The open workflow or run names the window ("Run 4: Succeeded ‹ Runs ‹ …"), WCAG 2.4.2.
+		PageTitle::register( self::SLUG_WORKFLOWS, fn() => $this->editor_title() );
+		PageTitle::register( self::SLUG_RUNS, fn() => $this->run_title() );
+	}
+
+	/** Name of the workflow open in the editor, "New workflow", or '' on the list. */
+	private function editor_title(): string {
+		$edit = isset( $_GET['edit'] ) ? sanitize_key( wp_unslash( $_GET['edit'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- names the window only.
+		if ( '' === $edit ) {
+			return '';
+		}
+		if ( 'new' === $edit ) {
+			return __( 'New workflow', 'workflow-captain' );
+		}
+		$wf = $this->plugin->engine()->store()->get_workflow( absint( $edit ) );
+		return null === $wf ? '' : (string) $wf['name'];
+	}
+
+	/** Number and state of the run shown, or '' on the list. */
+	private function run_title(): string {
+		$id  = isset( $_GET['run'] ) ? absint( wp_unslash( $_GET['run'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- names the window only.
+		$run = $id > 0 ? $this->plugin->engine()->store()->get_run( $id ) : null;
+		/* translators: 1: run number, 2: state */
+		return null === $run ? '' : sprintf( __( 'Run %1$d: %2$s', 'workflow-captain' ), $run['id'], self::run_label( $run['state'] ) );
 	}
 
 	/** Origin of event types and actions for the builder and the editor header (docs/UI-ENTWUERFE.md, section 2). */
@@ -192,6 +216,8 @@ final class WorkflowsPage {
 			'arrange'            => __( 'Arrange', 'workflow-captain' ),
 			'zoomOut'            => __( 'Zoom out', 'workflow-captain' ),
 			'zoomIn'             => __( 'Zoom in', 'workflow-captain' ),
+			'zoomReset'          => __( 'Reset zoom', 'workflow-captain' ),
+			'nodeKeys'           => __( 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove.', 'workflow-captain' ),
 			'canvas'             => __( 'Flow', 'workflow-captain' ),
 			'then'               => __( 'Then', 'workflow-captain' ),
 			'else'               => __( 'Else', 'workflow-captain' ),
@@ -768,7 +794,7 @@ final class WorkflowsPage {
 		}
 		foreach ( self::timeline( $steps ) as $i => $row ) {
 			$step = $steps[ $i ];
-			$jump = $editor ? ' <a class="wfc-jump" href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'], 'node' => $row['node'] ) ) ) . '" aria-label="' . esc_attr( sprintf( /* translators: %s: node ID */ __( 'Show node %s in the editor', 'workflow-captain' ), $row['node'] ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '</a>' : '';
+			$jump = $editor ? ' <a class="wfc-jump" href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'], 'node' => $row['node'] ) ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $row['node'] ) ) . ')</span></a>' : '';
 			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . esc_html( (string) $row['error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html() escapes.
 			if ( in_array( $step['state'], array( EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED ), true ) && current_user_can( 'retry_workflow_runs' ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="workflow_captain_run"><input type="hidden" name="run" value="' . (int) $run['id'] . '"><input type="hidden" name="step" value="' . (int) $step['id'] . '">';
@@ -793,7 +819,7 @@ final class WorkflowsPage {
 			/* translators: %d: number of hidden data fields */
 			echo ' ' . esc_html( sprintf( _n( '%d data field is hidden.', '%d data fields are hidden.', $view['hidden'], 'workflow-captain' ), $view['hidden'] ) );
 		}
-		echo '</p><pre tabindex="0" aria-label="' . esc_attr__( 'Event data (redacted) as JSON', 'workflow-captain' ) . '" style="white-space:pre-wrap;word-break:break-word;max-width:100%">' . esc_html( (string) wp_json_encode( $view['envelope'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</pre></details>';
+		echo '</p><pre tabindex="0" role="region" aria-label="' . esc_attr__( 'Event data (redacted) as JSON', 'workflow-captain' ) . '" style="white-space:pre-wrap;word-break:break-word;max-width:100%">' . esc_html( (string) wp_json_encode( $view['envelope'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</pre></details>';
 
 		if ( in_array( $run['state'], EngineStore::RUN_OPEN, true ) && current_user_can( 'retry_workflow_runs' ) ) {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:1em"><input type="hidden" name="action" value="workflow_captain_run"><input type="hidden" name="run" value="' . (int) $run['id'] . '">';
@@ -818,8 +844,9 @@ final class WorkflowsPage {
 			return '<td>' . self::time_html( null ) . '</td><td>0</td>';
 		}
 		$bad   = in_array( $summary['last_state'], array( EngineStore::RUN_FAILED, EngineStore::RUN_ACTION_REQUIRED ), true );
+		// The visible time starts the name of the link (WCAG 2.5.3); the run number follows for screen readers.
 		/* translators: %d: run number */
-		$last  = '<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $summary['last_run_id'] ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'View run %d', 'workflow-captain' ), $summary['last_run_id'] ) ) . '">' . self::time_html( $summary['last_at'] ) . '</a> ';
+		$last  = '<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $summary['last_run_id'] ) ) ) . '">' . self::time_html( $summary['last_at'] ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( __( 'View run %d', 'workflow-captain' ), $summary['last_run_id'] ) ) . ')</span></a> ';
 		$last .= '<span class="wfc-run-state' . ( $bad ? ' wfc-run-state-bad' : '' ) . '">' . esc_html( self::run_label( $summary['last_state'] ) ) . '</span>';
 		$errors = (int) $summary['errors'];
 		/* translators: %d: number of runs */

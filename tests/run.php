@@ -371,6 +371,59 @@ foreach ( glob( __DIR__ . '/../src/Admin/*.php' ) as $wfc_file ) {
 }
 check( 'WF-BUILDER-09 confirmation boxes have a 24 px label target' . ( $wfc_small ? ': ' . implode( ', ', $wfc_small ) : '' ), array() === $wfc_small && str_contains( (string) file_get_contents( __DIR__ . '/../src/Plugin.php' ), 'label.wfc-confirm{display:inline-block;min-height:24px' ) );
 
+// Automated a11y run of 30.11.2026 (axe-core WCAG 2.1/2.2 AA + best practice, keyboard; every admin page, every settings
+// tab, run list and detail, setup steps, unsubscribe pages; 1280 and 390 px; en_US and de_DE):
+// - WCAG 2.5.3: no link or button whose visible text is missing from its aria-label ("Show in editor" was named "Show
+//   node mail in the editor", a time was named "View run 4"); the extra words are screen reader text after the visible text.
+$wfc_mismatch = array();
+foreach ( glob( __DIR__ . '/../src/Admin/*.php' ) as $wfc_file ) {
+	$wfc_src = (string) file_get_contents( $wfc_file );
+	foreach ( array( 'Show in editor' => 'Show node', 'self::time_html( $summary' => 'View run' ) as $wfc_visible => $wfc_label ) {
+		foreach ( explode( "\n", $wfc_src ) as $wfc_line ) {
+			if ( str_contains( $wfc_line, $wfc_visible ) && str_contains( $wfc_line, "aria-label=\"' . esc_attr( sprintf( __( '" . $wfc_label ) ) {
+				$wfc_mismatch[] = basename( $wfc_file ) . ': ' . $wfc_visible;
+			}
+		}
+	}
+}
+check( 'WF-BUILDER-09 links name their visible text first (WCAG 2.5.3)' . ( $wfc_mismatch ? ': ' . implode( ', ', $wfc_mismatch ) : '' ), array() === $wfc_mismatch && str_contains( (string) file_get_contents( __DIR__ . '/../src/Admin/WorkflowsPage.php' ), "esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class=\"screen-reader-text\"> (" ) );
+// - WF-SET-15: the tab row of the settings is a named navigation and marks the open tab for screen readers (only its
+//   colour did); the redacted event data of a run is a named, focusable region (aria-label on a bare <pre> is ignored).
+$wfc_sp = (string) file_get_contents( __DIR__ . '/../src/Admin/SettingsPage.php' );
+check( 'WF-SET-15 settings tabs: named navigation, open tab with aria-current="page"', str_contains( $wfc_sp, '<nav class="nav-tab-wrapper" aria-label="\' . esc_attr__( \'Settings sections\'' ) && str_contains( $wfc_sp, "' nav-tab-active\" aria-current=\"page' : ''" ) );
+check( 'WF-BUILDER-09 run detail: event data is a named region', str_contains( (string) file_get_contents( __DIR__ . '/../src/Admin/WorkflowsPage.php' ), '<pre tabindex="0" role="region" aria-label="' ) );
+// - WCAG 2.4.2: every settings tab, run, workflow in the editor and setup step had the window title of its menu entry
+//   ("Settings ‹ Site"), the first thing a screen reader says after loading; the part now comes first.
+if ( ! function_exists( 'wp_strip_all_tags' ) ) {
+	function wp_strip_all_tags( $text ) {
+		return trim( strip_tags( (string) $text ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- test stub.
+	}
+}
+if ( ! function_exists( 'sanitize_key' ) ) {
+	function sanitize_key( $key ) {
+		return (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+	}
+}
+if ( ! function_exists( 'wp_unslash' ) ) {
+	function wp_unslash( $value ) {
+		return is_string( $value ) ? stripslashes( $value ) : $value;
+	}
+}
+$wfc_get = $_GET;
+$_GET    = array( 'page' => 'workflow-captain-settings' );
+\WorkflowCaptain\Admin\PageTitle::register( 'workflow-captain-settings', static fn() => 'Execution' );
+\WorkflowCaptain\Admin\PageTitle::register( 'workflow-captain-runs', static fn() => 'Run 4' );
+$wfc_title = apply_filters( 'admin_title', 'Settings ‹ Site — WordPress', 'Settings' );
+$_GET      = array( 'page' => 'workflow-captain-runs' );
+$wfc_runs  = apply_filters( 'admin_title', 'Runs ‹ Site — WordPress', 'Runs' );
+$_GET      = $wfc_get;
+unset( $GLOBALS['wfc_test_filters']['admin_title'] );
+$wfc_reg = array_filter( array( 'SettingsPage', 'WorkflowsPage', 'SetupWizard' ), static fn( $c ) => ! str_contains( (string) file_get_contents( __DIR__ . '/../src/Admin/' . $c . '.php' ), 'PageTitle::register( self::SLUG' ) );
+check( 'WCAG 2.4.2 window title names the tab, run, workflow or setup step first' . ( $wfc_reg ? ': not in ' . implode( ', ', $wfc_reg ) : '' ), 'Execution ‹ Settings ‹ Site — WordPress' === $wfc_title && 'Run 4 ‹ Runs ‹ Site — WordPress' === $wfc_runs && 'Settings ‹ Site' === \WorkflowCaptain\Admin\PageTitle::prefix( 'Settings ‹ Site', '' ) && array() === $wfc_reg );
+// - Unsubscribe pages (public, wp_die): content in a main landmark (axe landmark-one-main, region).
+$wfc_unsub = (string) file_get_contents( __DIR__ . '/../src/Unsubscribe.php' );
+check( 'WF-BUILDER-09 unsubscribe pages put their content in <main>', 2 === substr_count( $wfc_unsub, "'<main><h1>' . esc_html( \$title ) . '</h1>" ) && 2 === substr_count( $wfc_unsub, '</main>' ) );
+
 // ---------------------------------------------------------------------------------------------------------------
 // Capture
 

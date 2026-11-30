@@ -113,19 +113,22 @@ final class Unsubscribe {
 			return;
 		}
 		$title = __( 'Unsubscribe', 'workflow-captain' );
-		$form  = '<h1>' . esc_html( $title ) . '</h1><p>' . esc_html__( 'Do you want to stop receiving promotional messages from this site?', 'workflow-captain' ) . '</p>'
+		$form  = '<main><h1>' . esc_html( $title ) . '</h1><p>' . esc_html__( 'Do you want to stop receiving promotional messages from this site?', 'workflow-captain' ) . '</p>'
 			. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 			. '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '">'
 			. '<input type="hidden" name="u" value="' . (int) $user_id . '">'
 			. '<input type="hidden" name="t" value="' . esc_attr( $token ) . '">'
-			. '<button type="submit" class="button button-primary">' . esc_html__( 'Unsubscribe', 'workflow-captain' ) . '</button></form>';
+			. '<button type="submit" class="button button-primary">' . esc_html__( 'Unsubscribe', 'workflow-captain' ) . '</button></form></main>';
 		wp_die( $form, esc_html( $title ), array( 'response' => 200 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 	}
 
-	/** Minimal page with a heading (screen readers, WCAG 2.4.6) and one paragraph. */
+	/**
+	 * Minimal page with a heading (screen readers, WCAG 2.4.6) and one paragraph, in a main landmark: the page of
+	 * wp_die() has none, so screen readers found no main content (axe landmark-one-main/region, a11y run 30.11.2026).
+	 */
 	private static function page( string $text, int $status ): void {
 		$title = __( 'Unsubscribe', 'workflow-captain' );
-		wp_die( '<h1>' . esc_html( $title ) . '</h1><p>' . esc_html( $text ) . '</p>', esc_html( $title ), array( 'response' => $status ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts.
+		wp_die( '<main><h1>' . esc_html( $title ) . '</h1><p>' . esc_html( $text ) . '</p></main>', esc_html( $title ), array( 'response' => $status ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts.
 	}
 
 	/** The plugin's own signing key of this site, created on first use (not autoloaded). */
