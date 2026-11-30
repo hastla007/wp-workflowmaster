@@ -38,7 +38,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of hidden data fields
-#: src/Admin/WorkflowsPage.php:820
+#: src/Admin/WorkflowsPage.php:829
 msgid "%d data field is hidden."
 msgid_plural "%d data fields are hidden."
 msgstr[0] ""
@@ -48,6 +48,13 @@ msgstr[1] ""
 #: src/Privacy/PolicyText.php:39
 msgid "%d day"
 msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of events
+#: src/Notifications.php:128
+msgid "%d event has failed"
+msgid_plural "%d events have failed"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -75,8 +82,29 @@ msgstr ""
 msgid "%d min"
 msgstr ""
 
+#. translators: %d: number of providers
+#: src/Notifications.php:134
+msgid "%d provider was rejected (for example, mismatched contract version)"
+msgid_plural "%d providers were rejected (for example, mismatched contract version)"
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number of runs
-#: src/Admin/WorkflowsPage.php:853
+#: src/Notifications.php:125
+msgid "%d run is paused"
+msgid_plural "%d runs are paused"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of runs
+#: src/Notifications.php:122
+msgid "%d run needs a decision"
+msgid_plural "%d runs need a decision"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of runs
+#: src/Admin/WorkflowsPage.php:862
 msgid "%d run with an error or pending action, view runs of this workflow"
 msgid_plural "%d runs with an error or pending action, view runs of this workflow"
 msgstr[0] ""
@@ -113,6 +141,13 @@ msgstr[1] ""
 #: src/Admin/SettingsPage.php:746
 msgid "%d setting restored."
 msgid_plural "%d settings restored."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: number of steps and runs
+#: src/Notifications.php:131
+msgid "%d step or run is stuck"
+msgid_plural "%d steps or runs are stuck"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -171,6 +206,10 @@ msgstr ""
 #. translators: %d: number of change log entries kept
 #: src/Privacy/PolicyText.php:85
 msgid "A daily notice email goes only to the addresses of the site operator and contains no event content. A change log keeps the last %d changes to settings and capabilities with the user ID of the staff member who made them."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1000
+msgid "A field used in the condition is missing in the event."
 msgstr ""
 
 #. translators: %s: value in effect
@@ -234,15 +273,15 @@ msgstr ""
 msgid "Action not available: the provider is missing or not active."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:907 src/Admin/WorkflowsPage.php:932
+#: src/Admin/WorkflowsPage.php:916 src/Admin/WorkflowsPage.php:941
 msgid "Action required"
 msgstr ""
 
-#: src/Admin/ConnectorsPage.php:103 src/Admin/EventsPage.php:137 src/Admin/WorkflowsPage.php:790
+#: src/Admin/ConnectorsPage.php:103 src/Admin/EventsPage.php:137 src/Admin/WorkflowsPage.php:799
 msgid "Actions"
 msgstr ""
 
-#: src/Admin/SchedulesPage.php:93 src/Admin/WorkflowsPage.php:918
+#: src/Admin/SchedulesPage.php:93 src/Admin/WorkflowsPage.php:927
 msgid "Active"
 msgstr ""
 
@@ -287,7 +326,7 @@ msgstr ""
 msgid "After this, the worker does not start any new step; a step already started runs to completion. Keeps page loads short when WP-Cron runs on visitor traffic."
 msgstr ""
 
-#: src/Admin/EventsPage.php:121 src/Admin/WorkflowsPage.php:651
+#: src/Admin/EventsPage.php:121 src/Admin/WorkflowsPage.php:656
 msgid "All"
 msgstr ""
 
@@ -303,7 +342,7 @@ msgstr ""
 msgid "All providers"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:740
+#: src/Admin/WorkflowsPage.php:745
 msgid "All runs"
 msgstr ""
 
@@ -376,7 +415,7 @@ msgstr ""
 msgid "Archive workflow? It will no longer start new runs; runs and logs are kept."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:920
+#: src/Admin/WorkflowsPage.php:929
 msgid "Archived"
 msgstr ""
 
@@ -393,7 +432,7 @@ msgstr ""
 msgid "At most this many messages from all workflows together to one customer per calendar day of the site. 0: no limit."
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:787
+#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:796
 msgid "Attempts"
 msgstr ""
 
@@ -409,7 +448,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: src/Privacy/Privacy.php:95
+#: src/Privacy/Privacy.php:96
 msgid "Backup of the settings for “undo” (kept 30 days)"
 msgstr ""
 
@@ -421,7 +460,7 @@ msgstr ""
 msgid "Buyer"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:827
+#: src/Admin/WorkflowsPage.php:836
 msgid "Cancel run"
 msgstr ""
 
@@ -429,8 +468,12 @@ msgstr ""
 msgid "Cancel setup – nothing is changed"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:909 src/Admin/WorkflowsPage.php:934
+#: src/Admin/WorkflowsPage.php:918 src/Admin/WorkflowsPage.php:943
 msgid "Canceled"
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1003
+msgid "Canceled by a user."
 msgstr ""
 
 #: src/Admin/SettingsPage.php:508
@@ -461,7 +504,7 @@ msgstr ""
 msgid "Changes of the setup"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:549 src/Admin/WorkflowsPage.php:595
+#: src/Admin/WorkflowsPage.php:549 src/Admin/WorkflowsPage.php:600
 msgid "Check and publish"
 msgstr ""
 
@@ -493,7 +536,7 @@ msgstr ""
 msgid "Combination within the group"
 msgstr ""
 
-#: src/Admin/HelpPage.php:44
+#: src/Admin/HelpPage.php:45
 msgid "Command line"
 msgstr ""
 
@@ -529,12 +572,12 @@ msgstr ""
 msgid "Contract version"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:774
+#: src/Admin/WorkflowsPage.php:783
 msgid "Correlation"
 msgstr ""
 
 #. translators: %s: correlation ID
-#: src/Admin/WorkflowsPage.php:638
+#: src/Admin/WorkflowsPage.php:643
 msgid "Correlation %s"
 msgstr ""
 
@@ -543,7 +586,7 @@ msgid "Country profile"
 msgstr ""
 
 #. translators: %s: time zone
-#: src/Admin/WorkflowsPage.php:787
+#: src/Admin/WorkflowsPage.php:796
 msgid "Created (%s)"
 msgstr ""
 
@@ -688,11 +731,11 @@ msgstr ""
 msgid "Do you want to stop receiving promotional messages from this site?"
 msgstr ""
 
-#: src/Admin/EventsPage.php:171 src/Admin/WorkflowsPage.php:906
+#: src/Admin/EventsPage.php:171 src/Admin/WorkflowsPage.php:915
 msgid "Done"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:610
+#: src/Admin/WorkflowsPage.php:615
 msgid "Done."
 msgstr ""
 
@@ -700,7 +743,7 @@ msgstr ""
 msgid "Download diagnostics (without personal data)"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:917
+#: src/Admin/WorkflowsPage.php:926
 msgid "Draft"
 msgstr ""
 
@@ -714,14 +757,14 @@ msgstr ""
 
 #. translators: %s: period for finished runs (e.g. "30 days")
 #: src/Privacy/PolicyText.php:60
-msgid "Each run of a workflow keeps a copy of the event and a log of its steps (state and a shortened result, no message content). Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end."
+msgid "Each run of a workflow keeps a copy of the event, with its data and user IDs, and a log of its steps (state and a shortened result, no message content). The copy is kept as long as the run. Completed, failed and cancelled runs are deleted %s after they end; runs that still wait are kept until they end."
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:223
 msgid "Else"
 msgstr ""
 
-#: src/Privacy/Privacy.php:104
+#: src/Privacy/Privacy.php:108
 msgid "Email address"
 msgstr ""
 
@@ -749,16 +792,16 @@ msgstr ""
 msgid "End"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:764
+#: src/Admin/WorkflowsPage.php:769
 msgid "Ended"
 msgstr ""
 
 #. translators: %s: time zone
-#: src/Admin/WorkflowsPage.php:787
+#: src/Admin/WorkflowsPage.php:796
 msgid "Ended (%s)"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:930
+#: src/Admin/WorkflowsPage.php:939
 msgid "Ended (condition)"
 msgstr ""
 
@@ -774,7 +817,7 @@ msgstr ""
 msgid "Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:787
+#: src/Admin/WorkflowsPage.php:796
 msgid "Error"
 msgstr ""
 
@@ -787,7 +830,7 @@ msgstr ""
 msgid "European Union (general)"
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:168 src/Admin/WorkflowsPage.php:244 src/Admin/WorkflowsPage.php:658 src/Admin/WorkflowsPage.php:760 src/Privacy/Privacy.php:176 src/Privacy/Privacy.php:198
+#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:168 src/Admin/WorkflowsPage.php:244 src/Admin/WorkflowsPage.php:663 src/Admin/WorkflowsPage.php:765 src/Privacy/Privacy.php:200 src/Privacy/Privacy.php:222
 msgid "Event"
 msgstr ""
 
@@ -795,11 +838,11 @@ msgstr ""
 msgid "Event data"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:816
+#: src/Admin/WorkflowsPage.php:825
 msgid "Event data (redacted)"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:822
+#: src/Admin/WorkflowsPage.php:831
 msgid "Event data (redacted) as JSON"
 msgstr ""
 
@@ -827,15 +870,11 @@ msgstr ""
 msgid "Events from the Captain products come through adapters in the Pro add-ons. The adapters for WordPress and WooCommerce (from version 11.2.2) are built in and need no license. Without an adapter, open events are paused, not deleted."
 msgstr ""
 
-#: src/Notifications.php:114
-msgid "Events have failed"
-msgstr ""
-
 #: src/Admin/SettingsPage.php:861
 msgid "Events re-queued"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:647 src/Admin/WorkflowsPage.php:774
+#: src/Admin/WorkflowsPage.php:652 src/Admin/WorkflowsPage.php:783
 msgid "Events with this correlation"
 msgstr ""
 
@@ -863,7 +902,7 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:744
+#: src/Admin/WorkflowsPage.php:749
 msgid "Export run (JSON, redacted)"
 msgstr ""
 
@@ -871,7 +910,7 @@ msgstr ""
 msgid "Export settings"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:931
+#: src/Admin/WorkflowsPage.php:940
 msgid "Failed"
 msgstr ""
 
@@ -895,7 +934,7 @@ msgstr ""
 msgid "Field (custom path, e.g. data.field)"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:730
+#: src/Admin/WorkflowsPage.php:735
 msgid "Filter"
 msgstr ""
 
@@ -927,11 +966,16 @@ msgstr ""
 msgid "Footer of messages to customers"
 msgstr ""
 
+#. translators: %s: how long the settings backup for "undo" is kept (e.g. "30 days")
+#: src/Privacy/PolicyText.php:96
+msgid "For an email address, export and erasure also cover the settings of Workflow Captain: the recipients of the daily notice email, the sender and reply-to address of the messages and the backup of the settings for “undo”, which is kept for %s. On erasure the address is removed from the recipients and from the backup; a sender or reply-to address in the current settings is kept, because it is an operating setting, and the erasure report says so."
+msgstr ""
+
 #: src/SettingsRegistry.php:365
 msgid "For schedules, delays in days, the quiet time, the calendar day of the daily limit and the times shown in these pages. Empty: the time zone of WordPress (Settings → General). Stored times stay in UTC; a change applies from the next step on."
 msgstr ""
 
-#: src/Admin/HelpPage.php:42
+#: src/Admin/HelpPage.php:43
 msgid "For support: “Events → Download diagnostics”. The file contains no personal data and no secrets."
 msgstr ""
 
@@ -983,7 +1027,7 @@ msgstr ""
 msgid "Groups are nested too deeply: a group must not contain another group."
 msgstr ""
 
-#: src/Admin/HelpPage.php:21 src/Admin/HelpPage.php:21 src/Admin/HelpPage.php:54
+#: src/Admin/HelpPage.php:21 src/Admin/HelpPage.php:21 src/Admin/HelpPage.php:55
 msgid "Help"
 msgstr ""
 
@@ -1007,7 +1051,7 @@ msgstr ""
 msgid "ID"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:777
+#: src/Admin/WorkflowsPage.php:786
 msgid "Idempotency key"
 msgstr ""
 
@@ -1103,7 +1147,7 @@ msgstr ""
 msgid "Last error"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:764
+#: src/Admin/WorkflowsPage.php:769
 msgid "Last modified"
 msgstr ""
 
@@ -1117,7 +1161,7 @@ msgid "Last run (%s)"
 msgstr ""
 
 #. translators: 1: run number, 2: state
-#: src/Admin/WorkflowsPage.php:590
+#: src/Admin/WorkflowsPage.php:595
 msgid "Last run:"
 msgstr ""
 
@@ -1219,7 +1263,7 @@ msgstr ""
 msgid "Need a decision"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:921
+#: src/Admin/WorkflowsPage.php:930
 msgid "Network"
 msgstr ""
 
@@ -1227,11 +1271,11 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:48 src/Admin/WorkflowsPage.php:579
+#: src/Admin/WorkflowsPage.php:48 src/Admin/WorkflowsPage.php:584
 msgid "New workflow"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:574
+#: src/Admin/WorkflowsPage.php:579
 msgid "New, not saved yet"
 msgstr ""
 
@@ -1323,7 +1367,7 @@ msgstr ""
 msgid "No recipe will be added."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:661
+#: src/Admin/WorkflowsPage.php:666
 msgid "No runs."
 msgstr ""
 
@@ -1331,7 +1375,7 @@ msgstr ""
 msgid "No setting will be changed."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:793
+#: src/Admin/WorkflowsPage.php:802
 msgid "No steps yet."
 msgstr ""
 
@@ -1343,7 +1387,7 @@ msgstr ""
 msgid "No workflows yet."
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:658
+#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:663
 msgid "No."
 msgstr ""
 
@@ -1377,36 +1421,36 @@ msgstr ""
 msgid "Not connected to the trigger."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:952
+#: src/Admin/WorkflowsPage.php:961
 msgid "Not executed: test mode \"do not execute anything\"."
 msgstr ""
 
 #. translators: %s: list of addresses
-#: src/Notifications.php:72
+#: src/Notifications.php:73
 msgid "Not saved (invalid or more than ten addresses): %s. The other addresses were saved."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:953
+#: src/Admin/WorkflowsPage.php:962
 msgid "Not sent: daily limit per recipient reached."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:948
+#: src/Admin/WorkflowsPage.php:957
 msgid "Not sent: no consent to promotional messages."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:950
+#: src/Admin/WorkflowsPage.php:959
 msgid "Not sent: no recipient with an email address."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:949
+#: src/Admin/WorkflowsPage.php:958
 msgid "Not sent: the recipient unsubscribed from promotional messages."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:951
+#: src/Admin/WorkflowsPage.php:960
 msgid "Not sent: this recipient group is no longer released."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:84 src/Privacy/Privacy.php:238
+#: src/Admin/WorkflowsPage.php:84 src/Privacy/Privacy.php:282
 msgid "Note"
 msgstr ""
 
@@ -1430,11 +1474,11 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:761 src/Privacy/Privacy.php:177 src/Privacy/Privacy.php:199
+#: src/Admin/EventsPage.php:134 src/Admin/WorkflowsPage.php:766 src/Privacy/Privacy.php:201 src/Privacy/Privacy.php:223
 msgid "Object"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:762
+#: src/Admin/WorkflowsPage.php:767
 msgid "Occurred"
 msgstr ""
 
@@ -1468,12 +1512,12 @@ msgstr ""
 msgid "Only events with the correlation %s."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:817
+#: src/Admin/WorkflowsPage.php:826
 msgid "Only fields from the event catalog, without users, addresses and secrets."
 msgstr ""
 
 #. translators: %s: active filters
-#: src/Admin/WorkflowsPage.php:645
+#: src/Admin/WorkflowsPage.php:650
 msgid "Only runs with: %s."
 msgstr ""
 
@@ -1534,12 +1578,20 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: src/Admin/EventsPage.php:176 src/Admin/SchedulesPage.php:93 src/Admin/WorkflowsPage.php:908 src/Admin/WorkflowsPage.php:919 src/Admin/WorkflowsPage.php:933
+#: src/Admin/EventsPage.php:176 src/Admin/SchedulesPage.php:93 src/Admin/WorkflowsPage.php:917 src/Admin/WorkflowsPage.php:928 src/Admin/WorkflowsPage.php:942
 msgid "Paused"
 msgstr ""
 
 #: src/Admin/SettingsPage.php:284
 msgid "Paused runs"
+msgstr ""
+
+#: src/Admin/HelpPage.php:42
+msgid "Pausing one workflow starts no new runs and holds its open runs; resuming continues them."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:567
+msgid "Pausing starts no new runs and holds the open runs of this workflow: their next steps wait. Resuming continues them; a step overdue by more than the catch-up limit then waits for a decision."
 msgstr ""
 
 #: src/Admin/SetupWizard.php:549
@@ -1570,7 +1622,7 @@ msgstr ""
 msgid "Privacy & retention"
 msgstr ""
 
-#: src/Security/SafeHttp.php:106
+#: src/Security/SafeHttp.php:119
 msgid "Private address or internal name: the connection needs an exception for exactly this host and port. The test runs from the WordPress server; the firewall, Docker network or reverse proxy must let it through."
 msgstr ""
 
@@ -1578,7 +1630,7 @@ msgstr ""
 msgid "Processing"
 msgstr ""
 
-#: src/Admin/ProvidersPage.php:133 src/Privacy/Privacy.php:227 src/Privacy/Privacy.php:239
+#: src/Admin/ProvidersPage.php:133 src/Privacy/Privacy.php:271 src/Privacy/Privacy.php:283
 msgid "Product"
 msgstr ""
 
@@ -1627,10 +1679,6 @@ msgstr ""
 msgid "Provider status"
 msgstr ""
 
-#: src/Notifications.php:116
-msgid "Providers were rejected (for example, mismatched contract version)"
-msgstr ""
-
 #: src/Admin/SettingsPage.php:457
 msgid "Publish and pause workflows"
 msgstr ""
@@ -1655,7 +1703,7 @@ msgstr ""
 msgid "Re-queue"
 msgstr ""
 
-#: src/Admin/ConnectorsPage.php:103 src/Admin/WorkflowsPage.php:658 src/Admin/WorkflowsPage.php:766
+#: src/Admin/ConnectorsPage.php:103 src/Admin/WorkflowsPage.php:663 src/Admin/WorkflowsPage.php:771
 msgid "Reason"
 msgstr ""
 
@@ -1671,7 +1719,7 @@ msgstr ""
 msgid "Recipe added as draft by the setup assistant"
 msgstr ""
 
-#: src/Privacy/Privacy.php:91
+#: src/Privacy/Privacy.php:92
 msgid "Recipient of the daily notice email"
 msgstr ""
 
@@ -1712,7 +1760,7 @@ msgstr ""
 msgid "Rejected or incompatible providers"
 msgstr ""
 
-#: src/Admin/EventsPage.php:118 src/Admin/WorkflowsPage.php:649
+#: src/Admin/EventsPage.php:118 src/Admin/WorkflowsPage.php:654
 msgid "Remove filter"
 msgstr ""
 
@@ -1732,7 +1780,7 @@ msgstr ""
 msgid "Remove tag"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:732
+#: src/Admin/WorkflowsPage.php:737
 msgid "Remove time range"
 msgstr ""
 
@@ -1748,7 +1796,7 @@ msgstr ""
 msgid "Reply address"
 msgstr ""
 
-#: src/Privacy/Privacy.php:149
+#: src/Privacy/Privacy.php:170
 msgid "Reply-to address of the messages"
 msgstr ""
 
@@ -1773,7 +1821,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:787
+#: src/Admin/WorkflowsPage.php:796
 msgid "Result"
 msgstr ""
 
@@ -1782,12 +1830,12 @@ msgstr ""
 msgid "Result: %s"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:553 src/Admin/WorkflowsPage.php:806
+#: src/Admin/WorkflowsPage.php:553 src/Admin/WorkflowsPage.php:815
 msgid "Resume"
 msgstr ""
 
 #. translators: %s: node ID of the step
-#: src/Admin/WorkflowsPage.php:806
+#: src/Admin/WorkflowsPage.php:815
 msgid "Resume step %s"
 msgstr ""
 
@@ -1849,12 +1897,12 @@ msgstr ""
 msgid "Run %1$d – %2$s"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:590
+#: src/Admin/WorkflowsPage.php:595
 msgid "Run %1$d, %2$s"
 msgstr ""
 
 #. translators: 1: run number, 2: state
-#: src/Admin/WorkflowsPage.php:59 src/Admin/WorkflowsPage.php:743
+#: src/Admin/WorkflowsPage.php:59 src/Admin/WorkflowsPage.php:748
 msgid "Run %1$d: %2$s"
 msgstr ""
 
@@ -1862,7 +1910,7 @@ msgstr ""
 msgid "Run canceled"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:779
+#: src/Admin/WorkflowsPage.php:788
 msgid "Run details"
 msgstr ""
 
@@ -1870,7 +1918,7 @@ msgstr ""
 msgid "Run exported"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:672
+#: src/Admin/WorkflowsPage.php:677
 msgid "Run list pages"
 msgstr ""
 
@@ -1886,11 +1934,11 @@ msgstr ""
 msgid "Run: one execution of a workflow for an event, with steps."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:904 src/Admin/WorkflowsPage.php:928
+#: src/Admin/WorkflowsPage.php:913 src/Admin/WorkflowsPage.php:937
 msgid "Running"
 msgstr ""
 
-#: src/Admin/SchedulesPage.php:102 src/Admin/WorkflowsPage.php:69 src/Admin/WorkflowsPage.php:69 src/Admin/WorkflowsPage.php:607
+#: src/Admin/SchedulesPage.php:102 src/Admin/WorkflowsPage.php:69 src/Admin/WorkflowsPage.php:69 src/Admin/WorkflowsPage.php:612
 msgid "Runs"
 msgstr ""
 
@@ -1898,16 +1946,8 @@ msgstr ""
 msgid "Runs and logs:"
 msgstr ""
 
-#: src/Notifications.php:113
-msgid "Runs are paused"
-msgstr ""
-
 #: src/Admin/OverviewPage.php:43
 msgid "Runs in progress"
-msgstr ""
-
-#: src/Notifications.php:112
-msgid "Runs need a decision"
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:205
@@ -1922,7 +1962,7 @@ msgstr ""
 msgid "Runs that need a decision"
 msgstr ""
 
-#: src/Admin/EventsPage.php:117 src/Admin/WorkflowsPage.php:774
+#: src/Admin/EventsPage.php:117 src/Admin/WorkflowsPage.php:783
 msgid "Runs with this correlation"
 msgstr ""
 
@@ -1934,7 +1974,7 @@ msgstr ""
 msgid "Runs · 30 days"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:658
+#: src/Admin/WorkflowsPage.php:663
 msgid "Runs, newest first"
 msgstr ""
 
@@ -1999,7 +2039,7 @@ msgstr ""
 msgid "Sender address"
 msgstr ""
 
-#: src/Privacy/Privacy.php:146
+#: src/Privacy/Privacy.php:167
 msgid "Sender address of the messages"
 msgstr ""
 
@@ -2011,6 +2051,10 @@ msgstr ""
 msgid "Sender name"
 msgstr ""
 
+#: src/Privacy/Privacy.php:100
+msgid "Sender or reply-to address in the backup of the settings for “undo” (kept 30 days)"
+msgstr ""
+
 #: src/Admin/SettingsPage.php:337
 msgid "Sender, footer and time zone"
 msgstr ""
@@ -2019,7 +2063,7 @@ msgstr ""
 msgid "Sending days"
 msgstr ""
 
-#: src/Privacy/Privacy.php:228 src/Privacy/Privacy.php:240
+#: src/Privacy/Privacy.php:272 src/Privacy/Privacy.php:284
 msgid "Set (UTC)"
 msgstr ""
 
@@ -2108,7 +2152,7 @@ msgstr ""
 msgid "Show Pro hints"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:797
+#: src/Admin/WorkflowsPage.php:806
 msgid "Show in editor"
 msgstr ""
 
@@ -2148,20 +2192,20 @@ msgstr ""
 msgid "Start test run"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:763
+#: src/Admin/WorkflowsPage.php:768
 msgid "Started"
 msgstr ""
 
 #. translators: %s: time zone
-#: src/Admin/WorkflowsPage.php:658
+#: src/Admin/WorkflowsPage.php:663
 msgid "Started (%s)"
 msgstr ""
 
-#: src/Privacy/Privacy.php:201
+#: src/Privacy/Privacy.php:225
 msgid "Started (UTC)"
 msgstr ""
 
-#: src/Admin/EventsPage.php:134 src/Admin/SchedulesPage.php:119 src/Admin/WorkflowsPage.php:487 src/Admin/WorkflowsPage.php:658 src/Admin/WorkflowsPage.php:787 src/Privacy/Privacy.php:179 src/Privacy/Privacy.php:200
+#: src/Admin/EventsPage.php:134 src/Admin/SchedulesPage.php:119 src/Admin/WorkflowsPage.php:487 src/Admin/WorkflowsPage.php:663 src/Admin/WorkflowsPage.php:796 src/Privacy/Privacy.php:203 src/Privacy/Privacy.php:224
 msgid "State"
 msgstr ""
 
@@ -2169,7 +2213,7 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:787
+#: src/Admin/WorkflowsPage.php:796
 msgid "Step"
 msgstr ""
 
@@ -2186,12 +2230,8 @@ msgid "Steps in order"
 msgstr ""
 
 #. translators: %s: time zone
-#: src/Admin/WorkflowsPage.php:786
+#: src/Admin/WorkflowsPage.php:795
 msgid "Steps of the run in order, times in %s"
-msgstr ""
-
-#: src/Notifications.php:115
-msgid "Steps or runs are stuck"
 msgstr ""
 
 #. translators: %d: number of running runs
@@ -2209,7 +2249,7 @@ msgstr ""
 msgid "Store secrets only with your own key"
 msgstr ""
 
-#: src/Privacy/Privacy.php:105
+#: src/Privacy/Privacy.php:109
 msgid "Stored as"
 msgstr ""
 
@@ -2238,7 +2278,7 @@ msgstr ""
 msgid "Subject"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:929
+#: src/Admin/WorkflowsPage.php:938
 msgid "Succeeded"
 msgstr ""
 
@@ -2262,7 +2302,7 @@ msgstr ""
 msgid "System/WP-CLI"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:82 src/Admin/WorkflowsPage.php:83 src/Privacy/Privacy.php:226
+#: src/Admin/WorkflowsPage.php:82 src/Admin/WorkflowsPage.php:83 src/Privacy/Privacy.php:270
 msgid "Tag"
 msgstr ""
 
@@ -2308,7 +2348,7 @@ msgstr ""
 msgid "Test mode"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:593
+#: src/Admin/WorkflowsPage.php:598 src/Admin/WorkflowsPage.php:775
 msgid "Test run"
 msgstr ""
 
@@ -2316,7 +2356,7 @@ msgstr ""
 msgid "Test run with sample data (without side effects)"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:610
+#: src/Admin/WorkflowsPage.php:615
 msgid "That did not work. A step with a message already started needs confirmation that it may be sent again."
 msgstr ""
 
@@ -2352,7 +2392,11 @@ msgstr ""
 msgid "The Workflow Captain worker is scheduled."
 msgstr ""
 
-#: src/Privacy/Privacy.php:131
+#: src/Admin/WorkflowsPage.php:998
+msgid "The action is no longer available (add-on or connector inactive)."
+msgstr ""
+
+#: src/Privacy/Privacy.php:152
 msgid "The address is set as sender or reply-to address of Workflow Captain’s messages and was kept, because it is an operating setting. Change it under Settings → Messages."
 msgstr ""
 
@@ -2364,6 +2408,14 @@ msgstr ""
 msgid "The database comes from a newer version of Workflow Captain; processing is halted."
 msgstr ""
 
+#: src/Admin/WorkflowsPage.php:1004
+msgid "The database could not store the run."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1005
+msgid "The database could not store the step."
+msgstr ""
+
 #: src/Admin/SiteHealth.php:75
 msgid "The database server version could not be read."
 msgstr ""
@@ -2372,7 +2424,11 @@ msgstr ""
 msgid "The draft differs; the published version applies."
 msgstr ""
 
-#: src/Notifications.php:118
+#: src/Admin/WorkflowsPage.php:993
+msgid "The email could not be handed to the mail system."
+msgstr ""
+
+#: src/Notifications.php:136
 msgid "The emergency pause is active."
 msgstr ""
 
@@ -2410,7 +2466,7 @@ msgstr ""
 msgid "The last %1$d entries are kept in the option %2$s (adjustable in the Privacy & retention tab)."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:803
+#: src/Admin/WorkflowsPage.php:812
 msgid "The message may already have been sent. Send it again?"
 msgstr ""
 
@@ -2428,6 +2484,14 @@ msgstr ""
 
 #: src/Admin/SettingsPage.php:810
 msgid "The profile was not applied:"
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:994
+msgid "The provider could not be reached."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:999
+msgid "The provider of the action changed its contract since publishing."
 msgstr ""
 
 #: src/SettingsRegistry.php:357
@@ -2451,12 +2515,28 @@ msgstr ""
 msgid "The start and end of the quiet time are taken over together."
 msgstr ""
 
+#: src/Admin/WorkflowsPage.php:1002
+msgid "The step has an unknown type."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1001
+msgid "The step no longer exists in the workflow version."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:995
+msgid "The step was overdue for longer than the catch-up limit and was not run automatically."
+msgstr ""
+
 #: src/Admin/SettingsPage.php:432
 msgid "The test message could not be handed off. Check the site's mail delivery."
 msgstr ""
 
+#: src/Admin/WorkflowsPage.php:997
+msgid "The user who published the workflow lacks a required capability or no longer exists."
+msgstr ""
+
 #. translators: 1: entered value, 2: lowest value, 3: highest value, 4: stored value
-#: src/Settings.php:98
+#: src/Settings.php:99
 msgid "The value “%1$s” is not between %2$d and %3$d. Saved: %4$d."
 msgstr ""
 
@@ -2514,7 +2594,7 @@ msgstr ""
 msgid "This many of the latest changes (settings, capabilities, emergency pause, approvals) stay visible in the Status tab. Older ones are dropped. The log contains user IDs but no event content."
 msgstr ""
 
-#: src/Notifications.php:125
+#: src/Notifications.php:143
 msgid "This message is sent once a day as long as something is pending. Turn it off under Settings → Notifications."
 msgstr ""
 
@@ -2522,7 +2602,7 @@ msgstr ""
 msgid "This node is the step from the run. The run used the published version; the draft may differ."
 msgstr ""
 
-#: src/Notifications.php:134
+#: src/Notifications.php:152
 msgid "This test message shows that notices from Workflow Captain arrive. It contains no data from events or runs."
 msgstr ""
 
@@ -2559,7 +2639,7 @@ msgstr ""
 msgid "Time (%s)"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:721
+#: src/Admin/WorkflowsPage.php:726
 msgid "Time range"
 msgstr ""
 
@@ -2571,7 +2651,7 @@ msgstr ""
 msgid "Time zone of Workflow Captain"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:785
+#: src/Admin/WorkflowsPage.php:794
 msgid "Timeline of the steps"
 msgstr ""
 
@@ -2580,7 +2660,7 @@ msgstr ""
 msgid "Timestamp (%s)"
 msgstr ""
 
-#: src/Privacy/Privacy.php:178
+#: src/Privacy/Privacy.php:202
 msgid "Timestamp (UTC)"
 msgstr ""
 
@@ -2619,12 +2699,12 @@ msgstr ""
 msgid "Trigger"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:584
+#: src/Admin/WorkflowsPage.php:589
 msgid "Trigger %1$s from %2$s"
 msgstr ""
 
 #. translators: 1: event type, 2: provider with plugin and contract version
-#: src/Admin/WorkflowsPage.php:584
+#: src/Admin/WorkflowsPage.php:589
 msgid "Trigger %s: provider not available"
 msgstr ""
 
@@ -2645,6 +2725,10 @@ msgstr ""
 msgid "Type %s to switch it on:"
 msgstr ""
 
+#: src/Admin/WorkflowsPage.php:996
+msgid "Unclear whether the action already took effect; it is not repeated automatically."
+msgstr ""
+
 #: src/Admin/WorkflowsPage.php:214
 msgid "Undo"
 msgstr ""
@@ -2659,6 +2743,10 @@ msgstr ""
 msgid "Undo: restore the state from %s"
 msgstr ""
 
+#: src/Admin/WorkflowsPage.php:1007
+msgid "Unexpected error in the action."
+msgstr ""
+
 #: src/Admin/WorkflowsPage.php:250
 msgid "Unit"
 msgstr ""
@@ -2667,7 +2755,7 @@ msgstr ""
 msgid "Unsubscribe"
 msgstr ""
 
-#: src/Privacy/Privacy.php:251
+#: src/Privacy/Privacy.php:295
 msgid "Unsubscribed (UTC)"
 msgstr ""
 
@@ -2703,7 +2791,7 @@ msgstr ""
 msgid "Values of a country profile applied"
 msgstr ""
 
-#: src/Admin/ConnectorsPage.php:103 src/Admin/WorkflowsPage.php:487 src/Admin/WorkflowsPage.php:758
+#: src/Admin/ConnectorsPage.php:103 src/Admin/WorkflowsPage.php:487 src/Admin/WorkflowsPage.php:763
 msgid "Version"
 msgstr ""
 
@@ -2712,12 +2800,12 @@ msgstr ""
 msgid "Version %d"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:576
+#: src/Admin/WorkflowsPage.php:581
 msgid "Version %d published"
 msgstr ""
 
 #. translators: %d: run number
-#: src/Admin/WorkflowsPage.php:669 src/Admin/WorkflowsPage.php:849
+#: src/Admin/WorkflowsPage.php:674 src/Admin/WorkflowsPage.php:858
 msgid "View run %d"
 msgstr ""
 
@@ -2741,25 +2829,35 @@ msgstr ""
 msgid "WP-Cron is disabled. A system cron must call wp-cron.php or wp workflow-captain process every minute."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:903 src/Admin/WorkflowsPage.php:935
+#: src/Admin/WorkflowsPage.php:912 src/Admin/WorkflowsPage.php:944
 msgid "Waiting"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:910
+#: src/Admin/WorkflowsPage.php:919
 msgid "Waiting (on hold)"
 msgstr ""
 
-#: src/Admin/EventsPage.php:172 src/Admin/WorkflowsPage.php:905
+#: src/Admin/EventsPage.php:172 src/Admin/WorkflowsPage.php:914
 msgid "Waiting for retry"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:827
+#: src/Admin/WorkflowsPage.php:836
 msgid "Waiting steps no longer run; completed work is not undone."
 msgstr ""
 
 #. translators: %s: time zone
-#: src/Admin/WorkflowsPage.php:771 src/Admin/WorkflowsPage.php:787
+#: src/Admin/WorkflowsPage.php:780 src/Admin/WorkflowsPage.php:796
 msgid "Waiting until (%s)"
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Admin/WorkflowsPage.php:973
+msgid "Waits because the daily limit per recipient is reached, until %s."
+msgstr ""
+
+#. translators: %s: date and time
+#: src/Admin/WorkflowsPage.php:971
+msgid "Waits for the sending window (quiet hours or sending days) until %s."
 msgstr ""
 
 #: src/Admin/WorkflowsPage.php:175
@@ -2788,7 +2886,7 @@ msgstr ""
 
 #. translators: 1: period for completed events, 2: period for failed and paused events (e.g. "30 days")
 #: src/Privacy/PolicyText.php:55
-msgid "When something happens on this website (for example an order, a check-in or a change of status), an event is stored: the type of event, the object concerned (for example an order number), the time, status values and amounts, and the user ID of the person who triggered it, if any. Email addresses, names and codes are not stored. The user ID is removed as soon as no workflow waits for the event any more. Completed events are deleted after %1$s, failed and paused events after %2$s."
+msgid "When something happens on this website (for example an order, a check-in or a change of status), an event is stored: the type of event, the object concerned (for example an order number or a user ID), the time, its data (status values, amounts and user IDs named in it, for example of the customer) and the user ID of the person who triggered it, if any. Email addresses, names and codes are not stored. Once the event has been processed and no workflow run waits for it, the user ID of the person who triggered it and the data are removed from the event; type, object and time remain. If a run waits for the event, or if the event could not be processed or was paused, they stay until the event is deleted. Completed events are deleted after %1$s, failed and paused events after %2$s."
 msgstr ""
 
 #: src/Admin/HelpPage.php:38
@@ -2812,7 +2910,7 @@ msgstr ""
 msgid "Worker scheduling"
 msgstr ""
 
-#: src/Admin/SchedulesPage.php:119 src/Admin/WorkflowsPage.php:658 src/Admin/WorkflowsPage.php:756
+#: src/Admin/SchedulesPage.php:119 src/Admin/WorkflowsPage.php:663 src/Admin/WorkflowsPage.php:761
 msgid "Workflow"
 msgstr ""
 
@@ -2826,10 +2924,10 @@ msgid "Workflow Captain"
 msgstr ""
 
 #: src/Privacy/PolicyText.php:94
-msgid "Workflow Captain is connected to the WordPress tools for exporting and erasing personal data. The export contains the stored events and runs, tags and notes on the user account and the time of unsubscribing. On erasure, or when a user account is deleted, the user ID is removed from stored events and runs, and tags and notes on the user account and the message counters are deleted. The unsubscribe from promotional messages is kept, so that none are sent again."
+msgid "Workflow Captain is connected to the WordPress tools for exporting and erasing personal data. The export contains the stored events and runs that name the user (as the person who triggered them, as the object or in their data, for example as customer) with their data, tags and notes on the user account and the time of unsubscribing. On erasure, or when a user account is deleted, the user ID is removed from stored events and runs; where the user is the object or is named in their data, the data are removed too. Tags and notes on the user account and the message counters are deleted. The unsubscribe from promotional messages is kept, so that none are sent again."
 msgstr ""
 
-#: src/Privacy/Privacy.php:273
+#: src/Privacy/Privacy.php:320
 msgid "Workflow Captain keeps the unsubscribe from promotional messages, so that none are sent again. It is deleted with the user account."
 msgstr ""
 
@@ -2838,32 +2936,32 @@ msgstr ""
 msgid "Workflow Captain requires PHP %1$s and WordPress %2$s or newer; this site uses PHP %3$s and WordPress %4$s. The plugin stays inactive; saved data is kept."
 msgstr ""
 
-#: src/Privacy/Privacy.php:186
+#: src/Privacy/Privacy.php:208
 msgid "Workflow Captain: Events"
 msgstr ""
 
-#: src/Privacy/Privacy.php:235
+#: src/Privacy/Privacy.php:279
 msgid "Workflow Captain: Notes"
 msgstr ""
 
-#: src/Notifications.php:124
+#: src/Notifications.php:142
 msgid "Workflow Captain: Please check"
 msgstr ""
 
-#: src/Privacy/Privacy.php:195
+#: src/Privacy/Privacy.php:217
 msgid "Workflow Captain: Runs"
 msgstr ""
 
-#: src/Privacy/Privacy.php:101
+#: src/Privacy/Privacy.php:105
 msgid "Workflow Captain: Settings"
 msgstr ""
 
-#: src/Privacy/Privacy.php:223
+#: src/Privacy/Privacy.php:267
 msgid "Workflow Captain: Tags"
 msgstr ""
 
 #. translators: %s: site name
-#: src/Notifications.php:133
+#: src/Notifications.php:151
 msgid "Workflow Captain: Test message from %s"
 msgstr ""
 
@@ -2883,15 +2981,15 @@ msgstr ""
 msgid "Workflow Captain: The emergency pause is active. Events are saved, but no step is executed."
 msgstr ""
 
-#: src/Privacy/Privacy.php:248
+#: src/Privacy/Privacy.php:292
 msgid "Workflow Captain: Unsubscribed from promotional messages"
 msgstr ""
 
-#: src/Privacy/Privacy.php:64 src/Privacy/Privacy.php:76
+#: src/Privacy/Privacy.php:65 src/Privacy/Privacy.php:77
 msgid "Workflow Captain: notice recipients"
 msgstr ""
 
-#: src/Privacy/Privacy.php:60 src/Privacy/Privacy.php:72
+#: src/Privacy/Privacy.php:61 src/Privacy/Privacy.php:73
 msgid "Workflow Captain: saved events"
 msgstr ""
 
@@ -2936,7 +3034,7 @@ msgid "Workflow schedules"
 msgstr ""
 
 #. translators: %s: workflow name or number
-#: src/Admin/WorkflowsPage.php:642
+#: src/Admin/WorkflowsPage.php:647
 msgid "Workflow “%s”"
 msgstr ""
 
@@ -2959,6 +3057,14 @@ msgstr ""
 
 #: src/Admin/OverviewPage.php:136
 msgid "Yes, stop all workflows"
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1019
+msgid "Yes: messages go to the test address."
+msgstr ""
+
+#: src/Admin/WorkflowsPage.php:1022
+msgid "Yes: no step takes effect, steps are only logged."
 msgstr ""
 
 #: src/Admin/HelpPage.php:40
@@ -2989,7 +3095,7 @@ msgstr ""
 msgid "Your database server meets the minimum version for Workflow Captain (MySQL 9.7 or MariaDB 12.3)."
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:734
+#: src/Admin/WorkflowsPage.php:739
 msgid "Your own data takes precedence; a day counts from 00:00 to 23:59 UTC."
 msgstr ""
 
@@ -3017,11 +3123,11 @@ msgstr ""
 msgid "all rules (AND)"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:755
+#: src/Admin/WorkflowsPage.php:760
 msgid "all runs of this workflow"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:721
+#: src/Admin/WorkflowsPage.php:726
 msgid "all time"
 msgstr ""
 
@@ -3141,12 +3247,12 @@ msgstr ""
 msgid "is missing"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:724
+#: src/Admin/WorkflowsPage.php:729
 msgid "last %d days"
 msgstr ""
 
 #. translators: %d: number of days
-#: src/Admin/WorkflowsPage.php:724
+#: src/Admin/WorkflowsPage.php:729
 msgid "last 24 hours"
 msgstr ""
 
@@ -3187,7 +3293,7 @@ msgid "no legal weight"
 msgstr ""
 
 #. translators: %s: node ID
-#: src/Admin/WorkflowsPage.php:797
+#: src/Admin/WorkflowsPage.php:806
 msgid "node %s"
 msgstr ""
 
@@ -3236,7 +3342,7 @@ msgid "not part of this profile"
 msgstr ""
 
 #. translators: %d: version number
-#: src/Admin/WorkflowsPage.php:576
+#: src/Admin/WorkflowsPage.php:581
 msgid "not published yet"
 msgstr ""
 
@@ -3305,7 +3411,7 @@ msgstr ""
 msgid "only with the filter wpcap_send_refund_mail"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:728
+#: src/Admin/WorkflowsPage.php:733
 msgid "or from"
 msgstr ""
 
@@ -3381,7 +3487,7 @@ msgstr ""
 msgid "the voucher email itself was sent before this event"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:729
+#: src/Admin/WorkflowsPage.php:734
 msgid "to"
 msgstr ""
 
@@ -3401,7 +3507,7 @@ msgstr ""
 msgid "unknown type"
 msgstr ""
 
-#: src/Admin/WorkflowsPage.php:771
+#: src/Admin/WorkflowsPage.php:780
 msgid "until it is resumed"
 msgstr ""
 
@@ -3442,7 +3548,7 @@ msgid "– no profile –"
 msgstr ""
 
 #. translators: %s: entered address
-#: src/Messages.php:57
+#: src/Messages.php:58
 msgid "“%s” is not a valid e-mail address and was not saved."
 msgstr ""
 
@@ -3459,7 +3565,7 @@ msgstr ""
 msgid "“Send on the next day” keeps every message; “Skip” drops the surplus and notes it in the run."
 msgstr ""
 
-#: src/Security/SafeHttp.php:102
+#: src/Security/SafeHttp.php:115
 msgid "“localhost” is the WordPress server itself, not your computer. If n8n runs in a different container or on a different device, enter its name or network address (for example, the Docker service name)."
 msgstr ""
 

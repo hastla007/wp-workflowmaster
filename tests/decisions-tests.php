@@ -31,3 +31,20 @@ check( 'SET-WC-36 wp workflow-captain process without --limit uses the batch set
 
 check( 'Decision 24.11.2026: sender and reply-to address are named in the export, case-insensitive', array( 'Sender address of the messages', 'Reply-to address of the messages' ) === Privacy::sender_roles( array( 'sender_email' => 'Shop@X.example', 'reply_to' => 'shop@x.example' ), ' shop@x.example ' ) && array() === Privacy::sender_roles( array( 'sender_email' => 'a@x.example', 'reply_to' => '' ), 'b@x.example' ) && array() === Privacy::sender_roles( array( 'sender_email' => '', 'reply_to' => '' ), '' ) );
 check( 'Decision 24.11.2026: the eraser keeps the sender settings and reports them as retained', str_contains( $wfc_priv, "'items_retained' => \$kept" ) && ! preg_match( '/update_option\(\s*\\\\?WorkflowCaptain\\\\Messages::OPTION/', $wfc_priv ) );
+
+// P1-1/P3-1: a former sender or reply-to address kept in the settings backup for "undo" is exported and erased there.
+$wfc_bk_saved = array_intersect_key( $GLOBALS['wfc_test_options'], array_flip( array( \WorkflowCaptain\Messages::OPTION, \WorkflowCaptain\Notifications::OPTION, \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION ) ) );
+$GLOBALS['wfc_test_options'][ \WorkflowCaptain\Messages::OPTION ]                = array( 'sender_email' => 'shop@example.org', 'reply_to' => '' );
+$GLOBALS['wfc_test_options'][ \WorkflowCaptain\Notifications::OPTION ]           = array( 'recipients' => 'ops@example.org' );
+$GLOBALS['wfc_test_options'][ \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION ] = array( 'at' => time() - 60, 'user' => 1, 'source' => 'setup', 'values' => array( 'sender_email' => 'Old@Example.org', 'reply_to' => 'old@example.org', 'recipients' => 'ops@example.org' ) );
+$wfc_bk_export = Privacy::export_settings( 'old@example.org' );
+check( 'P1-1 the export names a sender or reply-to address in the settings backup', 1 === count( $wfc_bk_export['data'] ) && str_contains( (string) $wfc_bk_export['data'][0]['data'][1]['value'], 'backup' ) );
+$wfc_bk_erase = Privacy::erase_settings( 'old@example.org' );
+$wfc_bk       = $GLOBALS['wfc_test_options'][ \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION ]['values'];
+check( 'P1-1 erasure clears sender and reply-to address in the backup, so undo cannot bring them back', true === $wfc_bk_erase['items_removed'] && false === $wfc_bk_erase['items_retained'] && '' === $wfc_bk['sender_email'] && '' === $wfc_bk['reply_to'] && 'ops@example.org' === $wfc_bk['recipients'] );
+check( 'P1-1 after erasure the export finds the address no more', array() === Privacy::export_settings( 'old@example.org' )['data'] );
+$GLOBALS['wfc_test_options'][ \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION ]['values']['sender_email'] = 'shop@example.org';
+$wfc_bk_erase = Privacy::erase_settings( 'shop@example.org' );
+check( 'P1-1 the current sender address stays (operating setting), the one in the backup is cleared', true === $wfc_bk_erase['items_removed'] && true === $wfc_bk_erase['items_retained'] && 'shop@example.org' === $GLOBALS['wfc_test_options'][ \WorkflowCaptain\Messages::OPTION ]['sender_email'] && '' === $GLOBALS['wfc_test_options'][ \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION ]['values']['sender_email'] );
+unset( $GLOBALS['wfc_test_options'][ \WorkflowCaptain\Messages::OPTION ], $GLOBALS['wfc_test_options'][ \WorkflowCaptain\Notifications::OPTION ], $GLOBALS['wfc_test_options'][ \WorkflowCaptain\SettingsTransfer::BACKUP_OPTION ] );
+$GLOBALS['wfc_test_options'] = array_merge( $GLOBALS['wfc_test_options'], $wfc_bk_saved );

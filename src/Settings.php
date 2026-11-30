@@ -94,8 +94,9 @@ final class Settings {
 					add_settings_error( self::OPTION, 'wfc-' . $key, __( 'Choose at least one sending day. The days were not changed.', 'workflow-captain' ), 'error' );
 					continue;
 				}
+				// settings_errors() prints the message as HTML: the entered value is escaped here (P4-3).
 				/* translators: 1: entered value, 2: lowest value, 3: highest value, 4: stored value */
-				add_settings_error( self::OPTION, 'wfc-' . $key, sprintf( __( 'The value “%1$s” is not between %2$d and %3$d. Saved: %4$d.', 'workflow-captain' ), $raw, $min, $max, $stored ), 'error' );
+				add_settings_error( self::OPTION, 'wfc-' . $key, sprintf( __( 'The value “%1$s” is not between %2$d and %3$d. Saved: %4$d.', 'workflow-captain' ), esc_html( $raw ), $min, $max, $stored ), 'error' );
 			}
 		}
 		return $clean;

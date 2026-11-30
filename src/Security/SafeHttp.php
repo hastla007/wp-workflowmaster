@@ -5,6 +5,13 @@
  * (at most 3), there is a timeout and a limit on the response size, and errors come back as fixed codes without
  * URLs, headers or bodies.
  *
+ * Redirects: a redirect to another origin (scheme, host or port) drops every header that may carry a secret
+ * (Authorization, Proxy-Authorization, Cookie and any name with auth, token, key, secret, signature, session or
+ * password in it). 301, 302 and 303 after a method other than GET or HEAD continue as GET without body.
+ *
+ * Pinning needs cURL. Without a cURL transport that can pin (for example only fsockopen), the default transport
+ * refuses the request with "transport:no_curl" instead of letting WordPress resolve the name again (DNS rebinding).
+ *
  * Profiles per kind of connection:
  * - "webhook": public HTTPS only.
  * - "n8n": HTTPS by default; a private or local target (localhost, LAN, Docker, VPN) and plain HTTP only with the
@@ -83,10 +90,16 @@ final class SafeHttp {
 				if ( '' === $location ) {
 					return self::fail( 'redirect:no_location' );
 				}
-				$url = self::absolute( $url, $location );
-				if ( 303 === $code ) {
-					$method = 'GET';
-					$body   = '';
+				$next = self::absolute( $url, $location );
+				if ( self::origin( $next ) !== self::origin( $url ) ) {
+					$headers = self::without_secrets( $headers );
+				}
+				$url = $next;
+				if ( in_array( $code, array( 301, 302, 303 ), true ) && ! in_array( strtoupper( $method ), array( 'GET', 'HEAD' ), true ) ) {
+					// Like browsers and RFC 9110 15.4.2/15.4.3: after POST the redirect is followed with GET, without body.
+					$method  = 'GET';
+					$body    = '';
+					$headers = array_filter( $headers, static fn( $name ) => ! in_array( strtolower( (string) $name ), array( 'content-type', 'content-length', 'content-encoding' ), true ), ARRAY_FILTER_USE_KEY );
 				}
 				continue;
 			}
@@ -108,6 +121,24 @@ final class SafeHttp {
 		return '';
 	}
 
+	/**
+	 * Headers without those that may carry a secret, for a redirect to another origin.
+	 *
+	 * @param array<string,string> $headers
+	 * @return array<string,string>
+	 */
+	public static function without_secrets( array $headers ): array {
+		return array_filter( $headers, static fn( $name ) => ! preg_match( '/auth|cookie|token|key|secret|signature|session|password|credential/i', (string) $name ), ARRAY_FILTER_USE_KEY );
+	}
+
+	/** Scheme, host and port of a URL (default port filled in), for the same-origin test of redirects. */
+	private static function origin( string $url ): string {
+		$p      = wp_parse_url( $url );
+		$scheme = strtolower( (string) ( $p['scheme'] ?? '' ) );
+		$port   = (int) ( $p['port'] ?? ( 'https' === $scheme ? 443 : 80 ) );
+		return $scheme . '://' . strtolower( (string) ( $p['host'] ?? '' ) ) . ':' . $port;
+	}
+
 	private static function absolute( string $base, string $location ): string {
 		if ( preg_match( '#^https?://#i', $location ) ) {
 			return $location;
@@ -121,21 +152,63 @@ final class SafeHttp {
 		return array( 'ok' => false, 'code' => 0, 'body' => '', 'error' => $error );
 	}
 
-	/** Default transport: WordPress HTTP API, pinned to the checked IPs. */
+	/**
+	 * Whether this PHP can pin a request to the checked IPs: cURL with CURLOPT_RESOLVE (and SSL for HTTPS).
+	 *
+	 * @param callable(string):bool|null $exists function_exists, replaceable in tests.
+	 */
+	public static function can_pin( bool $https, ?callable $exists = null ): bool {
+		$exists = $exists ?? 'function_exists';
+		if ( ! $exists( 'curl_init' ) || ! $exists( 'curl_exec' ) || ! $exists( 'curl_version' ) || ! defined( 'CURLOPT_RESOLVE' ) ) {
+			return false;
+		}
+		if ( $https ) {
+			$version = curl_version();
+			return is_array( $version ) && ( (int) ( $version['features'] ?? 0 ) & CURL_VERSION_SSL ) > 0;
+		}
+		return true;
+	}
+
+	/**
+	 * Default transport: WordPress HTTP API, pinned to the checked IPs. Without cURL the request is refused
+	 * ("no_curl"): the fsockopen transport would resolve the name again, so the checked IP would not be the one used.
+	 */
 	public static function wp_transport( string $url, array $args ): array {
-		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
-		$port = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?: ( 'https' === wp_parse_url( $url, PHP_URL_SCHEME ) ? 443 : 80 ) );
-		$pin  = static function ( $handle ) use ( $host, $port, $args ): void {
-			if ( defined( 'CURLOPT_RESOLVE' ) && array() !== $args['pin'] ) {
-				// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- inside http_api_curl of the WordPress HTTP API: pins the IP that was checked (SSRF).
-				curl_setopt( $handle, CURLOPT_RESOLVE, array_map( static fn( $ip ) => $host . ':' . $port . ':' . ( str_contains( $ip, ':' ) ? '[' . $ip . ']' : $ip ), $args['pin'] ) );
-			}
+		$host  = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$https = 'https' === strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+		$port  = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?: ( $https ? 443 : 80 ) );
+		if ( array() === (array) ( $args['pin'] ?? array() ) ) {
+			return array( 'error' => 'no_pin' );
+		}
+		if ( ! self::can_pin( $https ) ) {
+			return array( 'error' => 'no_curl' );
+		}
+		$pinned  = false;
+		$pin     = static function ( $handle ) use ( $host, $port, $args, &$pinned ): void {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- inside http_api_curl of the WordPress HTTP API: pins the IP that was checked (SSRF).
+			curl_setopt( $handle, CURLOPT_RESOLVE, array_map( static fn( $ip ) => $host . ':' . $port . ':' . ( str_contains( $ip, ':' ) ? '[' . $ip . ']' : $ip ), $args['pin'] ) );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- inside http_api_curl: no proxy, the pinned IP is the checked one.
 			curl_setopt( $handle, CURLOPT_PROXY, '' ); // No proxy: the pinned IP is the one that was checked.
+			$pinned = true;
+		};
+		// Should another transport be chosen after all (a filter, a changed Requests), stop it before it connects.
+		$refused = false;
+		$refuse  = static function () use ( &$refused ): void {
+			$refused = true;
+			throw new \WpOrg\Requests\Exception( 'no_curl', 'no_curl' );
 		};
 		add_action( 'http_api_curl', $pin );
-		$response = wp_remote_request( $url, array_diff_key( $args, array( 'pin' => 1 ) ) + array( 'sslverify' => true ) );
-		remove_action( 'http_api_curl', $pin );
+		add_action( 'requests-fsockopen.before_request', $refuse );
+		try {
+			$response = wp_remote_request( $url, array_diff_key( $args, array( 'pin' => 1 ) ) + array( 'sslverify' => true ) );
+		} finally {
+			remove_action( 'http_api_curl', $pin );
+			remove_action( 'requests-fsockopen.before_request', $refuse );
+		}
+		if ( $refused || ( ! $pinned && ! is_wp_error( $response ) ) ) {
+			// Nothing pinned: the answer may come from a host that was never checked; it is not used.
+			return array( 'error' => 'no_curl' );
+		}
 		if ( is_wp_error( $response ) ) {
 			return array( 'error' => (string) $response->get_error_code() );
 		}

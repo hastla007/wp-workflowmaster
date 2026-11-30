@@ -511,6 +511,7 @@ $c = new Consumer( $s->store, $s->registry, $s->dispatcher, $s->clock, 1 );
 $c->capture( $s->adapter, checkin() );
 $c->process();
 check( 'permanent failure goes straight to dead_letter', EventStore::DEAD_LETTER === only_row( $s )['state'] && 1 === only_row( $s )['attempts'] );
+check( 'P4-7 dead_letter keeps actor and data (it can be requeued)', 17 === only_row( $s )['actor_user_id'] && 'scanner' === only_row( $s )['envelope']['data']['checkin_source'] );
 
 // C-6: a crashed worker leaves nothing in processing for good
 $s = site();
@@ -567,6 +568,7 @@ $s->adapter->reread_result = false;
 $s->consumer->capture( $s->adapter, checkin() );
 $s->consumer->process();
 check( 'C-7 contradicting re-read discards the event', EventStore::DISCARDED === only_row( $s )['state'] && array() === $s->dispatcher->calls );
+check( 'P4-7 a discarded event keeps no actor and no data', null === only_row( $s )['actor_user_id'] && array() === only_row( $s )['envelope']['data'] && ! isset( only_row( $s )['envelope']['actor_user_id'] ) );
 $s = site();
 $s->adapter->reread        = array( 'pass.ticket.checked_in' );
 $s->adapter->reread_result = null;
@@ -609,6 +611,7 @@ $s->consumer->run_command(
 	}
 );
 check( 'C-8 depth 4 is stored as loop_blocked', EventStore::LOOP_BLOCKED === only_row( $s )['state'] && 4 === only_row( $s )['envelope']['chain_depth'] );
+check( 'P4-7 an event stored as loop_blocked keeps no actor and no data', null === only_row( $s )['actor_user_id'] && array() === only_row( $s )['envelope']['data'] && Validator::is_valid( only_row( $s )['envelope'] ) );
 check( 'C-8 loop_blocked starts nothing', 0 === $s->consumer->process() && array() === $s->dispatcher->calls );
 
 // R-13.3: unknown type is stored but starts nothing
@@ -616,6 +619,11 @@ $s = site();
 $s->consumer->capture( $s->adapter, array( 'type' => 'pass.ticket.transferred', 'subject' => array( 'type' => 'ticket', 'id' => 't1', 'id_kind' => 'public' ), 'data' => array(), 'discriminator' => 'x' ) );
 $s->consumer->process();
 check( 'R-13.3 unknown type stored, done, nothing started', EventStore::DONE === only_row( $s )['state'] && 'unknown_type' === only_row( $s )['last_error'] && array() === $s->dispatcher->calls );
+$s = site();
+$s->adapter->types = array( 'pass.order.paid' );
+$s->consumer->capture( $s->adapter, checkin() );
+$s->consumer->process();
+check( 'P4-7 an event of a type the adapter does not handle keeps no actor and no data', 'unknown_type' === only_row( $s )['last_error'] && null === only_row( $s )['actor_user_id'] && array() === only_row( $s )['envelope']['data'] );
 
 // C-15: adapter gone
 $s = site();
@@ -645,8 +653,35 @@ $export  = $privacy->export( 'person@example.com' );
 check( 'C-13 export lists the events of the user', 1 === count( $export['data'] ) && $export['done'] );
 check( 'C-13 export of an unknown address is empty', array() === $privacy->export( 'nobody@example.com' )['data'] );
 $erased = $privacy->erase( 'person@example.com' );
-check( 'C-13 erasure removes the user from every event', $erased['items_removed'] && array() === $s->store->by_actor( 17, 10, 0 ) && ! isset( only_row( $s )['envelope']['actor_user_id'] ) );
+check( 'C-13 erasure removes the user from every event', $erased['items_removed'] && array() === $s->store->by_user( 17, 10, 0 ) && ! isset( only_row( $s )['envelope']['actor_user_id'] ) );
 check( 'C-13 erased envelope still valid', Validator::is_valid( only_row( $s )['envelope'] ) );
+
+// C-13: a user named in data (…_user_id) or as object (subject type "user"), not as actor (R-12.5)
+$s = site();
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com', 5 => 'other@example.com' );
+$s->dispatcher->waiting    = true;
+$paid = static fn( string $key, array $data ) => array( 'type' => 'pass.order.paid', 'subject' => array( 'type' => 'order', 'id' => $key, 'id_kind' => 'record' ), 'data' => $data, 'discriminator' => $key );
+$s->consumer->capture( $s->adapter, $paid( '81', array( 'customer_user_id' => 17, 'amount_minor' => 15000, 'currency' => 'EUR' ) ) );
+$s->consumer->capture( $s->adapter, $paid( '82', array( 'customer_user_id' => 170, 'amount_minor' => 990, 'currency' => 'EUR' ) ) );
+$s->consumer->capture( $s->adapter, $paid( '83', array( 'customer_user_id' => '17', 'amount_minor' => 100, 'currency' => 'EUR' ) ) );
+$s->consumer->capture( $s->adapter, array( 'type' => 'pass.ticket.checked_in', 'subject' => array( 'type' => 'user', 'id' => '17', 'id_kind' => 'record' ), 'data' => array( 'checkin_source' => 'scanner' ), 'actor_user_id' => 5, 'discriminator' => 'u17' ) );
+$privacy = new Privacy( fn() => $s->store, $s->clock );
+$row_of  = static fn( string $subject_id ) => array_values( array_filter( $s->store->find( array(), 10, 0 ), fn( $r ) => $r['subject_id'] === $subject_id ) )[0];
+check( 'C-13 an event with customer_user_id but no actor is found', 3 === count( $s->store->by_user( 17, 10, 0 ) ) && null === $row_of( '81' )['actor_user_id'] );
+$export = $privacy->export( 'person@example.com' );
+$values = array_merge( ...array_map( fn( $i ) => array_column( $i['data'], 'value' ), $export['data'] ) );
+check( 'C-13 export lists events with the user in data or as object, with their data', 3 === count( $export['data'] ) && in_array( '15000', $values, true ) && in_array( 'user 17', $values, true ) );
+check( 'C-13 a longer user ID with the same digits is not this user', array( '82' ) === array_column( $s->store->by_user( 170, 10, 0 ), 'subject_id' ) );
+check( 'C-13 by_user pages over matching rows only', array( '83' ) === array_column( $s->store->by_user( 17, 1, 1 ), 'subject_id' ) );
+$erased = $privacy->erase( 'person@example.com' );
+check( 'C-13 erasure clears data of events with customer_user_id', $erased['items_removed'] && array() === $row_of( '81' )['envelope']['data'] && array() === $row_of( '83' )['envelope']['data'] );
+check( 'C-13 erasure clears data and actor of an event with the user as object', array() === $row_of( '17' )['envelope']['data'] && null === $row_of( '17' )['actor_user_id'] && ! isset( $row_of( '17' )['envelope']['actor_user_id'] ) );
+check( 'C-13 erasure leaves other users alone', 170 === $row_of( '82' )['envelope']['data']['customer_user_id'] );
+check( 'C-13 erased events stay valid', Validator::is_valid( $row_of( '81' )['envelope'] ) && Validator::is_valid( $row_of( '17' )['envelope'] ) );
+check( 'C-13 a second erasure removes nothing more', false === $privacy->erase( 'person@example.com' )['items_removed'] );
+$s->consumer->capture( $s->adapter, $paid( '84', array( 'customer_user_id' => 17, 'amount_minor' => 5, 'currency' => 'EUR' ) ) );
+$privacy->on_deleted_user( 17 );
+check( 'C-13 deleting the user clears customer_user_id too', array() === $row_of( '84' )['envelope']['data'] );
 
 // affiliate.affiliate.erased clears every event about the affiliate
 $s = site();
