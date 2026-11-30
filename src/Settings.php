@@ -82,7 +82,8 @@ final class Settings {
 		if ( 1 === $clean['delete_data_on_uninstall'] && 1 !== self::stored()['delete_data_on_uninstall'] && ! self::deletion_confirmed( $input ) ) {
 			$clean['delete_data_on_uninstall'] = 0;
 			if ( function_exists( 'add_settings_error' ) ) {
-				add_settings_error( self::OPTION, 'wfc-delete_data_on_uninstall', __( '“Delete all data when the plugin is deleted” was not switched on: Type DELETE to confirm.', 'workflow-captain' ), 'error' );
+				/* translators: %s: the confirmation word, shown as is (LÖSCHEN or DELETE), never translated */
+				add_settings_error( self::OPTION, 'wfc-delete_data_on_uninstall', sprintf( __( '“Delete all data when the plugin is deleted” was not switched on: type %s to confirm.', 'workflow-captain' ), self::confirm_word() ), 'error' );
 			}
 		}
 		if ( function_exists( 'add_settings_error' ) ) {
@@ -101,6 +102,15 @@ final class Settings {
 
 	/** Words that confirm "delete data on uninstall" (the same in every Captain plugin), case-insensitive. */
 	const CONFIRM_WORDS = array( 'LÖSCHEN', 'LOESCHEN', 'DELETE' );
+
+	/**
+	 * The word the page asks for: LÖSCHEN in German, DELETE otherwise. It is not part of a translatable sentence, so a
+	 * translation can never ask for a word the server does not accept (round 2, P5).
+	 */
+	public static function confirm_word(): string {
+		$locale = function_exists( 'determine_locale' ) ? determine_locale() : 'en_US';
+		return str_starts_with( $locale, 'de_' ) || 'de' === $locale ? 'LÖSCHEN' : 'DELETE';
+	}
 
 	/** Whether the settings form carried the typed confirmation for "delete data on uninstall". */
 	public static function deletion_confirmed( $input ): bool {

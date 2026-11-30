@@ -10,13 +10,16 @@ on:
       - "*"
     paths:
       - "**.php"
+      - "assets/**"
       - "docs/**"
       - "languages/**"
       - ".github/workflows/php.yml"
-  # Same paths as push: tests read docs/OPTIONS.md and docs/SDK.md (register and hooks), the POT check languages/.
+  # Same paths as push: tests read docs/OPTIONS.md and docs/SDK.md (register and hooks), the POT check languages/,
+  # the license guard and the data-text test assets/ (recipes, core-mail overview).
   pull_request:
     paths:
       - "**.php"
+      - "assets/**"
       - "docs/**"
       - "languages/**"
       - ".github/workflows/php.yml"

@@ -171,7 +171,10 @@ final class SettingsPage {
 				echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0"><input id="' . esc_attr( $id ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1" data-default="' . (int) $default . '"' . ( 1 === $s[ $key ] ? ' checked' : '' ) . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . ( $invalid ? ' aria-invalid="true"' : '' ) . '>';
 				if ( 'delete_data_on_uninstall' === $key && 1 !== $s[ $key ] ) {
 					// Typed confirmation, the same in every Captain plugin (S10); checked on the server.
-					echo '<p><label for="wfc-delete-confirm">' . esc_html__( 'Type DELETE to switch it on:', 'workflow-captain' ) . '</label> <input type="text" id="wfc-delete-confirm" name="' . esc_attr( Settings::OPTION . '[delete_data_on_uninstall_confirm]' ) . '" autocomplete="off" size="10" value=""></p>';
+					// The error of a failed attempt belongs to the field where the word is typed (round 2, P5).
+					$c_invalid = isset( $errors[ $id ] );
+					/* translators: %s: the confirmation word, shown as is (LÖSCHEN or DELETE), never translated */
+					echo '<p><label for="wfc-delete-confirm">' . esc_html( sprintf( __( 'Type %s to switch it on:', 'workflow-captain' ), Settings::confirm_word() ) ) . '</label> <input type="text" id="wfc-delete-confirm" name="' . esc_attr( Settings::OPTION . '[delete_data_on_uninstall_confirm]' ) . '" autocomplete="off" spellcheck="false" size="10" value=""' . ( $c_invalid ? ' aria-invalid="true" aria-describedby="' . esc_attr( $id . '-error' ) . '"' : '' ) . '></p>';
 				}
 			} else {
 				echo '<input id="' . esc_attr( $id ) . '" type="number" required min="' . (int) $min . '" max="' . (int) $max . '" name="' . esc_attr( $name ) . '" value="' . (int) $s[ $key ] . '" data-default="' . (int) $default . '" class="small-text"' . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . ( $invalid ? ' aria-invalid="true"' : '' ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . ( $invalid ? ' aria-invalid="true"' : '' ) is escaped above.

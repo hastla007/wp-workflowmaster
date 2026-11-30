@@ -3,7 +3,7 @@
  * Unsubscribe from promotional messages (SET-WC-04, decision S11): the one public address of Workflow Captain.
  *
  * The link goes to wp-admin/admin-post.php?action=workflow_captain_unsubscribe with the user ID and a signature
- * (HMAC-SHA256 with a key derived from the WordPress salts), so nobody can unsubscribe someone else. Opening the link
+ * (HMAC-SHA256 with the plugin's own key of the site, site ID signed too), so nobody can unsubscribe someone else. Opening the link
  * shows a button; only the POST unsubscribes, so link scanners in mail programs do not unsubscribe by opening it.
  * Mail programs that support one-click unsubscribe (RFC 8058) send that POST themselves.
  *
@@ -28,7 +28,6 @@ final class Unsubscribe {
 		add_action( 'wp_uninitialize_site', array( self::class, 'site_deleted' ) );
 	}
 
-	/** Signature of the link for one user; changes when the salts of the site change. */
 	const KEY_OPTION = 'workflow_captain_unsubscribe_key';
 
 	/**
@@ -94,29 +93,39 @@ final class Unsubscribe {
 			header( 'X-Robots-Tag: noindex, nofollow' );
 			header( 'Referrer-Policy: no-referrer' );
 		}
-		$title = __( 'Unsubscribe', 'workflow-captain' );
 		if ( isset( $_REQUEST['test'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- changes nothing.
-			wp_die( esc_html__( 'This is the link of a test message. Nothing was changed.', 'workflow-captain' ), esc_html( $title ), array( 'response' => 200 ) );
+			self::page( __( 'This is the link of a test message. Nothing was changed.', 'workflow-captain' ), 200 );
 			return;
 		}
 		$member = ! function_exists( 'is_multisite' ) || ! is_multisite() || is_user_member_of_blog( $user_id, get_current_blog_id() );
 		if ( ! self::verify( $user_id, $token ) || false === get_userdata( $user_id ) || ! $member ) {
-			wp_die( esc_html__( 'This unsubscribe link is not valid (anymore).', 'workflow-captain' ), esc_html( $title ), array( 'response' => 400 ) );
+			self::page( __( 'This unsubscribe link is not valid (anymore).', 'workflow-captain' ), 400 );
 			return; // A wp_die handler of another plugin may not stop.
+		}
+		// The link is signed for this user: the page speaks the recipient's language (du/Sie included), round 2 P5.
+		if ( function_exists( 'switch_to_user_locale' ) ) {
+			switch_to_user_locale( $user_id );
 		}
 		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
 		if ( 'POST' === $method ) {
 			self::unsubscribe( $user_id );
-			wp_die( esc_html__( 'You will no longer receive promotional messages from this site. Messages about your orders and bookings are not affected.', 'workflow-captain' ), esc_html( $title ), array( 'response' => 200 ) );
+			self::page( __( 'You will no longer receive promotional messages from this site. Messages about your orders and bookings are not affected.', 'workflow-captain' ), 200 );
 			return;
 		}
-		$form = '<p>' . esc_html__( 'Do you want to stop receiving promotional messages from this site?', 'workflow-captain' ) . '</p>'
+		$title = __( 'Unsubscribe', 'workflow-captain' );
+		$form  = '<h1>' . esc_html( $title ) . '</h1><p>' . esc_html__( 'Do you want to stop receiving promotional messages from this site?', 'workflow-captain' ) . '</p>'
 			. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 			. '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '">'
 			. '<input type="hidden" name="u" value="' . (int) $user_id . '">'
 			. '<input type="hidden" name="t" value="' . esc_attr( $token ) . '">'
 			. '<button type="submit" class="button button-primary">' . esc_html__( 'Unsubscribe', 'workflow-captain' ) . '</button></form>';
 		wp_die( $form, esc_html( $title ), array( 'response' => 200 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
+	}
+
+	/** Minimal page with a heading (screen readers, WCAG 2.4.6) and one paragraph. */
+	private static function page( string $text, int $status ): void {
+		$title = __( 'Unsubscribe', 'workflow-captain' );
+		wp_die( '<h1>' . esc_html( $title ) . '</h1><p>' . esc_html( $text ) . '</p>', esc_html( $title ), array( 'response' => $status ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts.
 	}
 
 	/** The plugin's own signing key of this site, created on first use (not autoloaded). */

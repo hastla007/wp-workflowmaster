@@ -19,6 +19,12 @@ defined( 'ABSPATH' ) || exit;
 
 final class Plugin {
 
+	/** German file for a German locale without one of its own: du for "informal" variants, otherwise Sie. */
+	public static function german_fallback( string $locale ): string {
+		return str_contains( $locale, 'informal' ) ? 'de_DE' : 'de_DE_formal';
+	}
+
+
 	const ADAPTERS_OPTION = 'workflow_captain_adapters';
 	const REJECTED_OPTION = 'workflow_captain_rejected';
 
@@ -209,7 +215,7 @@ final class Plugin {
 		 * Wake steps that wait after an action threw \WorkflowCaptain\Engine\Suspend: $waiting->resume( $step_id, $action_key ).
 		 * resume() checks no user rights; the caller checks them and keeps its own audit entry.
 		 *
-		 * @since 0.2.0 (contract 0.2.0)
+		 * @since 0.3.0 (contract 0.2.0)
 		 * @param \WorkflowCaptain\Engine\Waiting $waiting
 		 */
 		do_action( 'workflow_captain_waiting_v1', $waiting );

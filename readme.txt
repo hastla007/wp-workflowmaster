@@ -52,9 +52,9 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 * audit log of interventions: capabilities, emergency pause, settings, requeued events, cancelled runs, published, paused and archived workflows
 * versioned database upgrade: an interrupted upgrade is safely repeated, after a downgrade nothing is changed
 
-Workflow Captain prints nothing on public pages and registers no REST routes, shortcodes or sitemaps.
+Workflow Captain registers no REST routes, shortcodes or sitemaps and prints nothing on public pages. Its one public address is the unsubscribe link of promotional messages (wp-admin/admin-post.php?action=workflow_captain_unsubscribe), signed per user, which shows a confirmation button.
 
-The admin interface is currently in German.
+The admin interface is in English, with German translations included (de_DE informal "du", de_DE_formal formal "Sie"; other German locales use one of them).
 
 == Installation ==
 
@@ -124,6 +124,9 @@ None. Workflow Captain does not call any external service.
 == Changelog ==
 
 = Unreleased =
+* "Message to user" has a kind: transaction (default, also for existing workflows) or promotional. Promotional messages are sent only when another plugin confirms consent through the filter workflow_captain_has_consent_v1, never after an unsubscribe, and always with a signed unsubscribe link and List-Unsubscribe headers. The unsubscribe line and page are in the recipient's language. Wording: legal review before publishing.
+* English source strings; German translations de_DE (du) and de_DE_formal (Sie) included, also used for de_AT, de_CH and other German locales.
+* "Delete all data when the plugin is deleted" can only be switched on by typing the confirmation word (LÖSCHEN or DELETE), in WP-CLI with --confirm; undo, import and other tools never switch it on.
 * `wp workflow-captain process` without `--limit` now uses the setting "Events and steps per worker pass" (default 25) instead of a fixed 100. Add `--limit=100` to your system cron to keep the previous throughput.
 * Saving the settings pages now needs the capability manage_workflow_captain (like import, reset and undo).
 * Privacy: the personal data export and erasure of WordPress now cover addresses in the notice recipients and in the settings backup.
