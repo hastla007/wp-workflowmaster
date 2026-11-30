@@ -129,3 +129,22 @@ check( 'SET-WC-27 docs/OPTIONS.md names the option', str_contains( (string) file
 
 unset( $GLOBALS['wfc_test_options'][ Settings::OPTION ], $GLOBALS['wfc_test_options'][ Messages::OPTION ], $GLOBALS['wfc_test_options'][ SetupWizard::OPTION ], $GLOBALS['wfc_test_options'][ SettingsTransfer::BACKUP_OPTION ], $GLOBALS['wfc_test_options']['workflow_captain_audit'] );
 $GLOBALS['wfc_test_options'] = array_merge( $GLOBALS['wfc_test_options'], $wfc_s_saved );
+
+// Final review P5-3: "Skip" and "Back" do not let the browser check the entries of the step first.
+$wfc_btn = array();
+foreach ( array( 'profile', 'messages', 'recipe', 'summary' ) as $wfc_step ) {
+	foreach ( SetupWizard::buttons( $wfc_step ) as $wfc_b ) {
+		$wfc_btn[ $wfc_step ][ $wfc_b[2] ] = $wfc_b[3];
+	}
+}
+check( 'P5-3 skip and back carry formnovalidate, next does not', 'formnovalidate' === ( $wfc_btn['messages']['wfc_skip']['formnovalidate'] ?? '' ) && 'formnovalidate' === ( $wfc_btn['messages']['wfc_back']['formnovalidate'] ?? '' ) && 'formnovalidate' === ( $wfc_btn['summary']['wfc_back']['formnovalidate'] ?? '' ) && ! isset( $wfc_btn['messages']['wfc_next']['formnovalidate'] ) );
+check( 'P5-3 the buttons per step stay as before (no back on step 1, only back on the summary)', array( 'wfc_next', 'wfc_skip' ) === array_keys( $wfc_btn['profile'] ) && array( 'wfc_next', 'wfc_skip', 'wfc_back' ) === array_keys( $wfc_btn['recipe'] ) && array( 'wfc_back' ) === array_keys( $wfc_btn['summary'] ) );
+$wfc_wiz_src = (string) file_get_contents( dirname( __DIR__ ) . '/src/Admin/SetupWizard.php' );
+check( 'P5-3 render() takes its buttons from buttons()', str_contains( $wfc_wiz_src, "foreach ( self::buttons( \$nav['step'] ) as \$button ) {" ) );
+
+// Final review P5-4: an error summary at the top, announced and focused, each entry linked to its field.
+$wfc_sum = SetupWizard::error_summary( array( array( 'wfc-setup-from_email', 'Sender address: <not valid>' ), array( 'wfc-setup-profile', 'b' ) ) );
+check( 'P5-4 error summary: role alert, focusable, links to the fields in order, escaped', str_contains( $wfc_sum, 'id="wfc-setup-errors"' ) && str_contains( $wfc_sum, 'role="alert" tabindex="-1"' ) && str_contains( $wfc_sum, '<li><a href="#wfc-setup-from_email">Sender address: &lt;not valid&gt;</a></li><li><a href="#wfc-setup-profile">b</a></li>' ) );
+check( 'P5-4 error summary: a small script moves the focus to it', str_contains( $wfc_sum, '<script>document.getElementById("wfc-setup-errors").focus();</script>' ) );
+check( 'P5-4 no errors, no summary', '' === SetupWizard::error_summary( array() ) );
+check( 'P5-4 steps 1 and 2 print the summary', 2 === substr_count( $wfc_wiz_src, 'echo self::error_summary( $links );' ) );

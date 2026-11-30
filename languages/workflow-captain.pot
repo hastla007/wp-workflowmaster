@@ -79,7 +79,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of changed settings
-#: src/Admin/SetupWizard.php:594
+#: src/Admin/SetupWizard.php:650
 msgid "%d setting changed."
 msgid_plural "%d settings changed."
 msgstr[0] ""
@@ -116,7 +116,7 @@ msgid_plural "%s entries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/Admin/SetupWizard.php:548
+#: src/Admin/SetupWizard.php:604
 msgid "(empty)"
 msgstr ""
 
@@ -148,7 +148,7 @@ msgstr ""
 msgid "A connector is a separate plugin that connects a project to Workflow Captain. It stays off until you approve it here. Until then, its events are not stored and its actions are not offered. Personal data fields stay off even after approval until you switch them on one by one."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:728 src/Admin/SetupWizard.php:454
+#: src/Admin/SettingsPage.php:728 src/Admin/SetupWizard.php:507
 msgid "A country profile only proposes values. You see the current and the proposed value and choose which to take over; nothing is changed without your selection. Values marked “unchecked” have not been legally reviewed yet: check them with your legal advisor before you use them."
 msgstr ""
 
@@ -173,7 +173,7 @@ msgstr ""
 msgid "A missed date is made up for at most once. In the daylight saving gap the time moves later."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:520
+#: src/Admin/SetupWizard.php:576
 msgid "A recipe is added as a draft and never runs on its own. Review it, start a test run, then publish."
 msgstr ""
 
@@ -319,11 +319,11 @@ msgstr ""
 msgid "Apart from the emails described above, Workflow Captain itself sends no data to other services."
 msgstr ""
 
-#: src/Admin/SettingsPage.php:545 src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:475
+#: src/Admin/SettingsPage.php:545 src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:524
 msgid "Apply"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:566
+#: src/Admin/SetupWizard.php:622
 msgid "Apply and finish setup"
 msgstr ""
 
@@ -388,7 +388,7 @@ msgstr ""
 msgid "Automated workflows"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:382
+#: src/Admin/SetupWizard.php:406
 msgid "Back"
 msgstr ""
 
@@ -408,7 +408,7 @@ msgstr ""
 msgid "Cancel run"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:385
+#: src/Admin/SetupWizard.php:381
 msgid "Cancel setup – nothing is changed"
 msgstr ""
 
@@ -440,7 +440,7 @@ msgstr ""
 msgid "Changes from the import"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:546
+#: src/Admin/SetupWizard.php:602
 msgid "Changes of the setup"
 msgstr ""
 
@@ -521,7 +521,7 @@ msgstr ""
 msgid "Correlation %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:419 src/Admin/SetupWizard.php:453
+#: src/Admin/SettingsPage.php:727 src/Admin/SetupWizard.php:466 src/Admin/SetupWizard.php:500
 msgid "Country profile"
 msgstr ""
 
@@ -530,7 +530,7 @@ msgstr ""
 msgid "Created (%s)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:475 src/Admin/SetupWizard.php:546
+#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:524 src/Admin/SetupWizard.php:602
 msgid "Current"
 msgstr ""
 
@@ -720,7 +720,7 @@ msgstr ""
 msgid "Emergency pause turned on"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:492
+#: src/Admin/SetupWizard.php:548
 msgid "Empty fields keep today’s behaviour: the sender of WordPress or your mail plugin, replies to the sender, no footer."
 msgstr ""
 
@@ -826,7 +826,7 @@ msgstr ""
 msgid "Events:"
 msgstr ""
 
-#: src/Plugin.php:489
+#: src/Plugin.php:521
 msgid "Every minute (Workflow Captain)"
 msgstr ""
 
@@ -882,7 +882,7 @@ msgstr ""
 msgid "Filter"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:566
+#: src/Admin/SetupWizard.php:622
 msgid "Finish setup"
 msgstr ""
 
@@ -894,7 +894,7 @@ msgstr ""
 msgid "First page"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:421 src/Admin/SetupWizard.php:519 src/Admin/SetupWizard.php:521
+#: src/Admin/SetupWizard.php:468 src/Admin/SetupWizard.php:575 src/Admin/SetupWizard.php:577
 msgid "First recipe"
 msgstr ""
 
@@ -1201,7 +1201,7 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:532 src/Admin/SetupWizard.php:546 src/Admin/WorkflowsPage.php:459
+#: src/Admin/SettingsPage.php:532 src/Admin/SetupWizard.php:602 src/Admin/WorkflowsPage.php:459
 msgid "New"
 msgstr ""
 
@@ -1213,7 +1213,7 @@ msgstr ""
 msgid "New, not saved yet"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:378
+#: src/Admin/SetupWizard.php:393
 msgid "Next"
 msgstr ""
 
@@ -1289,11 +1289,11 @@ msgstr ""
 msgid "No provider known yet."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:522
+#: src/Admin/SetupWizard.php:578
 msgid "No recipe"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:558
+#: src/Admin/SetupWizard.php:614
 msgid "No recipe will be added."
 msgstr ""
 
@@ -1301,7 +1301,7 @@ msgstr ""
 msgid "No runs."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:544
+#: src/Admin/SetupWizard.php:600
 msgid "No setting will be changed."
 msgstr ""
 
@@ -1384,11 +1384,11 @@ msgstr ""
 msgid "Note"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:580
+#: src/Admin/SetupWizard.php:636
 msgid "Nothing was changed."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:588
+#: src/Admin/SetupWizard.php:644
 msgid "Nothing was changed:"
 msgstr ""
 
@@ -1455,7 +1455,7 @@ msgstr ""
 msgid "Only the selected values are changed. You can undo this for 30 days, until the next import, reset or profile."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:596
+#: src/Admin/SetupWizard.php:652
 msgid "Open the new draft"
 msgstr ""
 
@@ -1503,7 +1503,11 @@ msgstr ""
 msgid "Paused runs"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:540
+#: src/Admin/SetupWizard.php:428
+msgid "Please correct the following:"
+msgstr ""
+
+#: src/Admin/SetupWizard.php:596
 msgid "Please correct this first; nothing can be applied:"
 msgstr ""
 
@@ -1543,7 +1547,7 @@ msgstr ""
 msgid "Product"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:730 src/Admin/SetupWizard.php:455
+#: src/Admin/SettingsPage.php:730 src/Admin/SetupWizard.php:508
 msgid "Profile"
 msgstr ""
 
@@ -1560,15 +1564,15 @@ msgid "Promotional messages contain a link to unsubscribe. If it is used, the ti
 msgstr ""
 
 #. translators: %s: name of the country profile
-#: src/Admin/SettingsPage.php:741 src/Admin/SetupWizard.php:469
+#: src/Admin/SettingsPage.php:741 src/Admin/SetupWizard.php:518
 msgid "Proposal of the profile %s"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:475
+#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:524
 msgid "Proposed"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:475
+#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:524
 msgid "Proposed changes of the country profile"
 msgstr ""
 
@@ -1764,7 +1768,7 @@ msgstr ""
 msgid "Retry, resume, cancel"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:475 src/Admin/SetupWizard.php:546
+#: src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:524 src/Admin/SetupWizard.php:602
 msgid "Review"
 msgstr ""
 
@@ -1944,7 +1948,7 @@ msgstr ""
 msgid "Select event %d"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:483
+#: src/Admin/SetupWizard.php:532
 msgid "Selected values are only taken over after you confirm the summary at the end."
 msgstr ""
 
@@ -1964,7 +1968,7 @@ msgstr ""
 msgid "Sender address of the messages"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:420 src/Admin/SetupWizard.php:491
+#: src/Admin/SetupWizard.php:467 src/Admin/SetupWizard.php:540
 msgid "Sender and footer"
 msgstr ""
 
@@ -2009,7 +2013,7 @@ msgstr ""
 msgid "Set to defaults"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:532 src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:475 src/Admin/SetupWizard.php:546
+#: src/Admin/SettingsPage.php:532 src/Admin/SettingsPage.php:748 src/Admin/SetupWizard.php:524 src/Admin/SetupWizard.php:602
 msgid "Setting"
 msgstr ""
 
@@ -2053,7 +2057,7 @@ msgstr ""
 msgid "Settings sections"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:602
+#: src/Admin/SetupWizard.php:658
 msgid "Settings → Status (undo, change log)"
 msgstr ""
 
@@ -2077,7 +2081,7 @@ msgstr ""
 msgid "Show preview"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:735 src/Admin/SetupWizard.php:460
+#: src/Admin/SettingsPage.php:735 src/Admin/SetupWizard.php:513
 msgid "Show proposal"
 msgstr ""
 
@@ -2101,11 +2105,11 @@ msgstr ""
 msgid "Skip the message"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:379
+#: src/Admin/SetupWizard.php:395
 msgid "Skip this step"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:287 src/Admin/SetupWizard.php:589
+#: src/Admin/SetupWizard.php:287 src/Admin/SetupWizard.php:645
 msgid "Start setup"
 msgstr ""
 
@@ -2209,7 +2213,7 @@ msgstr ""
 msgid "Suggestion – have it checked legally before use."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:422 src/Admin/SetupWizard.php:534
+#: src/Admin/SetupWizard.php:469 src/Admin/SetupWizard.php:590
 msgid "Summary"
 msgstr ""
 
@@ -2398,7 +2402,7 @@ msgid "The quiet time may span midnight, for example 22:00 to 07:00."
 msgstr ""
 
 #. translators: %s: name of the recipe
-#: src/Admin/SetupWizard.php:560
+#: src/Admin/SetupWizard.php:616
 msgid "The recipe “%s” will be added as a draft. It does not run until you publish it."
 msgstr ""
 
@@ -2406,7 +2410,7 @@ msgstr ""
 msgid "The sender is WooCommerce's sender when WooCommerce is active, otherwise WordPress's."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:580 src/Admin/SetupWizard.php:592
+#: src/Admin/SetupWizard.php:636 src/Admin/SetupWizard.php:648
 msgid "The setup is finished."
 msgstr ""
 
@@ -2816,19 +2820,19 @@ msgstr ""
 msgid "Workflow Captain: Test message from %s"
 msgstr ""
 
-#: src/Plugin.php:77
+#: src/Plugin.php:109
 msgid "Workflow Captain: Test mode “Execute nothing” is active. Workflows run, but no step has any effect."
 msgstr ""
 
-#: src/Plugin.php:77
+#: src/Plugin.php:109
 msgid "Workflow Captain: Test mode “Redirect messages” is active. Messages from workflows go to the test address."
 msgstr ""
 
-#: src/Plugin.php:87
+#: src/Plugin.php:119
 msgid "Workflow Captain: The database comes from a newer version of the plugin. Events and steps are not processed until the newer version is installed again. Nothing was deleted."
 msgstr ""
 
-#: src/Plugin.php:67
+#: src/Plugin.php:99
 msgid "Workflow Captain: The emergency pause is active. Events are saved, but no step is executed."
 msgstr ""
 
@@ -2918,11 +2922,11 @@ msgstr ""
 msgid "You can start the setup later at any time under Workflow Captain → Setup."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:569
+#: src/Admin/SetupWizard.php:625
 msgid "You can undo the changed settings for 30 days in Settings → Status, until the next import, reset or profile."
 msgstr ""
 
-#: src/Admin/ConnectorsPage.php:35 src/Admin/EventsPage.php:37 src/Admin/EventsPage.php:51 src/Admin/SettingsPage.php:405 src/Admin/SettingsPage.php:465 src/Admin/SettingsPage.php:592 src/Admin/SetupWizard.php:333 src/Admin/TemplatesPage.php:97 src/Admin/WorkflowsPage.php:313 src/Admin/WorkflowsPage.php:324 src/Admin/WorkflowsPage.php:337 src/Admin/WorkflowsPage.php:343 src/Admin/WorkflowsPage.php:354 src/Admin/WorkflowsPage.php:370 src/Admin/WorkflowsPage.php:388 src/Admin/WorkflowsPage.php:417 src/Admin/WorkflowsPage.php:431 src/Plugin.php:453 src/Plugin.php:468
+#: src/Admin/ConnectorsPage.php:35 src/Admin/EventsPage.php:37 src/Admin/EventsPage.php:51 src/Admin/SettingsPage.php:405 src/Admin/SettingsPage.php:465 src/Admin/SettingsPage.php:592 src/Admin/SetupWizard.php:333 src/Admin/TemplatesPage.php:97 src/Admin/WorkflowsPage.php:313 src/Admin/WorkflowsPage.php:324 src/Admin/WorkflowsPage.php:337 src/Admin/WorkflowsPage.php:343 src/Admin/WorkflowsPage.php:354 src/Admin/WorkflowsPage.php:370 src/Admin/WorkflowsPage.php:388 src/Admin/WorkflowsPage.php:417 src/Admin/WorkflowsPage.php:431 src/Plugin.php:485 src/Plugin.php:500
 msgid "You do not have permission to do this."
 msgstr ""
 
@@ -2946,7 +2950,7 @@ msgstr ""
 msgid "Your rights:"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:743 src/Admin/SetupWizard.php:472
+#: src/Admin/SettingsPage.php:743 src/Admin/SetupWizard.php:521
 msgid "Your settings already match this profile. Nothing to change."
 msgstr ""
 
@@ -2982,7 +2986,7 @@ msgstr ""
 msgid "any rule (OR)"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:525 src/Admin/TemplatesPage.php:79
+#: src/Admin/SetupWizard.php:581 src/Admin/TemplatesPage.php:79
 msgid "available"
 msgstr ""
 
@@ -3127,7 +3131,7 @@ msgstr ""
 msgid "no adapter (add-on missing, inactive or unlicensed)"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:754 src/Admin/SetupWizard.php:446
+#: src/Admin/SettingsPage.php:754 src/Admin/SetupWizard.php:493
 msgid "no legal weight"
 msgstr ""
 
@@ -3160,7 +3164,7 @@ msgstr ""
 msgid "not a whole number"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:525 src/Admin/TemplatesPage.php:79
+#: src/Admin/SetupWizard.php:581 src/Admin/TemplatesPage.php:79
 msgid "not available – you can create a draft, but publishing requires the provider"
 msgstr ""
 
@@ -3298,7 +3302,7 @@ msgstr ""
 msgid "setting vcap_expiry_reminder_days (0 = off, default); can also be turned off under WooCommerce → Settings → Emails"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:598
+#: src/Admin/SetupWizard.php:654
 msgid "the editor shows what is still needed before publishing."
 msgstr ""
 
@@ -3330,7 +3334,7 @@ msgstr ""
 msgid "too long"
 msgstr ""
 
-#: src/Admin/SettingsPage.php:754 src/Admin/SetupWizard.php:446
+#: src/Admin/SettingsPage.php:754 src/Admin/SetupWizard.php:493
 msgid "unchecked – legal review"
 msgstr ""
 
@@ -3370,7 +3374,7 @@ msgstr ""
 msgid "yes – system cron required: wp workflow-captain process"
 msgstr ""
 
-#: src/Admin/SetupWizard.php:552
+#: src/Admin/SetupWizard.php:608
 msgid "your own entry"
 msgstr ""
 
@@ -3378,7 +3382,7 @@ msgstr ""
 msgid "{{data.issued_tickets}} issued tickets are affected. Pass Captain informs the guests itself; this notice is in addition."
 msgstr ""
 
-#: src/Admin/SetupWizard.php:455
+#: src/Admin/SetupWizard.php:508
 msgid "– no profile –"
 msgstr ""
 

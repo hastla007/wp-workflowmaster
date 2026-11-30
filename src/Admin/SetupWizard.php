@@ -374,15 +374,62 @@ final class SetupWizard {
 		echo '<p class="submit" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">';
 		// "Next" comes first in the markup, so Enter in a field goes forward; "Back" follows in the same visible order,
 		// so the tab order matches what is shown (WCAG 2.4.3).
-		if ( 'summary' !== $nav['step'] ) {
-			submit_button( __( 'Next', 'workflow-captain' ), 'primary', 'wfc_next', false, array( 'id' => 'wfc-setup-next' ) );
-			submit_button( __( 'Skip this step', 'workflow-captain' ), 'secondary', 'wfc_skip', false, array( 'id' => 'wfc-setup-skip' ) );
-		}
-		if ( 'profile' !== $nav['step'] ) {
-			submit_button( __( 'Back', 'workflow-captain' ), 'secondary', 'wfc_back', false, array( 'id' => 'wfc-setup-back' ) );
+		foreach ( self::buttons( $nav['step'] ) as $button ) {
+			submit_button( $button[0], $button[1], $button[2], false, $button[3] );
 		}
 		echo '</p></form>';
 		echo '<p><a href="' . esc_url( add_query_arg( array( 'page' => OverviewPage::SLUG ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Cancel setup – nothing is changed', 'workflow-captain' ) . '</a></p></div>';
+	}
+
+	/**
+	 * Buttons below a step: label, type, name, attributes. "Skip" and "Back" leave the entries of the step unused, so
+	 * the browser must not check them first (formnovalidate): an invalid address blocked both (final review P5-3).
+	 *
+	 * @return array<int,array{0:string,1:string,2:string,3:array<string,string>}>
+	 */
+	public static function buttons( string $step ): array {
+		$buttons = array();
+		if ( 'summary' !== $step ) {
+			$buttons[] = array( __( 'Next', 'workflow-captain' ), 'primary', 'wfc_next', array( 'id' => 'wfc-setup-next' ) );
+			$buttons[] = array(
+				__( 'Skip this step', 'workflow-captain' ),
+				'secondary',
+				'wfc_skip',
+				array(
+					'id'             => 'wfc-setup-skip',
+					'formnovalidate' => 'formnovalidate',
+				),
+			);
+		}
+		if ( 'profile' !== $step ) {
+			$buttons[] = array(
+				__( 'Back', 'workflow-captain' ),
+				'secondary',
+				'wfc_back',
+				array(
+					'id'             => 'wfc-setup-back',
+					'formnovalidate' => 'formnovalidate',
+				),
+			);
+		}
+		return $buttons;
+	}
+
+	/**
+	 * Error summary at the top of a step: announced (role alert), focused by a small script so keyboard and screen
+	 * reader users land on it, each entry links to its field (final review P5-4, WCAG 3.3.1).
+	 *
+	 * @param array<int,array{0:string,1:string}> $links Target element ID and message, in the order of the fields.
+	 */
+	public static function error_summary( array $links ): string {
+		if ( array() === $links ) {
+			return '';
+		}
+		$html = '<div id="wfc-setup-errors" class="notice notice-error inline" role="alert" tabindex="-1"><p><strong>' . esc_html__( 'Please correct the following:', 'workflow-captain' ) . '</strong></p><ul>';
+		foreach ( $links as $link ) {
+			$html .= '<li><a href="#' . esc_attr( $link[0] ) . '">' . esc_html( $link[1] ) . '</a></li>';
+		}
+		return $html . '</ul></div><script>document.getElementById("wfc-setup-errors").focus();</script>';
 	}
 
 	/** Choices sent by the form of a step; empty on the first call. */
@@ -451,6 +498,12 @@ final class SetupWizard {
 		self::hidden( $plan, 'profile' );
 		$labels = CountryProfiles::labels();
 		echo '<h2>' . esc_html__( 'Country profile', 'workflow-captain' ) . '</h2>';
+		$diff  = '' === $plan['profile'] ? array() : CountryProfiles::diff( $plan['profile'], $current );
+		$links = array();
+		foreach ( $errors as $field => $code ) {
+			$links[] = array( isset( $diff[ $field ] ) ? 'wfc-setup-key-' . $field : 'wfc-setup-profile', SettingsPage::field_label( (string) $field ) . ' (' . $field . '): ' . SettingsPage::import_error( (string) $code ) );
+		}
+		echo self::error_summary( $links ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- error_summary() escapes.
 		echo '<p>' . esc_html__( 'A country profile only proposes values. You see the current and the proposed value and choose which to take over; nothing is changed without your selection. Values marked “unchecked” have not been legally reviewed yet: check them with your legal advisor before you use them.', 'workflow-captain' ) . '</p>';
 		echo '<p><label for="wfc-setup-profile">' . esc_html__( 'Profile', 'workflow-captain' ) . '</label> <select id="wfc-setup-profile" name="profile"><option value="">' . esc_html__( '– no profile –', 'workflow-captain' ) . '</option>';
 		foreach ( $labels as $key => $label ) {
@@ -462,10 +515,6 @@ final class SetupWizard {
 		if ( '' === $plan['profile'] ) {
 			return;
 		}
-		foreach ( $errors as $field => $code ) {
-			echo '<div class="notice notice-error inline"><p>' . esc_html( SettingsPage::field_label( (string) $field ) . ' (' . $field . '): ' . SettingsPage::import_error( (string) $code ) ) . '</p></div>';
-		}
-		$diff = CountryProfiles::diff( $plan['profile'], $current );
 		echo '<div id="wfc-setup-proposal" class="notice notice-info inline" role="region" aria-labelledby="wfc-setup-proposal-title"><p><strong id="wfc-setup-proposal-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $plan['profile'] ] ) ) . '</strong></p>';
 		echo '<input type="hidden" name="shown_profile" value="' . esc_attr( $plan['profile'] ) . '">';
 		if ( array() === $diff ) {
@@ -489,6 +538,13 @@ final class SetupWizard {
 		$texts  = SettingsRegistry::texts();
 		$values = $plan['messages'] ?? array_intersect_key( $current, array_flip( self::MESSAGE_KEYS ) );
 		echo '<h2>' . esc_html__( 'Sender and footer', 'workflow-captain' ) . '</h2>';
+		$links = array();
+		foreach ( self::MESSAGE_KEYS as $key ) {
+			if ( isset( $errors[ $key ] ) ) {
+				$links[] = array( 'wfc-setup-' . $key, $texts[ $key ][0] . ': ' . SettingsPage::import_error( $errors[ $key ] ) );
+			}
+		}
+		echo self::error_summary( $links ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- error_summary() escapes.
 		echo '<p>' . esc_html__( 'Empty fields keep today’s behaviour: the sender of WordPress or your mail plugin, replies to the sender, no footer.', 'workflow-captain' ) . '</p>';
 		echo '<input type="hidden" name="msg_set" value="1"><table class="form-table" role="presentation">';
 		foreach ( self::MESSAGE_KEYS as $key ) {

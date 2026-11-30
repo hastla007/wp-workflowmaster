@@ -3268,3 +3268,6 @@ msgstr "Bereiche der Einstellungen"
 #: src/Admin/SettingsPage.php:235
 msgid "Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted."
 msgstr "Festgelegt von %1$s auf „%2$s“. Der Wert im Feld bleibt gespeichert; er gilt erst wieder, wenn diese Festlegung aufgehoben ist."
+
+msgid "Please correct the following:"
+msgstr "Bitte Folgendes korrigieren:"

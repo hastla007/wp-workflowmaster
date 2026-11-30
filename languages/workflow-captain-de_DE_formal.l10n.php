@@ -367,6 +367,7 @@ return array (
     'Pause' => 'Pausieren',
     'Paused' => 'Pausiert',
     'Paused runs' => 'Pausierte Läufe',
+    'Please correct the following:' => 'Bitte Folgendes korrigieren:',
     'Please correct this first; nothing can be applied:' => 'Korrigieren Sie das zuerst, vorher kann nichts übernommen werden:',
     'Plugin / contract' => 'Plugin / Vertrag',
     'Possibly a duplicate: these recipients already get an email from the core plugin for the same occasion.' => 'Möglicherweise doppelt: Dieser Empfängerkreis bekommt zum selben Anlass schon eine Mail des Kern-Plugins.',
