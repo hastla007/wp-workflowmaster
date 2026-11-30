@@ -16,7 +16,7 @@ Stand: Plugin 0.2.x. Aufgaben WF-INT-18 (Teil Kern) und WF-SEO-10. Abgehakt wird
 - [ ] Aktivieren, Deaktivieren und Deinstallieren auf einer Einzelwebsite und in Multisite (netzwerkweit und je Website); Tabellen und Optionen entstehen und verschwinden
 - [ ] Update von der vorigen Version: Schema migriert im Admin, nicht im Frontend; `wp workflow-captain verify` ohne Befund
 - [ ] Downgrade auf die vorige Version: Hinweis erscheint, nichts wird verarbeitet, nichts gelöscht
-  (beides automatisch: `bin/e2e/upgrade-gate.sh`, Einstellungen wie `bin/e2e/ci-db.sh`; zuletzt 15 von 15 am 23.11.2026 auf PHP 8.5)
+  (beides automatisch: `bin/e2e/upgrade-gate.sh`, Einstellungen wie `bin/e2e/ci-db.sh`; zuletzt 15 von 15 am 30.11.2026 auf PHP 8.5 mit dem Stand `main` 0319021, Schema 3 → 5; das Skript setzt seine Testdatenbank und den Plugin-Ordner jetzt selbst zurück und lässt sich wiederholen)
 - [ ] Workflow im Builder anlegen, Testlauf, veröffentlichen, Lauf mit echtem Ereignis eines Adapters, Nachricht kommt an
 - [ ] WP-Cron abgeschaltet: Website-Zustand meldet es, `wp workflow-captain process` per System-Cron verarbeitet
 - [ ] Mit WooCommerce: Worker läuft über Action Scheduler, nicht doppelt über WP-Cron
