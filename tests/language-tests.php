@@ -41,6 +41,10 @@ check( 'SET-WC-32 fallback: numbers in German and English', '1.234.567 / 12,50' 
 check( 'SET-WC-32 fallback: an amount in minor units with the currency of the event', '1.234,50 EUR' === Template::render( '{{data.total_minor|money}}', $wfc_env, 'de_DE', 'UTC' ) && 'EUR 1,234.50' === Template::render( '{{data.total_minor|money}}', $wfc_env, 'en_GB', 'UTC' ) );
 check( 'SET-WC-32 fallback: the decimals come from ISO 4217 (JPY 0), a decimal string is in the major unit', '1.500 JPY' === Template::render( '{{data.yen_minor|money:JPY}}', $wfc_env, 'de_DE', 'UTC' ) && '19,99 EUR' === Template::render( '{{data.price|money}}', $wfc_env, 'de_DE', 'UTC' ) );
 check( 'SET-WC-32 fallback: French writes a space between thousands', "1\u{00A0}234\u{00A0}567" === Template::render( '{{data.count|number}}', $wfc_env, 'fr_FR', 'UTC' ) );
+// Final review P3-8: Switzerland writes 1’234.56 in German and Italian (as ext-intl does), not 1.234,56.
+check( 'P3-8 fallback: de_CH, de_CH_informal, it_CH and de_LI numbers use a point and ’', "1\u{2019}234\u{2019}567 / 12.50" === Template::render( '{{data.count|number}} / {{data.share|number:2}}', $wfc_env, 'de_CH', 'UTC' ) && "1\u{2019}234\u{2019}567" === Template::render( '{{data.count|number}}', $wfc_env, 'de_CH_informal', 'UTC' ) && "1\u{2019}234\u{2019}567" === Template::render( '{{data.count|number}}', $wfc_env, 'it_CH', 'UTC' ) && "1\u{2019}234\u{2019}567" === Template::render( '{{data.count|number}}', $wfc_env, 'de_LI', 'UTC' ) );
+check( 'P3-8 fallback: amounts in de_CH and it_CH are "EUR 1’234.50", Swiss French "1 234.50 EUR"', "EUR 1\u{2019}234.50" === Template::render( '{{data.total_minor|money}}', $wfc_env, 'de_CH', 'UTC' ) && "EUR 1\u{2019}234.50" === Template::render( '{{data.total_minor|money}}', $wfc_env, 'it_CH', 'UTC' ) && "1\u{202F}234.50 EUR" === Template::render( '{{data.total_minor|money}}', $wfc_env, 'fr_CH', 'UTC' ) && "1\u{202F}234\u{202F}567" === Template::render( '{{data.count|number}}', $wfc_env, 'fr_CH', 'UTC' ) );
+check( 'P3-8 fallback: de_DE and de_AT keep 1.234,50', '1.234,50 EUR' === Template::render( '{{data.total_minor|money}}', $wfc_env, 'de_AT', 'UTC' ) && '1.234.567' === Template::render( '{{data.count|number}}', $wfc_env, 'de_AT', 'UTC' ) );
 check( 'SET-WC-32 a value that does not fit the modifier is written raw (no currency, not a number, not a date)', '123450' === Template::render( '{{data.total_minor|money}}', array( 'data' => array( 'total_minor' => 123450 ) ), 'de_DE', 'UTC' ) && 'x' === Template::render( '{{data.label|number}}', $wfc_env, 'de_DE', 'UTC' ) && 'x' === Template::render( '{{data.label|date}}', $wfc_env, 'de_DE', 'UTC' ) );
 check( 'SET-WC-32 a missing field stays empty with a modifier', '' === Template::render( '{{data.nothing|money}}', $wfc_env, 'de_DE', 'UTC' ) );
 Formatter::$intl = null;
@@ -51,6 +55,8 @@ if ( class_exists( NumberFormatter::class ) ) {
 	check( 'SET-WC-32 intl: German date, amount and number', str_contains( $wfc_de, '16.11.2026' ) && str_contains( $wfc_de, '07:30' ) && str_contains( $wfc_de, '1.234,50' ) && str_contains( $wfc_de, '€' ) && str_contains( $wfc_de, '1.234.567' ) );
 	$wfc_en = Template::render( '{{occurred_at|day}}|{{data.total_minor|money}}|{{data.yen_minor|money:JPY}}', $wfc_env, 'en_US', 'Europe/Berlin' );
 	check( 'SET-WC-32 intl: English date and amounts with the ISO decimals', str_contains( $wfc_en, 'Nov 16, 2026' ) && str_contains( $wfc_en, '€1,234.50' ) && str_contains( $wfc_en, '1,500' ) && ! str_contains( $wfc_en, '1,500.00' ) );
+	$wfc_ch = Template::render( '{{data.total_minor|money}}|{{data.count|number}}', $wfc_env, 'de_CH', 'UTC' );
+	check( 'P3-8 intl: de_CH writes the same separators as the fallback', str_contains( $wfc_ch, "1\u{2019}234.50" ) && str_contains( $wfc_ch, "1\u{2019}234\u{2019}567" ) );
 } else {
 	check( 'SET-WC-32 intl: not installed, fallback tested above', true );
 }
