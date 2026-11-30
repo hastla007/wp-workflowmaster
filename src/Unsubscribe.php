@@ -79,7 +79,19 @@ final class Unsubscribe {
 		if ( self::is_unsubscribed( $user_id ) ) {
 			return false;
 		}
-		update_user_option( $user_id, self::META, gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$at = gmdate( 'Y-m-d\TH:i:s\Z' );
+		update_user_option( $user_id, self::META, $at );
+		if ( function_exists( 'do_action' ) ) {
+			/**
+			 * A user unsubscribed from promotional messages of this site through the signed link. A plugin that holds
+			 * the consent (shop, ticket, newsletter) can withdraw it on its side (F-13, S11). No address is passed.
+			 *
+			 * @since 0.3.0 (contract 0.2.0)
+			 * @param int   $user_id WordPress user ID.
+			 * @param array $context site_id and at (UTC, ISO 8601).
+			 */
+			do_action( 'workflow_captain_unsubscribed_v1', $user_id, array( 'site_id' => function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : 1, 'at' => $at ) );
+		}
 		return true;
 	}
 

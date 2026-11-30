@@ -1,6 +1,6 @@
 # Workflow Captain – Entwickler-SDK
 
-Stand: Plugin 0.2.0, Spezifikation [`SPEC-suite-events.md`](SPEC-suite-events.md) 1.0.0-draft.7. Die Schnittstellen sind vor Version 1.0.0 der Spezifikation **nicht stabil** (R-13.2); ihre Version steht in `WORKFLOW_CAPTAIN_CONTRACT_VERSION` (seit diesem Stand `0.2.0`: MINOR-Erhöhung für `Suspend`, `Halt`, `Waiting`, die Hooks `workflow_captain_waiting_v1`, `workflow_captain_has_consent_v1` und `workflow_captain_settings_fields_v1` sowie die optionalen Directory-Schnittstellen `Engine\Marketing`, `Engine\MessageFooter` und `Engine\UserLocale`, Abschnitt 3a; Adapter und Connectoren mit `0.1.0` bleiben gültig).
+Stand: Plugin 0.2.0, Spezifikation [`SPEC-suite-events.md`](SPEC-suite-events.md) 1.0.0-draft.15 (Verweis nachgezogen am 30.11.2026). Die Schnittstellen sind vor Version 1.0.0 der Spezifikation **nicht stabil** (R-13.2); ihre Version steht in `WORKFLOW_CAPTAIN_CONTRACT_VERSION` (seit diesem Stand `0.2.0`: MINOR-Erhöhung für `Suspend`, `Halt`, `Waiting`, die Hooks `workflow_captain_waiting_v1`, `workflow_captain_has_consent_v1` und `workflow_captain_settings_fields_v1` sowie die optionalen Directory-Schnittstellen `Engine\Marketing`, `Engine\MessageFooter` und `Engine\UserLocale`, Abschnitt 3a; Adapter und Connectoren mit `0.1.0` bleiben gültig).
 
 ## 1. Bausteine
 
@@ -171,9 +171,12 @@ Workflows entstehen im visuellen Editor (Admin „Workflows“); darunter steht 
 | `workflow_captain_connector_runtime_allowed_v1` | Filter | Laufzeit eigener Connectoren erlauben (ab Werk ja; für Pro, F-18a) |
 | `workflow_captain_retention_days` | Filter | Aufbewahrung in Tagen (`finished`, `stuck`, `runs`), seit 0.3.0 bis zur Obergrenze verlängerbar |
 | `workflow_captain_test_mode` | Filter | Testmodus der Website (0 aus, 1 Nachrichten umleiten, 2 nichts ausführen); Add-ons mit eigenen Wirkungen (Webhooks) SOLLEN ihn beachten |
+| `workflow_captain_unsubscribed_v1` | Action | Ein Benutzer hat sich über den signierten Link von Werbenachrichten dieser Website abgemeldet (`int $user_id, array $context` mit `site_id` und `at`); ein Plugin mit der Einwilligung (Shop, Tickets, Newsletter) kann sie bei sich widerrufen. Keine Adresse (seit Vertrag 0.2.0, F-13, S11) |
 | `workflow_captain_has_consent_v1` | Filter | Einwilligung eines Benutzers in Werbenachrichten (`bool $consent = false, int $user_id, array $context` mit `workflow_id` und `event`); nur ein striktes `true` zählt. Workflow Captain speichert keine Einwilligung (SET-WC-03, E-S2, S11) |
 | `workflow_captain_retention_max_days` | Filter | Obergrenze der Aufbewahrung (180 im kostenlosen Kern; ein Add-on darf sie anheben) |
-| `workflow_captain_setting_<feld>` | Filter | Wert einer Einstellung des Registers (`docs/OPTIONS.md`); gewinnt, wird aber gegen Typ und Bereich geprüft |
+| `workflow_captain_setting_<feld>` | Filter | Wert einer Einstellung des Registers (`docs/OPTIONS.md`); gewinnt beim Lesen, wird gegen Typ und Bereich geprüft; der gespeicherte Wert bleibt unverändert (Speichern verwirft nichts). Ausgenommen: `delete_data_on_uninstall` |
+| `workflow_captain_setting_source_v1` | Filter | Wer eine per Filter gesetzte Einstellung festlegt (`string $source = '', string $key`), z. B. „dem Netzwerk-Administrator“; die Einstellungsseite nennt dann diese Quelle statt des Filternamens (seit Vertrag 0.2.0, SET-WC-20) |
+| `workflow_captain_setting_locked_v1` | Filter | Sperrt eine Einstellung für die Website (`bool $locked = false, string $key`; nur striktes `true`): Die Seite zeigt das Feld schreibgeschützt, und jedes Speichern (Formular, Import, Zurücksetzen, Rückgängig, WP-CLI) behält den gespeicherten Wert; der wirksame Wert kommt weiter aus `workflow_captain_setting_<feld>`. Nie sperrbar: `delete_data_on_uninstall`, `test_mode`, `recipients`, `sender_email`, `reply_to`, `notify_admin_roles` (seit Vertrag 0.2.0, SET-WC-20) |
 | `workflow_captain_settings_fields_v1` | Filter | Felder eines Add-ons in einem Reiter der Einstellungen (Abschnitt 5d); der Kern zeichnet sie, speichert sie aber nicht |
 
 ## 5a. Bausteine für Webhooks und n8n (für Add-ons)

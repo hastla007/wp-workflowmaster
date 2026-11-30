@@ -55,6 +55,10 @@ final class Plugin {
 		// Schema changes run in the admin, in cron or in WP-CLI, never on a front-end request (konzept 5, Datenmodell).
 		$may_migrate  = is_admin() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI );
 		$this->schema = $may_migrate ? Install::maybe_upgrade() : Install::schema_state( get_option( Install::DB_OPTION ), WORKFLOW_CAPTAIN_DB_VERSION );
+		// SET-WC-20: fields an add-on locks keep their stored value on every save, whatever the path.
+		foreach ( array_keys( SettingsRegistry::GROUPS ) as $option ) {
+			add_filter( 'pre_update_option_' . $option, array( SettingsRegistry::class, 'keep_locked' ), 10, 3 );
+		}
 		if ( EmergencyPause::active() ) {
 			add_action(
 				'admin_notices',

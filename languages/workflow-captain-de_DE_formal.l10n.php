@@ -486,6 +486,7 @@ return array (
     'Sending days' => 'Sendetage',
     'Set (UTC)' => 'Gesetzt (UTC)',
     'Set all fields in this tab to their default values? Nothing is saved until you click “Save changes”.' => 'Alle Felder dieses Tabs auf die Standardwerte setzen? Gespeichert wird erst mit „Änderungen speichern“.',
+    'Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted.' => 'Festgelegt von %1$s auf „%2$s“. Der Wert im Feld bleibt gespeichert; er gilt erst wieder, wenn diese Festlegung aufgehoben ist.',
     'Set by WORKFLOW_CAPTAIN_TEST_MODE in wp-config.php.' => 'Festgelegt durch WORKFLOW_CAPTAIN_TEST_MODE in wp-config.php.',
     'Set tag' => 'Markierung setzen',
     'Set the settings of the selected section to their default values? You can undo this for 30 days, until the next import or reset.' => 'Die Einstellungen des gewählten Bereichs auf die Standardwerte setzen? Rückgängig ist 30 Tage lang möglich, bis zum nächsten Import oder Zurücksetzen.',

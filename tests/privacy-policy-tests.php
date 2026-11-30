@@ -112,3 +112,17 @@ if ( null === $wfc_saved_opts ) {
 } else {
 	$GLOBALS['wfc_test_options'][ Settings::OPTION ] = $wfc_saved_opts;
 }
+
+// F-13 / S11: unsubscribing tells the plugin that holds the consent (no address passed).
+if ( ! function_exists( 'update_user_option' ) ) {
+	function update_user_option( $user, $option, $value ) {
+		$GLOBALS['wfc_test_user_options'][ (int) $user ][ $option ] = $value;
+		return true;
+	}
+}
+$wfc_withdrawn = array();
+$GLOBALS['wfc_test_filters']['workflow_captain_unsubscribed_v1'][] = static function ( $user_id, $ctx ) use ( &$wfc_withdrawn ) {
+	$wfc_withdrawn[] = array( $user_id, $ctx );
+};
+check( 'F-13 unsubscribing fires workflow_captain_unsubscribed_v1 once, with user ID, site and time, without an address', true === \WorkflowCaptain\Unsubscribe::unsubscribe( 77 ) && false === \WorkflowCaptain\Unsubscribe::unsubscribe( 77 ) && 1 === count( $wfc_withdrawn ) && 77 === $wfc_withdrawn[0][0] && isset( $wfc_withdrawn[0][1]['site_id'], $wfc_withdrawn[0][1]['at'] ) && ! str_contains( (string) json_encode( $wfc_withdrawn ), '@' ) );
+unset( $GLOBALS['wfc_test_filters']['workflow_captain_unsubscribed_v1'] );

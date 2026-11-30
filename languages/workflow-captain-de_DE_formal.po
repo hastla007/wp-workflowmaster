@@ -3263,3 +3263,8 @@ msgstr "„Beim Löschen des Plugins alle Daten entfernen“ wurde nicht eingesc
 
 msgid "Settings sections"
 msgstr "Bereiche der Einstellungen"
+
+#. translators: 1: who sets the value (e.g. the network administrator), 2: value in effect
+#: src/Admin/SettingsPage.php:235
+msgid "Set by %1$s to “%2$s”. The value in the field stays saved; it applies again only when that setting is lifted."
+msgstr "Festgelegt von %1$s auf „%2$s“. Der Wert im Feld bleibt gespeichert; er gilt erst wieder, wenn diese Festlegung aufgehoben ist."
