@@ -197,6 +197,25 @@ $e->consumer->capture( $e->adapter, checkin() );
 drain( $e );
 check( 'e2e: paused workflow starts nothing', array() === $e->store->find_runs( array(), 10, 0 ) );
 
+// Final review P2-1: pausing a workflow holds the open runs; resuming continues them.
+$e  = engine_site();
+$id = publish( $e, sample_graph() );
+$e->consumer->capture( $e->adapter, checkin() );
+$e->consumer->process( 100 );
+$e->engine->process( 1 ); // The condition ran; the mail step is due.
+$e->workflows->pause( $id );
+check( 'P2-1 paused workflow: its due steps are not handed out, nothing is sent', 0 === $e->engine->process( 100 ) && array() === $e->dir->sent && array() === $e->store->due_steps( 10, '2100-01-01 00:00:00' ) && EngineStore::STEP_QUEUED === steps_of( $e )[1]['state'] );
+$e->workflows->resume( $id );
+drain( $e );
+check( 'P2-1 resumed workflow: the held run continues and sends once', EngineStore::RUN_SUCCEEDED === run_of( $e )['state'] && 1 === count( $e->dir->sent ) );
+$e  = engine_site();
+$id = publish( $e, sample_graph() );
+$e->consumer->capture( $e->adapter, checkin() );
+$e->consumer->process( 100 );
+$e->workflows->archive( $id );
+drain( $e );
+check( 'P2-1 archived workflow: open runs still continue (konzept 15.3)', EngineStore::RUN_SUCCEEDED === run_of( $e )['state'] && 1 === count( $e->dir->sent ) );
+
 // C-10 and WF-CORE-02: a repeated dispatch starts no second run; edits do not touch running runs
 $e   = engine_site();
 $id  = publish( $e, sample_graph() );
@@ -979,6 +998,50 @@ unset( $GLOBALS['wfc_test_filters']['workflow_captain_test_mode'] );
 $wfc_steps = steps_of( $e );
 check( 'SET-WC-14 dry test mode: the run succeeds, no mail, no tag', EngineStore::RUN_SUCCEEDED === ( run_of( $e )['state'] ?? '' ) && array() === $e->dir->sent && array() === $e->store->tags_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' ) );
 check( 'SET-WC-14 dry test mode: each action step is logged as skipped (test_mode)', array( 'test_mode', 'test_mode' ) === array_values( array_filter( array_map( fn( $st ) => $st['result']['skipped'] ?? null, $wfc_steps ) ) ) );
+// Final review P2-4: the test mode is read per run, not per step.
+check( 'P2-4 dry test mode: the run stores the mode it started in', \WorkflowCaptain\TestMode::DRY === ( run_of( $e )['context']['test_mode'] ?? null ) );
+$e = engine_site();
+publish( $e, sample_graph() );
+add_filter( 'workflow_captain_test_mode', static fn( $m ) => \WorkflowCaptain\TestMode::DRY );
+$e->consumer->capture( $e->adapter, checkin() );
+$e->consumer->process( 100 );
+unset( $GLOBALS['wfc_test_filters']['workflow_captain_test_mode'] );
+drain( $e ); // Test mode is off now; the run started in "execute nothing".
+check( 'P2-4 a run started in dry test mode stays dry after test mode is switched off: no mail, no tag', EngineStore::RUN_SUCCEEDED === run_of( $e )['state'] && array() === $e->dir->sent && array() === $e->store->tags_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' ) && 'test_mode' === ( steps_of( $e )[1]['result']['skipped'] ?? '' ) );
+$e = engine_site();
+publish( $e, sample_graph() );
+$e->consumer->capture( $e->adapter, checkin() );
+$e->consumer->process( 100 );
+add_filter( 'workflow_captain_test_mode', static fn( $m ) => \WorkflowCaptain\TestMode::DRY );
+drain( $e );
+unset( $GLOBALS['wfc_test_filters']['workflow_captain_test_mode'] );
+check( 'P2-4 a stricter site mode still wins: a live run does not send once "execute nothing" is switched on', \WorkflowCaptain\TestMode::OFF === run_of( $e )['context']['test_mode'] && array() === $e->dir->sent );
+$wfc_probe = new class() implements \WorkflowCaptain\Engine\Action {
+	public array $modes = array();
+	public function key(): string { return 'test.probe'; }
+	public function label(): string { return 'probe'; }
+	public function capability(): ?string { return null; }
+	public function idempotent(): bool { return true; }
+	public function validate_config( array $config ): array { return array(); }
+	public function execute( \WorkflowCaptain\Engine\ActionContext $context ): array { $this->modes[] = \WorkflowCaptain\TestMode::mode(); return array( 'ok' => 1 ); }
+};
+$e = engine_site();
+$e->actions->add( $wfc_probe );
+publish(
+	$e,
+	array(
+		'nodes' => array( array( 'id' => 't', 'type' => 'trigger', 'event' => 'pass.ticket.checked_in' ), array( 'id' => 'p', 'type' => 'action', 'action' => 'test.probe', 'config' => array() ), array( 'id' => 'e', 'type' => 'end' ) ),
+		'edges' => array( array( 'from' => 't', 'to' => 'p' ), array( 'from' => 'p', 'to' => 'e' ) ),
+	)
+);
+add_filter( 'workflow_captain_test_mode', static fn( $m ) => \WorkflowCaptain\TestMode::REDIRECT );
+$e->consumer->capture( $e->adapter, checkin() );
+$e->consumer->process( 100 );
+unset( $GLOBALS['wfc_test_filters']['workflow_captain_test_mode'] );
+drain( $e );
+check( 'P2-4 a run started with "redirect messages" keeps redirecting in later steps (the action sees the mode of its run)', array( \WorkflowCaptain\TestMode::REDIRECT ) === $wfc_probe->modes && \WorkflowCaptain\TestMode::OFF === \WorkflowCaptain\TestMode::mode() );
+check( 'P2-4 of_run: stored mode, stricter site mode wins, no or bad stored value uses the site mode', \WorkflowCaptain\TestMode::REDIRECT === \WorkflowCaptain\TestMode::of_run( array( 'test_mode' => 1 ) ) && \WorkflowCaptain\TestMode::OFF === \WorkflowCaptain\TestMode::of_run( array() ) && \WorkflowCaptain\TestMode::OFF === \WorkflowCaptain\TestMode::of_run( array( 'test_mode' => '2' ) ) && \WorkflowCaptain\TestMode::DRY === \WorkflowCaptain\TestMode::during( \WorkflowCaptain\TestMode::DRY, static fn() => \WorkflowCaptain\TestMode::of_run( array( 'test_mode' => 0 ) ) ) );
+check( 'P2-4 run view says "Test run" only for test runs', str_contains( \WorkflowCaptain\Admin\WorkflowsPage::test_run_text( array( 'test_mode' => 1 ) ), 'test address' ) && str_contains( \WorkflowCaptain\Admin\WorkflowsPage::test_run_text( array( 'test_mode' => 2 ) ), 'only logged' ) && '' === \WorkflowCaptain\Admin\WorkflowsPage::test_run_text( array( 'test_mode' => 0 ) ) && '' === \WorkflowCaptain\Admin\WorkflowsPage::test_run_text( array() ) );
 check( 'SET-WC-14 test mode is off by default and limited to 0, 1, 2', \WorkflowCaptain\TestMode::OFF === \WorkflowCaptain\TestMode::mode() && 2 === Settings::sanitize( array( 'test_mode' => 7 ) )['test_mode'] && false === \WorkflowCaptain\SettingsRegistry::field( 'test_mode' )['export'] );
 $p = Settings::problems( array( 'batch' => '9999', 'max_site' => 'abc', 'max_workflow' => '3', 'notify_daily' => '1' ) );
 check( 'WF-SET-13 settings: out-of-range and non-numeric values are reported per field, valid ones are not', array( 'batch', 'max_site' ) === array_keys( $p ) && array( '9999', 200, 1, 200 ) === $p['batch'] && 5 === $p['max_site'][1] );

@@ -110,7 +110,8 @@ interface EngineStore {
 
 	/**
 	 * Due steps that are not held by a worker, with workflow and serialisation key of their run, oldest due first.
-	 * Waiting steps count as due once their due_at has passed.
+	 * Waiting steps count as due once their due_at has passed. Steps of a paused workflow are left out: its open runs
+	 * hold until the workflow is resumed (archived workflows and network anchors keep running).
 	 *
 	 * @return array<int,array{id:int,run_id:int,workflow_id:int,serial_key:?string}>
 	 */

@@ -141,6 +141,9 @@ None. Workflow Captain does not call any external service.
 * Privacy: export and erasure now also find a user named in event data (for example `customer_user_id` of WooCommerce orders, `author_user_id`) or as the object of an event, in stored events and in runs, also when a user account is deleted; the data of those events and run copies is cleared. The export of a run lists the data of its event copy.
 * Privacy: export and erasure for an email address also cover a sender or reply-to address kept in the settings backup for "undo"; erasure clears it there, so undo cannot bring it back.
 * Privacy: events of an unknown type, events discarded after a re-read and events stopped by the loop limit no longer keep the user ID and data. The privacy policy suggestion and this readme now say when the user ID is removed and name the addresses in the settings export.
+* Pausing a workflow now also holds its open runs (no further messages); resuming continues them. Archived workflows still finish their open runs.
+* Test mode is kept per run: a run started in test mode stays a test run to its end, even when test mode is switched off meanwhile (switching test mode on still applies at once). The run view shows "Test run".
+* Run views: steps put back for quiet hours or the daily limit say so with the time they wait until; reasons and errors such as mail_failed are explained in words (the code stays visible); "Occurred" is shown in the Workflow Captain time zone.
 * Fixes: the first save of the settings no longer logs every field as changed; sender settings appear in the change log, sender and reply-to addresses are masked there; a daily-limit slot of a failed mail goes back to the day it was taken; schedule list and undo show times in the Workflow Captain time zone; reset knows the sections General and Messages.
 
 = 0.2.0 =

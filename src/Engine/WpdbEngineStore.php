@@ -218,7 +218,9 @@ final class WpdbEngineStore implements EngineStore {
 		$rows = $this->db->get_results(
 			$this->db->prepare(
 				"SELECT s.id, s.run_id, r.workflow_id, r.serial_key FROM {$this->t( 'steps' )} s JOIN {$this->t( 'runs' )} r ON r.id = s.run_id
+				LEFT JOIN {$this->t( 'workflows' )} w ON w.id = r.workflow_id
 				WHERE ( ( s.state IN ('queued','retry_wait','waiting') AND s.due_at <= %s ) OR ( s.state = 'running' AND s.lease_until < %s ) )
+				AND ( w.status IS NULL OR w.status <> 'paused' )
 				ORDER BY s.due_at ASC, s.id ASC LIMIT %d",
 				$now,
 				$now,
