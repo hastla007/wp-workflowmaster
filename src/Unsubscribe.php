@@ -86,7 +86,7 @@ final class Unsubscribe {
 			 * A user unsubscribed from promotional messages of this site through the signed link. A plugin that holds
 			 * the consent (shop, ticket, newsletter) can withdraw it on its side (F-13, S11). No address is passed.
 			 *
-			 * @since 0.3.0 (contract 0.2.0)
+			 * @since 0.3.0 (contract 0.3.0)
 			 * @param int   $user_id WordPress user ID.
 			 * @param array $context site_id and at (UTC, ISO 8601).
 			 */

@@ -243,7 +243,7 @@ final class SettingsPage {
 		 * Who sets a setting through workflow_captain_setting_<key> (for example "the network administrator"), shown
 		 * instead of the filter name. Empty: the filter name is shown (SET-WC-20, network defaults of an add-on).
 		 *
-		 * @since 0.3.0 (contract 0.2.0)
+		 * @since 0.3.0 (contract 0.3.0)
 		 * @param string $source Readable name of the source; default empty.
 		 * @param string $key    Field of the register.
 		 */
