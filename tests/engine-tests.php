@@ -965,6 +965,72 @@ drain( $e );
 check( 'archive: the open run still finishes', EngineStore::RUN_SUCCEEDED === $e->store->find_runs( array( 'workflow_id' => $id ), 10, 0 )[0]['state'] );
 check( 'restore: published workflow comes back paused', $e->workflows->restore( $id ) && EngineStore::WF_PAUSED === $e->store->get_workflow( $id )['status'] );
 
+// Recheck P2, owner decision 30.11.2026 ("Pause bleibt"): archiving a paused workflow keeps its open runs held; each
+// waits for a decision (resume or cancel in the run view). Archiving an active workflow still lets them finish.
+$held_site = function (): array {
+	$e  = engine_site();
+	$id = publish( $e, sample_graph() );
+	$e->consumer->capture( $e->adapter, checkin() );
+	$e->consumer->process( 100 );
+	$e->engine->process( 1 ); // The condition ran; the mail step is due.
+	$e->workflows->pause( $id );
+	return array( $e, $id );
+};
+list( $e, $id ) = $held_site();
+check( 'archive paused: the workflow is archived', $e->workflows->archive( $id ) && EngineStore::WF_ARCHIVED === $e->store->get_workflow( $id )['status'] );
+drain( $e );
+$mail = steps_of( $e )[1];
+check( 'archive paused: the open run stays held and sends nothing', array() === $e->dir->sent && EngineStore::RUN_ACTION_REQUIRED === run_of( $e )['state'] && Workflows::ARCHIVED_WHILE_PAUSED === run_of( $e )['last_error'] && EngineStore::STEP_ACTION_REQUIRED === $mail['state'] && Workflows::ARCHIVED_WHILE_PAUSED === $mail['last_error'] && 0 === $mail['attempts'] && array() === $e->store->due_steps( 10, '2100-01-01 00:00:00' ) );
+check( 'archive paused: the held run counts as needing a decision (daily notice, overview)', 1 === $e->store->count_runs( array( 'state' => EngineStore::RUN_ACTION_REQUIRED ) ) );
+check( 'archive paused: resuming the held step runs the run once to the end', $e->workflows->continue_step( $mail['id'], false ) );
+drain( $e );
+$e->clock->advance( DAY_IN_SECONDS );
+drain( $e );
+check( 'archive paused: after resume one mail is sent and the run succeeds', 1 === count( $e->dir->sent ) && EngineStore::RUN_SUCCEEDED === run_of( $e )['state'] && null === run_of( $e )['last_error'] );
+
+list( $e, $id ) = $held_site();
+$e->workflows->archive( $id );
+check( 'archive paused: a held run can be canceled', $e->workflows->cancel_run( run_of( $e )['id'] ) );
+$e->clock->advance( 2 * DAY_IN_SECONDS );
+drain( $e );
+check( 'archive paused: the canceled run sends nothing', array() === $e->dir->sent && EngineStore::RUN_CANCELLED === run_of( $e )['state'] && EngineStore::STEP_CANCELLED === steps_of( $e )[1]['state'] );
+
+// A step still running when the paused workflow is archived does not release the next one.
+list( $e, $id ) = $held_site();
+$claimed = $e->store->claim_step( steps_of( $e )[1]['id'], $e->clock->mysql(), 'crashed-worker', $e->clock->mysql( $e->clock->now() + 300 ) );
+$e->workflows->archive( $id );
+$e->clock->advance( 600 ); // The worker died; its lease ran out.
+drain( $e );
+check( 'archive paused: a step running at that time is held when its lease runs out, nothing sent', null !== $claimed && array() === $e->dir->sent && EngineStore::STEP_ACTION_REQUIRED === steps_of( $e )[1]['state'] && Workflows::ARCHIVED_WHILE_PAUSED === steps_of( $e )[1]['last_error'] && 0 === steps_of( $e )[1]['attempts'] );
+
+// A held step behind a delay keeps its time when resumed.
+$e  = engine_site();
+$id = publish( $e, ( function () { $x = sample_graph(); $x['nodes'][] = array( 'id' => 'wait', 'type' => 'delay', 'unit' => 'days', 'amount' => 1 ); $x['edges'][3] = array( 'from' => 'mail', 'to' => 'wait' ); $x['edges'][] = array( 'from' => 'wait', 'to' => 'tag' ); return $x; } )() );
+$e->consumer->capture( $e->adapter, checkin() );
+drain( $e ); // Mail sent, the tag step waits one day.
+$e->workflows->pause( $id );
+$e->workflows->archive( $id );
+$tsteps = $e->store->steps_for_run( run_of( $e )['id'] );
+$tag    = end( $tsteps );
+$due = $tag['due_at'];
+check( 'archive paused: the step behind a delay is held', 'tag' === $tag['node_id'] && EngineStore::STEP_ACTION_REQUIRED === $tag['state'] && Workflows::ARCHIVED_WHILE_PAUSED === $tag['last_error'] );
+$e->workflows->continue_step( $tag['id'], false );
+drain( $e );
+check( 'archive paused: resumed, it still waits for the rest of the delay', $due === $e->store->get_step( $tag['id'] )['due_at'] && array() === $e->store->tags_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' ) && EngineStore::RUN_RUNNING === run_of( $e )['state'] );
+$e->clock->advance( DAY_IN_SECONDS );
+drain( $e );
+check( 'archive paused: after the delay the run ends, one mail in total', EngineStore::RUN_SUCCEEDED === run_of( $e )['state'] && 1 === count( $e->dir->sent ) && array( 'eingecheckt' ) === $e->store->tags_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' ) );
+
+// Archiving an active workflow is unchanged: its open run finishes and sends.
+$e  = engine_site();
+$id = publish( $e, sample_graph() );
+$e->consumer->capture( $e->adapter, checkin() );
+$e->consumer->process( 100 );
+$e->engine->process( 1 );
+$e->workflows->archive( $id );
+drain( $e );
+check( 'archive active: the open run still finishes and sends once', EngineStore::RUN_SUCCEEDED === run_of( $e )['state'] && 1 === count( $e->dir->sent ) );
+
 // ----- WF-SET-06: daily notice ---------------------------------------------------------------------------------
 
 check( 'notice: nothing open, no mail', null === Notifications::digest( array( 'runs' => array(), 'events' => array(), 'stuck' => array(), 'environment' => array() ), 'https://x/wp-admin/' ) );
@@ -1340,6 +1406,7 @@ $q2 = ForeignRuns::enqueue( $dst->store, $fgraph, $source_env, $wrapper, $fkey, 
 check( 'WF-MS-15 foreign run: a repeated delivery with the same key creates nothing', ! $q2['created'] && $q2['run_id'] === $q['run_id'] && 1 === count( $dst->store->steps_for_run( $q['run_id'] ) ) );
 check( 'foreign run: the anchor workflow is not listed and cannot be edited, published or archived', array() === $dst->store->list_workflows( 10, 0 ) && array( 'workflow:network' ) === $dst->workflows->publish( $q['anchor'], 1 ) && array( 'workflow:network' ) === $dst->workflows->save( $q['anchor'], 'x', sample_graph() )[1] && ! $dst->workflows->archive( $q['anchor'] ) && ! $dst->workflows->resume( $q['anchor'] ) && 0 === $dst->workflows->duplicate( $q['anchor'] ) );
 check( 'foreign run: consistency check does not report it as a run without version', array() === array_filter( $dst->store->consistency() ) );
+check( 'recheck P2 foreign run: holding the runs of the anchor (archive of a paused workflow) never touches a run of another site', 0 === $dst->store->hold_runs( $q['anchor'], Workflows::ARCHIVED_WHILE_PAUSED, $dst->clock->mysql() ) && EngineStore::RUN_RUNNING === $dst->store->get_run( $q['run_id'] )['state'] && EngineStore::STEP_QUEUED === $dst->store->steps_for_run( $q['run_id'] )[0]['state'] );
 $bad = false;
 try {
 	ForeignRuns::enqueue( $dst->store, $fgraph, $source_env, $wrapper + array( 'target' => 'all' ), hash( 'sha256', 'x' ), 'network:12', 'x', $dst->clock->mysql() );

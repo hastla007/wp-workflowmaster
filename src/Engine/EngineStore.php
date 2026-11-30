@@ -189,8 +189,20 @@ interface EngineStore {
 	/** @return array<string,mixed>|null */
 	public function get_step( int $id ): ?array;
 
-	/** A human puts an action_required or paused step back into the queue; clears the effect booking if $confirmed. */
-	public function requeue_step( int $id, bool $confirmed, string $now ): bool;
+	/**
+	 * A human puts an action_required or paused step back into the queue; clears the effect booking if $confirmed.
+	 * Due at $due_at when given (a later time the step keeps), else now.
+	 */
+	public function requeue_step( int $id, bool $confirmed, string $now, ?string $due_at = null ): bool;
+
+	/**
+	 * Holds the open runs of a workflow for a decision (archiving a paused workflow, owner decision 30.11.2026): its
+	 * queued, retrying and waiting steps become action_required with $reason (due_at stays), and its running and
+	 * waiting runs become action_required with $reason. Runs from another site of the network are not touched.
+	 *
+	 * @return int Number of held steps.
+	 */
+	public function hold_runs( int $workflow_id, string $reason, string $now ): int;
 
 	/**
 	 * Wakes a waiting step atomically (Waiting::resume()): state waiting -> queued, due now, and its run from waiting
