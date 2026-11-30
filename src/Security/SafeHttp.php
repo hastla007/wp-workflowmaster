@@ -126,6 +126,22 @@ final class SafeHttp {
 		return '';
 	}
 
+	/** Error codes that a retry cannot change (environment, call or a refused redirect); callers do not retry them. */
+	const PERMANENT_ERRORS = array( 'redirect:cross_origin', 'transport:no_curl', 'transport:no_pin' );
+
+	/**
+	 * Whether an error code of request() is permanent (contract 0.4.2), so add-ons keep no own list. Also true for a code
+	 * with a prefix of the caller, e.g. "webhook:redirect:cross_origin".
+	 */
+	public static function permanent( string $error ): bool {
+		foreach ( self::PERMANENT_ERRORS as $code ) {
+			if ( $error === $code || str_ends_with( $error, ':' . $code ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Headers that carry no secret and may follow a redirect to another origin (everything else is dropped). */
 	const CROSS_ORIGIN_HEADERS = array( 'accept', 'accept-language', 'content-type', 'content-length', 'content-encoding', 'user-agent' );
 

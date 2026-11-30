@@ -238,6 +238,7 @@ $sent    = array();
 $replies = array( array( 'code' => 308, 'headers' => array( 'location' => 'https://hooks.example.com:8443/x' ), 'body' => '' ) );
 $wfc_port = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x', $secrets, '{}' );
 check( 'Owner 30.11.2026: a webhook 308 to another port is another origin and refused', 'redirect:cross_origin' === $wfc_port['error'] && 1 === count( $sent ) );
+check( 'Contract 0.4.2: SafeHttp::permanent() names the permanent errors, also with a prefix; other errors are not permanent', SafeHttp::permanent( 'redirect:cross_origin' ) && SafeHttp::permanent( 'webhook:transport:no_curl' ) && SafeHttp::permanent( 'transport:no_pin' ) && ! SafeHttp::permanent( 'transport:http_request_failed' ) && ! SafeHttp::permanent( 'http:500' ) && ! SafeHttp::permanent( 'redirect:too_many' ) );
 $sent    = array();
 $replies = array( array( 'code' => 308, 'headers' => array( 'location' => 'https://hooks.example.com:8443/x' ), 'body' => '' ) );
 $http->request( 'n8n', 'POST', 'https://hooks.example.com/x', $secrets, '{}' );
