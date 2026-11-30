@@ -182,7 +182,8 @@ final class CountryProfiles {
 	 * Checks the selection of the operator: only keys of the profile whose value differs, each value strictly checked.
 	 * Returns array( values to write, errors key => code ). Never writes. Errors instead of a silent cut (S8/S9):
 	 * "locked" for a field an add-on locks, "pair_incomplete" when only one end of the quiet time would be taken over
-	 * while the other one differs (the error names the missing one).
+	 * while the other one differs (the error names the missing one), "pair_locked" when the other end is locked by an
+	 * add-on with the quiet time off (-1). A locked other end with a value in effect lets this end be taken over alone.
 	 *
 	 * @param string[]            $selected
 	 * @param array<string,mixed> $current
@@ -221,9 +222,17 @@ final class CountryProfiles {
 				continue;
 			}
 			$other = $chosen[0] === $pair[0] ? $pair[1] : $pair[0];
-			if ( isset( $diff[ $other ] ) && ! isset( $errors[ $other ] ) ) {
-				$errors[ $other ] = 'pair_incomplete';
+			if ( ! isset( $diff[ $other ] ) || isset( $errors[ $other ] ) ) {
+				continue;
 			}
+			if ( 'locked' !== $diff[ $other ][3] ) {
+				$errors[ $other ] = 'pair_incomplete';
+			} elseif ( -1 === (int) $diff[ $other ][4] ) {
+				// The other end is locked by an add-on with the quiet time off: this end alone cannot switch it on, and
+				// selecting the other end is not possible either (recheck P3).
+				$errors[ $other ] = 'pair_locked';
+			}
+			// A locked other end with a value in effect (not -1): this end alone completes the pair.
 		}
 		return array( $values, $errors );
 	}

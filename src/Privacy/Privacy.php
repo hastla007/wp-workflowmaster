@@ -121,7 +121,7 @@ final class Privacy {
 
 	/**
 	 * Eraser of SET-WC-29: removes the address from the notice recipients and from the settings backup (recipients,
-	 * sender and reply-to address there).
+	 * sender and reply-to address there, and the fingerprint of a value that is the address).
 	 */
 	public static function erase_settings( string $email, int $page = 1 ): array {
 		$email   = strtolower( trim( $email ) );
@@ -145,6 +145,17 @@ final class Privacy {
 				if ( '' !== $email && strtolower( trim( (string) ( $backup['values'][ $key ] ?? '' ) ) ) === $email ) {
 					$backup['values'][ $key ] = '';
 					$hit                      = true;
+				}
+			}
+			// The fingerprint of a value the last change wrote (SettingsTransfer::apply(), "set") is a keyed hash of the
+			// address: it is removed too when it is the erased address (recheck P1). Undo then leaves that field alone.
+			if ( '' !== $email && is_array( $backup['set'] ?? null ) ) {
+				$print_of = \WorkflowCaptain\SettingsTransfer::fingerprint( $email ); // Addresses are stored in lower case.
+				foreach ( $backup['set'] as $key => $print ) {
+					if ( is_string( $print ) && hash_equals( $print_of, $print ) ) {
+						unset( $backup['set'][ $key ] );
+						$hit = true;
+					}
 				}
 			}
 			if ( $hit ) {

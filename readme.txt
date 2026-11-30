@@ -38,10 +38,10 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 * Schedule: daily, weekly or monthly at a time in the site's time zone. A missed time is caught up at most once.
 * Inbound triggers: an add-on can register triggers with fixed, typed fields. Workflow Captain checks every call again and stores it like any other event. Accepting calls from outside (signed webhooks, n8n) is not part of the free plugin.
 
-**Captain Suite and custom connectors (with Workflow Captain Pro)**
+**Captain Suite (with Workflow Captain Pro) and custom connectors**
 
 * Pass Captain, Voucher Captain, Affiliate Captain and the vendor's license server deliver their events through adapters that come with the add-on Workflow Captain Pro. A Captain product also needs its own Pro add-on. The compatibility matrix lists which versions work together (see FAQ).
-* Custom connectors are separate plugins that register under a public contract. They run when Workflow Captain Pro is active and must be enabled under "Custom connectors". Each connector checks its own license.
+* Custom connectors are separate plugins that register under a public contract. They run in the free plugin until Workflow Captain Pro is published; from then on they need Workflow Captain Pro. Each connector must be enabled under "Custom connectors" and checks its own license.
 * Without an adapter, new events of a provider are kept as paused. Nothing is deleted and nothing is caught up on its own.
 
 **Operations**
@@ -172,6 +172,12 @@ None. Workflow Captain does not call any external service.
 * The plugin description on the Plugins screen is English and translated.
 * Front-end pages no longer check the plan of the worker queue (three database queries fewer with Action Scheduler); the admin, cron and WP-CLI still do.
 * Plugin Check reports no errors (wp_strip_all_tags() instead of strip_tags(), reasons for the remaining escaping notes).
+* Undo on the settings page is offered only when it would restore something; when every field was changed again since then or is locked, it says "Nothing to restore" and keeps the backup (as WP-CLI does).
+* Privacy: erasing an email address also removes its fingerprint from the settings backup for "undo".
+* Country profiles: when an add-on locks one end of the quiet time, the other end can be taken over alone if the locked end has a value; if the locked end leaves the quiet time off, the profile says so (pair_locked) instead of asking for both ends.
+* Run views: a run of a paused workflow says "Held: the workflow is paused" (also in the run list).
+* Run view: "Test run" shows the test mode in effect for an open run (the stricter of its start mode and the site's mode now).
+* Run view: a wait step shows the time the next step runs in the Workflow Captain time zone, also in the column "Waiting until".
 
 = 0.2.0 =
 * Minimum versions: PHP 8.5 and WordPress 7.0; below that the plugin stays inactive with a notice. The WooCommerce adapter needs WooCommerce 11.2.2. Site Health recommends an update when the database server is older than MySQL 9.7 or MariaDB 12.3 (no block).

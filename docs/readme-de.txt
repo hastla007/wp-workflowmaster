@@ -39,10 +39,10 @@ Workflow Captain verbindet Ereignisse aus den Plugins der Captain Suite mit Abl�
 * Zeitplan: täglich, wöchentlich oder monatlich zu einer Uhrzeit in der Zeitzone der Website. Ein verpasster Termin wird höchstens einmal nachgeholt.
 * Eingehende Auslöser: Ein Add-on kann Auslöser mit festen, typisierten Feldern anmelden. Workflow Captain prüft jeden Aufruf noch einmal und speichert ihn wie jedes andere Ereignis. Die Annahme von außen (signierte Webhooks, n8n) gehört nicht zum kostenlosen Plugin.
 
-**Captain Suite und eigene Connectoren (mit Workflow Captain Pro)**
+**Captain Suite (mit Workflow Captain Pro) und eigene Connectoren**
 
 * Pass Captain, Voucher Captain, Affiliate Captain und der Lizenzserver des Anbieters liefern ihre Ereignisse über Adapter, die mit dem Add-on Workflow Captain Pro kommen. Für ein Captain-Produkt braucht es außerdem dessen eigenes Pro-Add-on. Welche Versionen zusammenpassen, steht in der Kompatibilitätsmatrix (siehe FAQ).
-* Eigene Connectoren sind eigene Plugins, die sich nach einem öffentlichen Vertrag anmelden. Sie laufen, wenn Workflow Captain Pro aktiv ist, und müssen unter „Eigene Connectoren“ freigegeben werden. Ihre eigene Lizenz prüft jeder Connector selbst.
+* Eigene Connectoren sind eigene Plugins, die sich nach einem öffentlichen Vertrag anmelden. Sie laufen im kostenlosen Plugin, bis Workflow Captain Pro erscheint; danach brauchen sie Workflow Captain Pro. Jeder Connector muss unter „Eigene Connectoren“ freigegeben werden und prüft seine eigene Lizenz selbst.
 * Ohne Adapter bleiben neue Ereignisse eines Anbieters pausiert aufbewahrt. Nichts wird gelöscht und nichts von selbst nachgeholt.
 
 **Betrieb**
@@ -171,6 +171,12 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 * Die Beschreibung auf der Seite „Plugins“ ist englisch und übersetzt.
 * Seiten im Frontend prüfen den Plan der Worker-Warteschlange nicht mehr (mit Action Scheduler drei Datenbankabfragen weniger); Admin, Cron und WP-CLI tun es weiter.
 * Plugin Check meldet keine Fehler (wp_strip_all_tags() statt strip_tags(), Begründungen für die übrigen Escape-Hinweise).
+* Rückgängig auf der Einstellungsseite wird nur angeboten, wenn es etwas wiederherstellen würde; sind alle Felder seitdem erneut geändert oder gesperrt, meldet es „Nichts wiederherzustellen“ und behält die Sicherung (wie WP-CLI).
+* Datenschutz: Die Löschung einer E-Mail-Adresse entfernt auch ihren Fingerabdruck aus der Sicherung der Einstellungen für „Rückgängig“.
+* Länderprofile: Sperrt ein Add-on ein Ende der Ruhezeit, lässt sich das andere Ende allein übernehmen, wenn das gesperrte einen Wert hat; schaltet das gesperrte Ende die Ruhezeit aus, sagt das Profil das (pair_locked), statt beide Enden zu verlangen.
+* Laufansichten: Ein Lauf eines pausierten Workflows zeigt „Angehalten: Der Workflow ist pausiert“ (auch in der Laufliste).
+* Laufansicht: „Testlauf“ zeigt bei einem offenen Lauf den wirksamen Testmodus (den strengeren aus Startmodus und dem jetzigen Modus der Website).
+* Laufansicht: Ein Warteschritt zeigt die Zeit, zu der der nächste Schritt läuft, in der Zeitzone von Workflow Captain, auch in der Spalte „Wartet bis“.
 
 = 0.2.0 =
 * Mindestversionen: PHP 8.5 und WordPress 7.0; darunter bleibt das Plugin mit einem Hinweis inaktiv. Der WooCommerce-Adapter braucht WooCommerce 11.2.2. Website-Zustand empfiehlt ein Update, wenn der Datenbankserver älter als MySQL 9.7 bzw. MariaDB 12.3 ist (keine Sperre).
@@ -186,6 +192,7 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 * Lauf als redigiertes JSON exportieren (ohne Benutzer und Geheimnisse); „Im Editor zeigen“ springt vom Schritt zum markierten Knoten; Workflowliste mit letztem Lauf und Fehlern der letzten 30 Tage.
 * Zeitplan: Eine Uhrzeit in der doppelten Stunde bei Ende der Sommerzeit gilt jetzt auch östlich von UTC beim ersten Vorkommen (vorher eine Stunde später).
 * Läufe nach Zeitraum filtern (letzte 24 Stunden bis 90 Tage oder eigene Daten); Übersicht mit Kachel „Läufe · 30 Tage“ und Providerstatus; neue Seite „Zeitpläne“ mit nächstem Termin und letzter Auslösung in der Zeitzone der Website.
+* Einstellungen: ein Verzeichnis aller Einstellungen mit einem Filter je Feld (workflow_captain_setting_<key>); Export und Import der Einstellungen als Datei mit Vorschau, Zurücksetzen je Reiter, Rückgängig für 30 Tage und „wp workflow-captain settings“; Wiederholungen und Kettentiefe einstellbar (1 bis 8), Aufbewahrung bis 180 Tage, Rollen als Empfänger der Betreiber-Nachrichten, Testmodus für die ganze Website, Länge des Änderungsprotokolls, „Daten beim Löschen des Plugins behalten“ (jetzt die Vorgabe), „Geheimnisse nur mit eigenem Schlüssel speichern“.
 * Editor: Bausteine auf den Ablauf ziehen; „+ Gruppe“ im Bedingungsformular (eine Gruppenebene, höchstens 20 Regeln); Warnzeichen am Knoten bei fehlendem Provider, offenem Ausgang oder ungültigen Regeln; „Zuletzt ausgelöst“ im Zeitplan.
 
 = 0.1.0 =

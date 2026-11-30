@@ -752,12 +752,15 @@ final class WorkflowsPage {
 			echo '<tr><td colspan="6">' . esc_html__( 'No runs.', 'workflow-captain' ) . '</td></tr>';
 		}
 		$names = array();
+		$wfs   = array();
 		foreach ( $runs as $r ) {
 			if ( ! array_key_exists( $r['workflow_id'], $names ) ) {
-				$names[ $r['workflow_id'] ] = $store->get_workflow( $r['workflow_id'] )['name'] ?? (string) $r['workflow_id'];
+				$wfs[ $r['workflow_id'] ]   = $store->get_workflow( $r['workflow_id'] );
+				$names[ $r['workflow_id'] ] = $wfs[ $r['workflow_id'] ]['name'] ?? (string) $r['workflow_id'];
 			}
+			$label = self::run_label( $r['state'] ) . ( self::held_by_pause( $r, $wfs[ $r['workflow_id'] ] ) ? ' ' . __( '(held: the workflow is paused)', 'workflow-captain' ) : '' );
 			/* translators: %d: run number */
-			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $r['id'] ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'View run %d', 'workflow-captain' ), (int) $r['id'] ) ) . '">' . (int) $r['id'] . '</a></td><td>' . esc_html( (string) $names[ $r['workflow_id'] ] ) . '</td><td><code>' . esc_html( (string) ( $r['context']['type'] ?? '' ) ) . '</code> ' . esc_html( (string) ( $r['context']['subject']['id'] ?? '' ) ) . '</td><td>' . esc_html( self::run_label( $r['state'] ) ) . '</td><td>' . self::reason_html( $r['last_error'] ) . '</td><td>' . Time::html( $r['created_at'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() and reason_html() escape.
+			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $r['id'] ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'View run %d', 'workflow-captain' ), (int) $r['id'] ) ) . '">' . (int) $r['id'] . '</a></td><td>' . esc_html( (string) $names[ $r['workflow_id'] ] ) . '</td><td><code>' . esc_html( (string) ( $r['context']['type'] ?? '' ) ) . '</code> ' . esc_html( (string) ( $r['context']['subject']['id'] ?? '' ) ) . '</td><td>' . esc_html( $label ) . '</td><td>' . self::reason_html( $r['last_error'] ) . '</td><td>' . Time::html( $r['created_at'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() and reason_html() escape.
 		}
 		echo '</tbody></table>';
 		echo Pagination::render( $pages, $args + array( 'state' => $state ), __( 'Run list pages', 'workflow-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
@@ -856,7 +859,10 @@ final class WorkflowsPage {
 		if ( '' !== (string) $run['last_error'] ) {
 			$meta[ __( 'Reason', 'workflow-captain' ) ] = self::reason_html( $run['last_error'] );
 		}
-		$test = self::test_run_text( $context );
+		if ( self::held_by_pause( $run, $wf ) ) {
+			$meta[ __( 'Held', 'workflow-captain' ) ] = esc_html__( 'Held: the workflow is paused. Its open steps continue when the workflow is resumed.', 'workflow-captain' );
+		}
+		$test = self::test_run_text( $context, in_array( $run['state'], EngineStore::RUN_OPEN, true ) );
 		if ( '' !== $test ) {
 			$meta[ __( 'Test run', 'workflow-captain' ) ] = esc_html( $test );
 		}
@@ -923,6 +929,17 @@ final class WorkflowsPage {
 		}
 	}
 
+	/**
+	 * Whether an open run is held because its workflow is paused (recheck P2-G2): the engine takes no due step of a
+	 * paused workflow, so the run would show "Running" or "Waiting" without saying why nothing happens.
+	 *
+	 * @param array<string,mixed>      $run
+	 * @param array<string,mixed>|null $wf
+	 */
+	public static function held_by_pause( array $run, ?array $wf ): bool {
+		return null !== $wf && EngineStore::WF_PAUSED === ( $wf['status'] ?? '' ) && in_array( $run['state'] ?? '', array( EngineStore::RUN_RUNNING, EngineStore::RUN_WAITING ), true );
+	}
+
 	/** Start of the error window of the workflow list (UTC, MySQL format). */
 	public static function error_since( int $now ): string {
 		return gmdate( 'Y-m-d H:i:s', $now - self::ERROR_DAYS * DAY_IN_SECONDS );
@@ -975,11 +992,12 @@ final class WorkflowsPage {
 		$ended_states = array( EngineStore::STEP_SUCCEEDED, EngineStore::STEP_CANCELLED, EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED );
 		$out          = array();
 		foreach ( $steps as $step ) {
+			$wait = (string) $step['due_at'] > (string) $step['created_at'] && EngineStore::WAIT_NO_DEADLINE !== (string) $step['due_at'] ? (string) $step['due_at'] : null;
 			$out[] = array(
 				'node'       => (string) $step['node_id'],
 				'state'      => (string) $step['state'],
 				'started'    => (string) $step['created_at'],
-				'wait_until' => (string) $step['due_at'] > (string) $step['created_at'] && EngineStore::WAIT_NO_DEADLINE !== (string) $step['due_at'] ? (string) $step['due_at'] : null,
+				'wait_until' => $wait ?? self::delay_until( (array) ( $step['result'] ?? array() ) ),
 				'ended'      => in_array( $step['state'], $ended_states, true ) ? (string) $step['updated_at'] : null,
 				'attempts'   => (int) $step['attempts'],
 				'result'     => \WorkflowCaptain\Engine\Engine::redact( (array) ( $step['result'] ?? array() ) ),
@@ -987,6 +1005,19 @@ final class WorkflowsPage {
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * Target time of a wait (delay) step from its result {"until": RFC 3339}, as UTC "Y-m-d H:i:s" (recheck P2-G4): the
+	 * step itself is not due later, the next one is, so "Waiting until" stayed empty. Null for any other result.
+	 *
+	 * @param array<string,mixed> $result
+	 */
+	public static function delay_until( array $result ): ?string {
+		if ( isset( $result['deferred'] ) || isset( $result['waiting'] ) || ! is_string( $result['until'] ?? null ) || '' === $result['until'] ) {
+			return null;
+		}
+		return str_replace( 'T', ' ', rtrim( $result['until'], 'Z' ) );
 	}
 
 	private static function time_html( ?string $mysql ): string {
@@ -1063,6 +1094,12 @@ final class WorkflowsPage {
 			$until = is_string( $result['until'] ?? null ) && '' !== $result['until'] ? $result['until'] : null;
 			return sprintf( esc_html( $deferred[ $code ] ), Time::html( $until ) ) . '<br>';
 		}
+		// A wait (delay) step: the next step runs at "until", shown in local time, not as raw UTC (recheck P2-G4).
+		$delay = self::delay_until( $result );
+		if ( null !== $delay ) {
+			/* translators: %s: date and time */
+			return sprintf( esc_html__( 'Wait: the next step runs at %s.', 'workflow-captain' ), Time::html( $delay ) ) . '<br>';
+		}
 		return '';
 	}
 
@@ -1095,12 +1132,14 @@ final class WorkflowsPage {
 	}
 
 	/**
-	 * "Test run" in the run view (final review P2-4): the test mode the run started in, empty for a live run.
+	 * "Test run" in the run view (final review P2-4): the test mode in effect for the run, empty for a live run. An open
+	 * run follows the stricter of its start mode and the site's mode now (TestMode::of_run(), recheck P2-G3); a finished
+	 * run shows the mode it started in.
 	 *
 	 * @param array<string,mixed> $context Context of the run.
 	 */
-	public static function test_run_text( array $context ): string {
-		$mode = $context[ \WorkflowCaptain\TestMode::CONTEXT_KEY ] ?? null;
+	public static function test_run_text( array $context, bool $open = false ): string {
+		$mode = $open ? \WorkflowCaptain\TestMode::of_run( $context ) : ( $context[ \WorkflowCaptain\TestMode::CONTEXT_KEY ] ?? null );
 		if ( \WorkflowCaptain\TestMode::REDIRECT === $mode ) {
 			return __( 'Yes: messages go to the test address.', 'workflow-captain' );
 		}
