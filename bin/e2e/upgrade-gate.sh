@@ -61,6 +61,9 @@ if [ -n "${CI_HTTP_PROXY:-}" ]; then
 	wp config set WP_PROXY_BYPASS_HOSTS 'localhost,127.0.0.1' >/dev/null
 	cp "$PLUGIN/bin/e2e/staging/mu-plugins/e2e-staging-proxy.php" "$E2E_WWW/wp-content/mu-plugins/"
 fi
+# Repeatable on the same test site: the gate needs an empty database (E2E_MAIN_DB is its own) and no plugin folder.
+wp db reset --yes >/dev/null 2>&1 || true
+rm -rf "$E2E_WWW/wp-content/plugins/workflow-captain"
 wp core install --url="$E2E_URL" --title="Workflow Captain upgrade gate" --admin_user=admin --admin_password=admin-e2e-pass --admin_email=admin@example.test --skip-email >/dev/null || exit 1
 wp option update timezone_string Europe/Berlin >/dev/null
 wp plugin install woocommerce --version="$WC_VERSION" --activate >/dev/null || exit 1
