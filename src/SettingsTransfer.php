@@ -209,6 +209,47 @@ final class SettingsTransfer {
 	}
 
 	/**
+	 * Fields of $incoming whose new value would not take effect as given: key => array( reason, value in effect ).
+	 * Reason "locked": an add-on locks the field (SET-WC-20), apply() leaves it as it is; "filtered": the value is
+	 * written, but the filter workflow_captain_setting_<key> sets another one. Every preview (WP-CLI, import, country
+	 * profile, setup assistant) says so instead of announcing a change that does not happen (final review P1/P3).
+	 *
+	 * @param array<string,mixed>      $incoming
+	 * @param array<string,mixed>|null $current  Stored values; null reads them.
+	 * @return array<string,array{0:string,1:mixed}>
+	 */
+	public static function held( array $incoming, ?array $current = null ): array {
+		$current = $current ?? self::current();
+		$out     = array();
+		foreach ( $incoming as $key => $value ) {
+			$key = (string) $key;
+			$f   = SettingsRegistry::field( $key );
+			if ( null === $f ) {
+				continue;
+			}
+			if ( SettingsRegistry::locked( $key ) ) {
+				$out[ $key ] = array( 'locked', SettingsRegistry::filtered( $key, array_key_exists( $key, $current ) ? $current[ $key ] : $f['default'] ) );
+				continue;
+			}
+			$effective = SettingsRegistry::filtered( $key, $value );
+			if ( $effective !== $value ) {
+				$out[ $key ] = array( 'filtered', $effective );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The values without the locked fields: what apply() really writes.
+	 *
+	 * @param array<string,mixed> $values
+	 * @return array<string,mixed>
+	 */
+	public static function writable( array $values ): array {
+		return array_filter( $values, static fn( $key ): bool => ! SettingsRegistry::locked( (string) $key ), ARRAY_FILTER_USE_KEY );
+	}
+
+	/**
 	 * Default values for one tab of the settings page, or for all fields.
 	 *
 	 * @return array<string,mixed>
@@ -245,6 +286,12 @@ final class SettingsTransfer {
 		if ( array() === $changed ) {
 			return array();
 		}
+		// "set": a fingerprint of each value this change wrote, so undo only reverts fields that still hold it (a later
+		// form save or WP-CLI change is kept, final review P1). A fingerprint, not the value: no second copy of addresses.
+		$set = array();
+		foreach ( $changed as $key => $pair ) {
+			$set[ $key ] = self::fingerprint( $pair[1] );
+		}
 		update_option(
 			self::BACKUP_OPTION,
 			array(
@@ -252,6 +299,7 @@ final class SettingsTransfer {
 				'user'   => (int) get_current_user_id(),
 				'source' => $source,
 				'values' => $current,
+				'set'    => $set,
 			),
 			false
 		);
@@ -308,20 +356,63 @@ final class SettingsTransfer {
 		return true;
 	}
 
-	/** Restores the backup once. Returns the changed keys, or null when there is nothing to undo. */
-	public static function undo(): ?array {
+	/** Fingerprint of a stored value (keyed hash where WordPress is loaded): compares without keeping the value. */
+	public static function fingerprint( $value ): string {
+		$text = function_exists( 'wp_json_encode' ) ? (string) wp_json_encode( $value ) : (string) json_encode( $value ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- fallback outside WordPress (tests).
+		return function_exists( 'wp_hash' ) ? wp_hash( $text ) : hash( 'sha256', $text );
+	}
+
+	/**
+	 * What undo would do, without writing: "revert" key => array( current, restored ) for the fields the last change
+	 * set and that still hold that value; "kept" key => array( current, value before the change ) for fields changed
+	 * again since then, which undo leaves alone; "locked" the same for fields an add-on locks. A backup from before
+	 * this distinction (no "set") restores every differing field, as before. Null when there is nothing to undo.
+	 *
+	 * @param array<string,mixed>|null $current Stored values; null reads them.
+	 * @return array{revert:array<string,array{0:mixed,1:mixed}>,kept:array<string,array{0:mixed,1:mixed}>,locked:array<string,array{0:mixed,1:mixed}>}|null
+	 */
+	public static function undo_plan( ?array $current = null ): ?array {
 		$b = self::backup();
 		if ( null === $b ) {
 			return null;
 		}
-		$values = array();
+		$current = $current ?? self::current();
+		$set     = isset( $b['set'] ) && is_array( $b['set'] ) ? $b['set'] : null;
+		$plan    = array( 'revert' => array(), 'kept' => array(), 'locked' => array() );
 		foreach ( $b['values'] as $key => $value ) {
-			list( $ok, $clean ) = self::check( (string) $key, $value );
-			if ( $ok ) {
-				$values[ $key ] = $clean;
+			$key = (string) $key;
+			if ( ! array_key_exists( $key, $current ) || ( null !== $set && ! isset( $set[ $key ] ) ) ) {
+				continue; // Not part of the register any more, or not changed by the last import, reset or profile.
+			}
+			list( $ok, $clean ) = self::check( $key, $value );
+			if ( ! $ok || $clean === $current[ $key ] ) {
+				continue;
+			}
+			if ( SettingsRegistry::locked( $key ) ) {
+				$plan['locked'][ $key ] = array( $current[ $key ], $clean );
+			} elseif ( null !== $set && ! hash_equals( (string) $set[ $key ], self::fingerprint( $current[ $key ] ) ) ) {
+				$plan['kept'][ $key ] = array( $current[ $key ], $clean );
+			} else {
+				$plan['revert'][ $key ] = array( $current[ $key ], $clean );
 			}
 		}
-		$changed = self::apply( $values, 'undo' );
+		return $plan;
+	}
+
+	/**
+	 * Restores the backup once: only the fields of undo_plan()'s "revert". Returns the changed keys, or null when there
+	 * is nothing to undo.
+	 */
+	public static function undo(): ?array {
+		$plan = self::undo_plan();
+		if ( null === $plan ) {
+			return null;
+		}
+		$values = array();
+		foreach ( $plan['revert'] as $key => $pair ) {
+			$values[ $key ] = $pair[1];
+		}
+		$changed = array() === $values ? array() : self::apply( $values, 'undo' );
 		delete_option( self::BACKUP_OPTION );
 		return $changed;
 	}

@@ -158,7 +158,11 @@ final class SetupWizard {
 			if ( ! $ok ) {
 				$errors[ $key ] = $code;
 			} elseif ( ( $current[ $key ] ?? '' ) !== $clean ) {
-				$values[ $key ] = $clean;
+				if ( SettingsRegistry::locked( (string) $key ) ) {
+					$errors[ $key ] = 'locked'; // Never announced as a change and then skipped (final review P3).
+				} else {
+					$values[ $key ] = $clean;
+				}
 			}
 		}
 		return array( $values, $errors );
@@ -231,7 +235,7 @@ final class SetupWizard {
 		if ( 'profile' === $from && ( isset( $in['wfc_preview'] ) || ( '' !== $plan['profile'] && $shown !== $plan['profile'] ) ) ) {
 			$plan['keys'] = array();
 			foreach ( '' === $plan['profile'] ? array() : CountryProfiles::diff( $plan['profile'], $current ) as $key => $row ) {
-				if ( $row[2] ) {
+				if ( CountryProfiles::preselected( (string) $key, $row ) ) {
 					$plan['keys'][] = (string) $key;
 				}
 			}
@@ -475,12 +479,12 @@ final class SetupWizard {
 		echo '<table class="widefat striped" tabindex="0" style="max-width:900px"><caption class="screen-reader-text">' . esc_html__( 'Proposed changes of the country profile', 'workflow-captain' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Apply', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Setting', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Current', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Proposed', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Review', 'workflow-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $diff as $key => $row ) {
 			$id = 'wfc-setup-key-' . $key;
-			echo '<tr><td><input type="checkbox" id="' . esc_attr( $id ) . '" name="keys[]" value="' . esc_attr( (string) $key ) . '"' . checked( in_array( (string) $key, $plan['keys'], true ), true, false ) . '></td>';
+			echo '<tr><td><input type="checkbox" id="' . esc_attr( $id ) . '" name="keys[]" value="' . esc_attr( (string) $key ) . '"' . checked( in_array( (string) $key, $plan['keys'], true ) && 'locked' !== $row[3], true, false ) . disabled( 'locked' === $row[3], true, false ) . '></td>';
 			echo '<th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( SettingsPage::field_label( (string) $key ) ) . '</label> <code>' . esc_html( (string) $key ) . '</code></th>';
-			echo '<td>' . esc_html( SettingsPage::display_value( (string) $key, $row[0] ) ) . '</td><td>' . esc_html( SettingsPage::display_value( (string) $key, $row[1] ) ) . '</td>';
+			echo '<td>' . esc_html( SettingsPage::display_value( (string) $key, $row[0] ) ) . ( '' !== $row[3] ? '<br><span class="description">' . esc_html( SettingsPage::held_note( (string) $key, $row[3], $row[4] ) ) . '</span>' : '' ) . '</td><td>' . esc_html( SettingsPage::display_value( (string) $key, $row[1] ) ) . '</td>';
 			echo '<td>' . self::badge( $row[2] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- badge() escapes.
 		}
-		echo '</tbody></table><p class="description">' . esc_html__( 'Selected values are only taken over after you confirm the summary at the end.', 'workflow-captain' ) . '</p></div>';
+		echo '</tbody></table><p class="description">' . esc_html__( 'Selected values are only taken over after you confirm the summary at the end.', 'workflow-captain' ) . ' ' . esc_html__( 'The start and end of the quiet time are taken over together.', 'workflow-captain' ) . '</p></div>';
 	}
 
 	/** Step 2: sender, reply address and footer (Messages); empty keeps today's behaviour. */
@@ -498,6 +502,11 @@ final class SetupWizard {
 			$described = trim( ( $invalid ? $id . '-error ' : '' ) . $id . '-help' );
 			$attrs     = ' name="' . esc_attr( $key ) . '" aria-describedby="' . esc_attr( $described ) . '"' . ( $invalid ? ' aria-invalid="true"' : '' );
 			$value     = (string) ( $values[ $key ] ?? '' );
+			if ( SettingsRegistry::locked( $key ) ) {
+				// A locked field is read-only here and sends its stored value: nothing to take over (final review P3).
+				$value  = (string) ( $current[ $key ] ?? '' );
+				$attrs .= ' readonly';
+			}
 			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $texts[ $key ][0] ) . '</label></th><td>';
 			if ( SettingsRegistry::TYPE_TEXTAREA === $f['type'] ) {
 				echo '<textarea id="' . esc_attr( $id ) . '"' . $attrs . ' rows="4" class="large-text" maxlength="' . (int) $f['max'] . '">' . esc_textarea( $value ) . '</textarea>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
@@ -507,7 +516,7 @@ final class SetupWizard {
 			if ( $invalid ) {
 				echo '<p id="' . esc_attr( $id . '-error' ) . '" class="wfc-field-error" style="color:#b32d2e">' . esc_html( SettingsPage::import_error( $errors[ $key ] ) ) . '</p>';
 			}
-			echo '<p id="' . esc_attr( $id . '-help' ) . '" class="description">' . esc_html( $texts[ $key ][1] ) . '</p></td></tr>';
+			echo '<p id="' . esc_attr( $id . '-help' ) . '" class="description">' . esc_html( $texts[ $key ][1] ) . ( SettingsRegistry::locked( $key ) ? ' ' . esc_html( SettingsPage::held_note( $key, 'locked', SettingsRegistry::filtered( $key, $current[ $key ] ?? '' ) ) ) : '' ) . '</p></td></tr>';
 		}
 		echo '</table>';
 	}
@@ -548,7 +557,12 @@ final class SetupWizard {
 				$empty = __( '(empty)', 'workflow-captain' );
 				$old   = SettingsPage::display_value( (string) $key, $row[0] );
 				$new   = SettingsPage::display_value( (string) $key, $row[1] );
-				echo '<tr><th scope="row">' . esc_html( SettingsPage::field_label( (string) $key ) ) . '</th><td>' . esc_html( '' === $old ? $empty : $old ) . '</td><td>' . esc_html( '' === $new ? $empty : $new ) . '</td>';
+				echo '<tr><th scope="row">' . esc_html( SettingsPage::field_label( (string) $key ) ) . '</th><td>' . esc_html( '' === $old ? $empty : $old ) . '</td><td>' . esc_html( '' === $new ? $empty : $new );
+				// A filter that overrides the new value is named here, not discovered later (final review P3).
+				foreach ( SettingsTransfer::held( array( $key => $row[1] ), $current ) as $held ) {
+					echo '<br><span class="description">' . esc_html( SettingsPage::held_note( (string) $key, $held[0], $held[1] ) ) . '</span>';
+				}
+				echo '</td>';
 				echo '<td>' . ( in_array( $key, self::MESSAGE_KEYS, true ) ? esc_html__( 'your own entry', 'workflow-captain' ) : self::badge( $row[2] ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- badge() escapes.
 			}
 			echo '</tbody></table>';

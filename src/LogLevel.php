@@ -66,12 +66,17 @@ final class LogLevel {
 	/** Daily maintenance: an expired "detailed" goes back to normal; noted in the change log. */
 	public static function revert_if_expired( int $now ): bool {
 		$stored = Settings::stored();
-		if ( self::DETAILED !== (int) ( $stored['log_level'] ?? 0 ) || self::in_period( self::DETAILED, self::since(), $now ) ) {
+		if ( self::DETAILED !== (int) ( $stored['log_level'] ?? 0 ) || self::in_period( self::DETAILED, self::since(), $now ) || SettingsRegistry::locked( 'log_level' ) ) {
 			return false;
 		}
 		$stored['log_level'] = self::NORMAL;
 		update_option( Settings::OPTION, $stored, false );
 		delete_option( self::OPTION_SINCE );
+		// An add-on may lock log_level (SET-WC-20): the save then keeps "detailed". Only a real switch back is logged,
+		// not one every day that changed nothing (final review P1).
+		if ( self::NORMAL !== (int) ( Settings::stored()['log_level'] ?? 0 ) ) {
+			return false;
+		}
 		Audit::record( 'log_level_reverted', array( 'days' => self::DAYS ) );
 		return true;
 	}
