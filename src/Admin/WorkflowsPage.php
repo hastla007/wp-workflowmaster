@@ -644,7 +644,11 @@ final class WorkflowsPage {
 			if ( EngineStore::WF_ARCHIVED === $wf['status'] ) {
 				echo ' <button class="button" name="do" value="restore">' . esc_html__( 'Restore', 'workflow-captain' ) . '</button>';
 			} else {
-				echo ' <button class="button button-link-delete" name="do" value="archive" onclick="return confirm(\'' . esc_js( __( 'Archive workflow? It will no longer start new runs; runs and logs are kept.', 'workflow-captain' ) ) . '\')">' . esc_html__( 'Archive', 'workflow-captain' ) . '</button>';
+				// Recheck P2 (owner decision 30.11.2026): a paused workflow keeps its open runs held when archived.
+				$ask = EngineStore::WF_PAUSED === $wf['status']
+					? __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. It is paused, so its open runs stay held: resume or cancel each one in its run view.', 'workflow-captain' )
+					: __( 'Archive workflow? It will no longer start new runs; runs and logs are kept. Its open runs finish.', 'workflow-captain' );
+				echo ' <button class="button button-link-delete" name="do" value="archive" onclick="return confirm(\'' . esc_js( $ask ) . '\')">' . esc_html__( 'Archive', 'workflow-captain' ) . '</button>';
 			}
 		}
 		echo '</p>';
@@ -1089,6 +1093,7 @@ final class WorkflowsPage {
 			'cancelled'                 => __( 'Canceled by a user.', 'workflow-captain' ),
 			'run_insert_failed'         => __( 'The database could not store the run.', 'workflow-captain' ),
 			'step_insert_failed'        => __( 'The database could not store the step.', 'workflow-captain' ),
+			'workflow_archived_while_paused' => __( 'The workflow was archived while it was paused, so this run stays held. Resume or cancel it here.', 'workflow-captain' ),
 		);
 		$text = $texts[ $code ] ?? ( str_starts_with( $code, 'exception:' ) ? __( 'Unexpected error in the action.', 'workflow-captain' ) : '' );
 		return ( '' === $text ? '' : esc_html( $text ) . ' ' ) . '<code>' . esc_html( $code ) . '</code>';
