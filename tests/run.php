@@ -511,6 +511,7 @@ $c = new Consumer( $s->store, $s->registry, $s->dispatcher, $s->clock, 1 );
 $c->capture( $s->adapter, checkin() );
 $c->process();
 check( 'permanent failure goes straight to dead_letter', EventStore::DEAD_LETTER === only_row( $s )['state'] && 1 === only_row( $s )['attempts'] );
+check( 'P4-7 dead_letter keeps actor and data (it can be requeued)', 17 === only_row( $s )['actor_user_id'] && 'scanner' === only_row( $s )['envelope']['data']['checkin_source'] );
 
 // C-6: a crashed worker leaves nothing in processing for good
 $s = site();
@@ -567,6 +568,7 @@ $s->adapter->reread_result = false;
 $s->consumer->capture( $s->adapter, checkin() );
 $s->consumer->process();
 check( 'C-7 contradicting re-read discards the event', EventStore::DISCARDED === only_row( $s )['state'] && array() === $s->dispatcher->calls );
+check( 'P4-7 a discarded event keeps no actor and no data', null === only_row( $s )['actor_user_id'] && array() === only_row( $s )['envelope']['data'] && ! isset( only_row( $s )['envelope']['actor_user_id'] ) );
 $s = site();
 $s->adapter->reread        = array( 'pass.ticket.checked_in' );
 $s->adapter->reread_result = null;
@@ -609,6 +611,7 @@ $s->consumer->run_command(
 	}
 );
 check( 'C-8 depth 4 is stored as loop_blocked', EventStore::LOOP_BLOCKED === only_row( $s )['state'] && 4 === only_row( $s )['envelope']['chain_depth'] );
+check( 'P4-7 an event stored as loop_blocked keeps no actor and no data', null === only_row( $s )['actor_user_id'] && array() === only_row( $s )['envelope']['data'] && Validator::is_valid( only_row( $s )['envelope'] ) );
 check( 'C-8 loop_blocked starts nothing', 0 === $s->consumer->process() && array() === $s->dispatcher->calls );
 
 // R-13.3: unknown type is stored but starts nothing
@@ -616,6 +619,11 @@ $s = site();
 $s->consumer->capture( $s->adapter, array( 'type' => 'pass.ticket.transferred', 'subject' => array( 'type' => 'ticket', 'id' => 't1', 'id_kind' => 'public' ), 'data' => array(), 'discriminator' => 'x' ) );
 $s->consumer->process();
 check( 'R-13.3 unknown type stored, done, nothing started', EventStore::DONE === only_row( $s )['state'] && 'unknown_type' === only_row( $s )['last_error'] && array() === $s->dispatcher->calls );
+$s = site();
+$s->adapter->types = array( 'pass.order.paid' );
+$s->consumer->capture( $s->adapter, checkin() );
+$s->consumer->process();
+check( 'P4-7 an event of a type the adapter does not handle keeps no actor and no data', 'unknown_type' === only_row( $s )['last_error'] && null === only_row( $s )['actor_user_id'] && array() === only_row( $s )['envelope']['data'] );
 
 // C-15: adapter gone
 $s = site();
