@@ -276,3 +276,19 @@ unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_require_own_key'] 
 check( 'SET-WC-24 with "only own key" on, a key from the salts stores nothing new (own_key_required)', 'own_key_required' === $wfc_refused );
 check( 'SET-WC-24 an own key still stores, stored secrets stay readable', $wfc_own_ok && 'geheim' === $wfc_read );
 check( 'SET-WC-24 off by default: the salts key stores', str_starts_with( $wfc_salted->encrypt( 'x', 'connection:1:9:token' ), Vault::PREFIX ) );
+
+// Final review P6-4 (Plugin Check): no bare strip_tags() in shipped code, Time::html() and the Deferred exceptions of
+// Pacing carry a reasoned phpcs:ignore. The real Plugin Check runs on a test site (docs/RELEASE-CHECKLIST.md).
+$wfc_pc_bad = array();
+$wfc_pc_it  = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( __DIR__ ) . '/src', FilesystemIterator::SKIP_DOTS ) );
+foreach ( $wfc_pc_it as $wfc_pc_file ) {
+	foreach ( file( (string) $wfc_pc_file ) as $wfc_pc_no => $wfc_pc_line ) {
+		if ( preg_match( '/(?<![\w:>])strip_tags\(/', $wfc_pc_line ) && ! str_contains( $wfc_pc_line, 'phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags --' ) ) {
+			$wfc_pc_bad[] = basename( (string) $wfc_pc_file ) . ':' . ( $wfc_pc_no + 1 );
+		}
+	}
+}
+check( 'P6-4 shipped code uses wp_strip_all_tags() (fallback for the tests only, with reason)', array() === $wfc_pc_bad );
+check( 'P6-4 strip_all_tags() drops tags and trims', 'a b' === \WorkflowCaptain\SettingsRegistry::strip_all_tags( ' a <b>b</b> ' ) );
+$wfc_pc_pacing = (string) file_get_contents( dirname( __DIR__ ) . '/src/Engine/Pacing.php' );
+check( 'P6-4 both Deferred exceptions of Pacing carry a reasoned phpcs:ignore', 2 === substr_count( $wfc_pc_pacing, 'throw new Deferred(' ) && 2 === substr_count( $wfc_pc_pacing, '// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped --' ) );
