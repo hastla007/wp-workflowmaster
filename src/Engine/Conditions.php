@@ -187,4 +187,4 @@ final class Conditions {
 }
 
 /** Internal: a field a rule needs is missing. */
-final class MissingField extends \RuntimeException {}
+final class MissingField extends \RuntimeException {} // phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound -- internal exception, thrown and caught only inside Conditions.
