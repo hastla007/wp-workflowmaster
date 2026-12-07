@@ -144,7 +144,8 @@ check( 'P5-3 render() takes its buttons from buttons()', str_contains( $wfc_wiz_
 
 // Final review P5-4: an error summary at the top, announced and focused, each entry linked to its field.
 $wfc_sum = SetupWizard::error_summary( array( array( 'wfc-setup-from_email', 'Sender address: <not valid>' ), array( 'wfc-setup-profile', 'b' ) ) );
-check( 'P5-4 error summary: role alert, focusable, links to the fields in order, escaped', str_contains( $wfc_sum, 'id="wfc-setup-errors"' ) && str_contains( $wfc_sum, 'role="alert" tabindex="-1"' ) && str_contains( $wfc_sum, '<li><a href="#wfc-setup-from_email">Sender address: &lt;not valid&gt;</a></li><li><a href="#wfc-setup-profile">b</a></li>' ) );
-check( 'P5-4 error summary: a small script moves the focus to it', str_contains( $wfc_sum, '<script>document.getElementById("wfc-setup-errors").focus();</script>' ) );
+// Screen reader protocol F10: focus only (no role alert as well, which could be announced twice).
+check( 'P5-4 error summary: focusable, no role alert, links to the fields in order, escaped', str_contains( $wfc_sum, '<div id="wfc-setup-errors" class="notice notice-error inline" tabindex="-1">' ) && ! str_contains( $wfc_sum, 'role="alert"' ) && str_contains( $wfc_sum, '<li><a href="#wfc-setup-from_email">Sender address: &lt;not valid&gt;</a></li><li><a href="#wfc-setup-profile">b</a></li>' ) );
+check( 'P5-4 error summary: a small script moves the focus to it', str_contains( $wfc_sum, SetupWizard::focus_script( 'wfc-setup-errors' ) ) && '<script>(function(){var e=document.getElementById("wfc-setup-errors");if(e){e.focus();}})();</script>' === SetupWizard::focus_script( 'wfc-setup-errors' ) );
 check( 'P5-4 no errors, no summary', '' === SetupWizard::error_summary( array() ) );
 check( 'P5-4 steps 1 and 2 print the summary', 2 === substr_count( $wfc_wiz_src, 'echo self::error_summary( $links );' ) );

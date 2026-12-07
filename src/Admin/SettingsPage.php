@@ -154,13 +154,15 @@ final class SettingsPage {
 			$name                        = Settings::OPTION . '[' . $key . ']';
 			$range                       = ( 0 === $min && 1 === $max ) || array() !== \WorkflowCaptain\SettingsRegistry::choices( $key ) || \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'] ? '' : sprintf( /* translators: 1: lowest, 2: highest, 3: default value */ __( 'Allowed: %1$d to %2$d. Default: %3$d.', 'workflow-captain' ), $min, $max, $default );
 			$help                        = trim( $help . ' ' . $range );
-			// The error first: a screen reader reads it before the help text.
-			$described                   = trim( ( isset( $errors[ $id ] ) ? $id . '-error ' : '' ) . ( '' !== $help ? $id . '-help' : '' ) );
+			// SET-WC-20: a locked field is read-only; a disabled fieldset sends nothing and the server keeps the value.
+			$is_locked                   = \WorkflowCaptain\SettingsRegistry::locked( $key );
+			$filtered                    = ! $is_locked && $active[ $key ] !== $s[ $key ];
+			// The error first: a screen reader reads it before the help text; the note of a filter last (screen reader
+			// protocol F2: it was not tied to the field).
+			$described                   = self::described( isset( $errors[ $id ] ) ? $id . '-error' : '', '' !== $help ? $id . '-help' : '', $filtered ? $id . '-filtered' : '' );
 			$invalid                     = isset( $errors[ $id ] );
 			$is_days                     = \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'];
 			echo '<tr><th scope="row">' . ( $is_days ? esc_html( $label ) : '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>' ) . '</th><td>';
-			// SET-WC-20: a locked field is read-only; a disabled fieldset sends nothing and the server keeps the value.
-			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
 			echo $is_locked ? '<fieldset disabled class="wfc-locked" aria-describedby="' . esc_attr( $id . '-locked' ) . '">' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup, escaped id.
 			if ( array() !== \WorkflowCaptain\SettingsRegistry::choices( $key ) ) {
 				$locked = 'test_mode' === $key && \WorkflowCaptain\TestMode::forced();
@@ -175,11 +177,7 @@ final class SettingsPage {
 				}
 			} elseif ( \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'] ) {
 				// Weekdays as checkboxes in a group; the hidden field marks the list as sent (no day = error, SET-WC-07).
-				echo '<fieldset id="' . esc_attr( $id ) . '"' . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . ( $invalid ? ' aria-invalid="true"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $label ) . '</legend><input type="hidden" name="' . esc_attr( $name . '[]' ) . '" value="">';
-				foreach ( \WorkflowCaptain\SettingsRegistry::weekdays() as $day => $day_name ) {
-					echo '<label class="wfc-confirm" style="margin-right:1em"><input type="checkbox" name="' . esc_attr( $name . '[]' ) . '" value="' . (int) $day . '" data-default="' . ( 0 !== ( (int) $default & ( 1 << ( $day - 1 ) ) ) ? '1' : '0' ) . '"' . ( 0 !== ( $s[ $key ] & ( 1 << ( $day - 1 ) ) ) ? ' checked' : '' ) . '> ' . esc_html( $day_name ) . '</label> ';
-				}
-				echo '</fieldset>';
+				echo self::days_field( $id, $name, $label, $described, $invalid, (int) $default, (int) $s[ $key ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- days_field() escapes.
 			} elseif ( 0 === $min && 1 === $max ) {
 				// A switch is a checkbox; the hidden field sends 0 when it is unchecked.
 				echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0"><input id="' . esc_attr( $id ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1" data-default="' . (int) $default . '"' . ( 1 === $s[ $key ] ? ' checked' : '' ) . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . ( $invalid ? ' aria-invalid="true"' : '' ) . '>';
@@ -243,7 +241,29 @@ final class SettingsPage {
 		if ( $locked ) {
 			return '<p id="' . esc_attr( $id . '-locked' ) . '" class="description wfc-locked-note">' . esc_html( self::locked_note( $key, $effective ) ) . '</p>';
 		}
-		return $filtered ? '<p class="description">' . esc_html( self::filter_note( $key, self::display_value( $key, $effective ) ) ) . '</p>' : '';
+		// The ID "<field ID>-filtered" is in the aria-describedby of the field (screen reader protocol F2).
+		return $filtered ? '<p id="' . esc_attr( $id . '-filtered' ) . '" class="description">' . esc_html( self::filter_note( $key, self::display_value( $key, $effective ) ) ) . '</p>' : '';
+	}
+
+	/** Value of aria-describedby from the given IDs in their order, empty ones left out. */
+	public static function described( string ...$ids ): string {
+		return implode( ' ', array_filter( $ids, static fn( string $id ): bool => '' !== $id ) );
+	}
+
+	/**
+	 * Weekdays as checkboxes in a group (SET-WC-07); the hidden field marks the list as sent (no day = error). The
+	 * group keeps aria-describedby (error, help, note); aria-invalid is on the first checkbox, since a group does not
+	 * support it (ARIA 1.2, screen reader protocol F9), and settings.js moves the focus there after a failed save.
+	 */
+	public static function days_field( string $id, string $name, string $label, string $described, bool $invalid, int $default, int $value ): string {
+		$out   = '<fieldset id="' . esc_attr( $id ) . '"' . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $label ) . '</legend><input type="hidden" name="' . esc_attr( $name . '[]' ) . '" value="">';
+		$first = true;
+		foreach ( \WorkflowCaptain\SettingsRegistry::weekdays() as $day => $day_name ) {
+			$bit   = 1 << ( (int) $day - 1 );
+			$out  .= '<label class="wfc-confirm" style="margin-right:1em"><input type="checkbox" name="' . esc_attr( $name . '[]' ) . '" value="' . (int) $day . '" data-default="' . ( 0 !== ( $default & $bit ) ? '1' : '0' ) . '"' . ( 0 !== ( $value & $bit ) ? ' checked' : '' ) . ( $invalid && $first ? ' aria-invalid="true"' : '' ) . '> ' . esc_html( $day_name ) . '</label> ';
+			$first = false;
+		}
+		return $out . '</fieldset>';
 	}
 
 	/**
@@ -373,10 +393,10 @@ final class SettingsPage {
 			$id        = 'wfc-' . $key;
 			$name      = \WorkflowCaptain\Messages::OPTION . '[' . $key . ']';
 			$invalid   = isset( $errors[ $id ] );
-			$described = trim( ( $invalid ? $id . '-error ' : '' ) . $id . '-help' );
+			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
+			$described = self::described( $invalid ? $id . '-error' : '', $id . '-help', ! $is_locked && $active[ $key ] !== $c[ $key ] ? $id . '-filtered' : '' );
 			$attrs     = ' name="' . esc_attr( $name ) . '" data-default="" aria-describedby="' . esc_attr( $described ) . '"' . ( $invalid ? ' aria-invalid="true"' : '' );
 			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $texts[ $key ][0] ) . '</label></th><td>';
-			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
 			echo $is_locked ? '<fieldset disabled class="wfc-locked" aria-describedby="' . esc_attr( $id . '-locked' ) . '">' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup, escaped id.
 			if ( \WorkflowCaptain\SettingsRegistry::TYPE_TIMEZONE === $f['type'] ) {
 				echo '<select id="' . esc_attr( $id ) . '"' . $attrs . '><option value="">' . esc_html( sprintf( /* translators: %s: time zone of WordPress */ __( 'Like WordPress (%s)', 'workflow-captain' ), wp_timezone_string() ) ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
@@ -415,17 +435,18 @@ final class SettingsPage {
 		echo '<h2>' . esc_html__( 'Recipients and notice types', 'workflow-captain' ) . '</h2><form method="post" action="options.php" class="wfc-settings-form">';
 		settings_fields( 'workflow_captain_notify' );
 		echo '<table class="form-table" role="presentation"><tr><th scope="row"><label for="wfc-recipients">' . esc_html( $texts['recipients'][0] ) . '</label></th><td>';
-		echo '<input id="wfc-recipients" type="text" class="regular-text" name="' . esc_attr( Notifications::OPTION ) . '[recipients]" value="' . esc_attr( $c['recipients'] ) . '" aria-describedby="' . ( $invalid ? 'wfc-recipients-error ' : '' ) . 'wfc-recipients-help"' . ( $invalid ? ' aria-invalid="true"' : '' ) . '>';
+		$r_filtered = $active['recipients'] !== $c['recipients'];
+		echo '<input id="wfc-recipients" type="text" class="regular-text" name="' . esc_attr( Notifications::OPTION ) . '[recipients]" value="' . esc_attr( $c['recipients'] ) . '" aria-describedby="' . esc_attr( self::described( $invalid ? 'wfc-recipients-error' : '', 'wfc-recipients-help', $r_filtered ? 'wfc-recipients-filtered' : '' ) ) . '"' . ( $invalid ? ' aria-invalid="true"' : '' ) . '>';
 		if ( $invalid ) {
 			echo '<p id="wfc-recipients-error" class="wfc-field-error" style="color:#b32d2e">' . esc_html( $errors['wfc-recipients'] ) . '</p>';
 		}
 		/* translators: %s: email address of the site */
 		echo '<p id="wfc-recipients-help" class="description">' . esc_html( $texts['recipients'][1] . ' ' . sprintf( __( 'Currently that is %s.', 'workflow-captain' ), (string) get_option( 'admin_email' ) ) . ' ' . __( 'The sender is WooCommerce\'s sender when WooCommerce is active, otherwise WordPress\'s.', 'workflow-captain' ) ) . '</p>';
-		if ( $active['recipients'] !== $c['recipients'] ) {
-			echo '<p class="description">' . esc_html( self::filter_note( 'recipients', self::display_value( 'recipients', $active['recipients'] ) ) ) . '</p>';
+		if ( $r_filtered ) {
+			echo '<p id="wfc-recipients-filtered" class="description">' . esc_html( self::filter_note( 'recipients', self::display_value( 'recipients', $active['recipients'] ) ) ) . '</p>';
 		}
 		echo '</td></tr>';
-		echo '<tr><th scope="row">' . esc_html( $texts['kinds'][0] ) . '</th><td><fieldset' . ( \WorkflowCaptain\SettingsRegistry::locked( 'kinds' ) ? ' disabled class="wfc-locked" aria-describedby="wfc-kinds-locked"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $texts['kinds'][0] ) . '</legend>';
+		echo '<tr><th scope="row">' . esc_html( $texts['kinds'][0] ) . '</th><td><fieldset' . ( \WorkflowCaptain\SettingsRegistry::locked( 'kinds' ) ? ' disabled class="wfc-locked" aria-describedby="wfc-kinds-locked"' : ( $active['kinds'] !== $c['kinds'] ? ' aria-describedby="wfc-kinds-filtered"' : '' ) ) . '><legend class="screen-reader-text">' . esc_html( $texts['kinds'][0] ) . '</legend>';
 		// An empty list must still reach the server, otherwise all kinds would come back.
 		echo '<input type="hidden" name="' . esc_attr( Notifications::OPTION ) . '[kinds][]" value="">';
 		foreach ( self::kind_labels() as $key => $label ) {
@@ -488,7 +509,7 @@ final class SettingsPage {
 		);
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="wfc-settings-form"><input type="hidden" name="action" value="workflow_captain_roles">';
 		wp_nonce_field( 'workflow_captain_roles' );
-		echo '<table class="widefat striped" tabindex="0" style="max-width:900px"><thead><tr><th scope="col">' . esc_html__( 'Role', 'workflow-captain' ) . '</th>';
+		echo '<table class="widefat striped" tabindex="0" style="max-width:900px"><caption class="screen-reader-text">' . esc_html__( 'Capabilities per role', 'workflow-captain' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Role', 'workflow-captain' ) . '</th>';
 		foreach ( $labels as $label ) {
 			echo '<th scope="col">' . esc_html( $label ) . '</th>';
 		}
@@ -812,7 +833,7 @@ final class SettingsPage {
 			return;
 		}
 		$diff = \WorkflowCaptain\CountryProfiles::diff( $profile, \WorkflowCaptain\SettingsTransfer::current() );
-		echo '<div id="wfc-profile-proposal" class="notice notice-info inline" tabindex="-1" role="region" aria-labelledby="wfc-profile-title"><p><strong id="wfc-profile-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $profile ] ) ) . '</strong></p>';
+		echo '<div id="wfc-profile-proposal" class="notice notice-info inline" tabindex="-1" data-wfc-focus role="region" aria-labelledby="wfc-profile-title"><p><strong id="wfc-profile-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $profile ] ) ) . '</strong></p>';
 		if ( array() === $diff ) {
 			echo '<p>' . esc_html__( 'Your settings already match this profile. Nothing to change.', 'workflow-captain' ) . '</p></div>';
 			return;

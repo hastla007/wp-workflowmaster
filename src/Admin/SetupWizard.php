@@ -356,6 +356,9 @@ final class SetupWizard {
 		$current   = SettingsTransfer::current();
 		$nav       = self::navigate( self::request(), $current, $templates );
 		self::progress( $nav['step'] );
+		$request = self::request();
+		// "Show proposal" (or a changed profile) stays on the first step without errors: the proposal gets the focus.
+		$preview = 'profile' === $nav['step'] && 'profile' === ( $request['wfc_from'] ?? '' ) && array() === $nav['errors'];
 		if ( 'summary' === $nav['step'] ) {
 			$this->step_summary( $nav['plan'], $current, $templates );
 		}
@@ -364,7 +367,7 @@ final class SetupWizard {
 		echo '<input type="hidden" name="wfc_from" value="' . esc_attr( $nav['step'] ) . '">';
 		switch ( $nav['step'] ) {
 			case 'profile':
-				$this->step_profile( $nav['plan'], $current, $nav['errors'] );
+				$this->step_profile( $nav['plan'], $current, $nav['errors'], $preview );
 				break;
 			case 'messages':
 				$this->step_messages( $nav['plan'], $current, $nav['errors'] );
@@ -420,8 +423,10 @@ final class SetupWizard {
 	}
 
 	/**
-	 * Error summary at the top of a step: announced (role alert), focused by a small script so keyboard and screen
-	 * reader users land on it, each entry links to its field (final review P5-4, WCAG 3.3.1).
+	 * Error summary at the top of a step, focused by a small script so keyboard and screen reader users land on it and
+	 * hear it; each entry links to its field (final review P5-4, WCAG 3.3.1). Focus only, no role "alert": both at once
+	 * can be announced twice, and the settings page also only moves the focus (screen reader protocol F10). A link
+	 * moves the focus to its field itself, since a jump to an anchor does not focus it in every browser.
 	 *
 	 * @param array<int,array{0:string,1:string}> $links Target element ID and message, in the order of the fields.
 	 */
@@ -429,11 +434,17 @@ final class SetupWizard {
 		if ( array() === $links ) {
 			return '';
 		}
-		$html = '<div id="wfc-setup-errors" class="notice notice-error inline" role="alert" tabindex="-1"><p><strong>' . esc_html__( 'Please correct the following:', 'workflow-captain' ) . '</strong></p><ul>';
+		$html = '<div id="wfc-setup-errors" class="notice notice-error inline" tabindex="-1"><p><strong>' . esc_html__( 'Please correct the following:', 'workflow-captain' ) . '</strong></p><ul>';
 		foreach ( $links as $link ) {
 			$html .= '<li><a href="#' . esc_attr( $link[0] ) . '">' . esc_html( $link[1] ) . '</a></li>';
 		}
-		return $html . '</ul></div><script>document.getElementById("wfc-setup-errors").focus();</script>';
+		$links_script = 'document.getElementById("wfc-setup-errors").addEventListener("click",function(e){var a=e.target.closest?e.target.closest("a[href^=\'#\']"):null;var f=a?document.getElementById(a.getAttribute("href").slice(1)):null;if(!f||f.disabled){return;}e.preventDefault();f.focus();if(f.scrollIntoView){f.scrollIntoView({block:"center"});}});';
+		return $html . '</ul></div><script>' . $links_script . '</script>' . self::focus_script( 'wfc-setup-errors' );
+	}
+
+	/** Script that moves the focus to the element with this ID once it is in the page (screen reader protocol F3, F10). */
+	public static function focus_script( string $id ): string {
+		return '<script>(function(){var e=document.getElementById(' . wp_json_encode( $id ) . ');if(e){e.focus();}})();</script>';
 	}
 
 	/** Choices sent by the form of a step; empty on the first call. */
@@ -498,7 +509,7 @@ final class SetupWizard {
 	}
 
 	/** Step 1: choose a profile, see current and proposed values, select the ones to take over (CountryProfiles). */
-	private function step_profile( array $plan, array $current, array $errors ): void {
+	private function step_profile( array $plan, array $current, array $errors, bool $preview = false ): void {
 		self::hidden( $plan, 'profile' );
 		$labels = CountryProfiles::labels();
 		echo '<h2>' . esc_html__( 'Country profile', 'workflow-captain' ) . '</h2>';
@@ -519,7 +530,9 @@ final class SetupWizard {
 		if ( '' === $plan['profile'] ) {
 			return;
 		}
-		echo '<div id="wfc-setup-proposal" class="notice notice-info inline" role="region" aria-labelledby="wfc-setup-proposal-title"><p><strong id="wfc-setup-proposal-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $plan['profile'] ] ) ) . '</strong></p>';
+		echo '<div id="wfc-setup-proposal" class="notice notice-info inline" tabindex="-1" role="region" aria-labelledby="wfc-setup-proposal-title"><p><strong id="wfc-setup-proposal-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $plan['profile'] ] ) ) . '</strong></p>';
+		// After "Show proposal" the page reloads and would start at the top: move the focus to the proposal (F3).
+		echo $preview ? self::focus_script( 'wfc-setup-proposal' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed script, ID encoded.
 		echo '<input type="hidden" name="shown_profile" value="' . esc_attr( $plan['profile'] ) . '">';
 		if ( array() === $diff ) {
 			echo '<p>' . esc_html__( 'Your settings already match this profile. Nothing to change.', 'workflow-captain' ) . '</p></div>';
