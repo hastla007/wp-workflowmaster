@@ -183,6 +183,8 @@ None. Workflow Captain does not call any external service.
 * Run views: a run of a paused workflow says "Held: the workflow is paused" (also in the run list).
 * Run view: "Test run" shows the test mode in effect for an open run (the stricter of its start mode and the site's mode now).
 * Run view: a wait step shows the time the next step runs in the Workflow Captain time zone, also in the column "Waiting until".
+* Screen readers (protocol, section 7): after "Check and publish", saving or importing, the focus moves to the notice (the list of findings is a named region); after "Show proposal" of a country profile (settings and setup) the focus moves to the proposal; notes on filtered fields are tied to their field (aria-describedby); the table of roles has a name; the weekdays mark the first checkbox as invalid instead of the group; the error summary of the setup is focused without also being an alert, and its links focus their field.
+* Editor and screen readers: the connect mode is shown on the start node and in a bar with "Cancel connecting"; Escape or Enter on the same node cancels it with a message. Enter on a node moves the focus to its first field. Messages are said again when the same text repeats, and the first one waits until the page is read. The key help names the focus mode of NVDA (NVDA+Space) and Quick Nav of VoiceOver.
 
 = 0.2.0 =
 * Minimum versions: PHP 8.5 and WordPress 7.0; below that the plugin stays inactive with a notice. The WooCommerce adapter needs WooCommerce 11.2.2. Site Health recommends an update when the database server is older than MySQL 9.7 or MariaDB 12.3 (no block).
