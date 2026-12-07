@@ -71,7 +71,14 @@ final class WorkflowsPage {
 
 	/** Loads the visual builder on the workflow editor (WF-BUILDER-01). */
 	public function enqueue( string $hook ): void {
-		if ( ! str_ends_with( $hook, self::SLUG_WORKFLOWS ) || ! isset( $_GET['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides which assets load.
+		if ( ! str_ends_with( $hook, self::SLUG_WORKFLOWS ) ) {
+			return;
+		}
+		if ( ! isset( $_GET['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides which assets load.
+			// A failed import comes back to the list: settings.js moves the focus to its notice (screen reader protocol F1).
+			if ( is_array( get_transient( 'workflow_captain_notice_' . get_current_user_id() ) ) ) {
+				wp_enqueue_script( 'workflow-captain-settings', plugins_url( 'assets/js/settings.js', WORKFLOW_CAPTAIN_FILE ), array(), WORKFLOW_CAPTAIN_VERSION, true );
+			}
 			return;
 		}
 		$base = plugins_url( 'assets/', WORKFLOW_CAPTAIN_FILE );
@@ -231,12 +238,18 @@ final class WorkflowsPage {
 			'zoomOut'            => __( 'Zoom out', 'workflow-captain' ),
 			'zoomIn'             => __( 'Zoom in', 'workflow-captain' ),
 			'zoomReset'          => __( 'Reset zoom', 'workflow-captain' ),
-			'nodeKeys'           => __( 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove.', 'workflow-captain' ),
+			'nodeKeys'           => __( 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect; Escape cancels. Delete: remove.', 'workflow-captain' ),
+			'readerKeys'         => __( 'Screen readers: these keys work in focus mode (NVDA: NVDA+Space). VoiceOver: turn Quick Nav off (Left Arrow and Right Arrow together).', 'workflow-captain' ),
 			'canvas'             => __( 'Flow', 'workflow-captain' ),
 			'then'               => __( 'Then', 'workflow-captain' ),
 			'else'               => __( 'Else', 'workflow-captain' ),
 			'connected'          => __( 'Connected.', 'workflow-captain' ),
-			'connectHint'        => __( 'Choose a target.', 'workflow-captain' ),
+			'connectHint'        => __( 'Choose a target. Escape cancels.', 'workflow-captain' ),
+			/* translators: %s: name of the node the connection starts from */
+			'connectFrom'        => __( 'Connecting from “%s”: choose the target node.', 'workflow-captain' ),
+			'connectSource'      => __( 'start of the connection', 'workflow-captain' ),
+			'connectCancel'      => __( 'Cancel connecting', 'workflow-captain' ),
+			'connectCancelled'   => __( 'Connecting cancelled.', 'workflow-captain' ),
 			'insertToken'        => __( 'Insert placeholder …', 'workflow-captain' ),
 			'combine'            => __( 'Combination', 'workflow-captain' ),
 			'operator'           => __( 'Operator', 'workflow-captain' ),
@@ -329,7 +342,9 @@ final class WorkflowsPage {
 			'delay'     => __( 'Delay', 'workflow-captain' ),
 			'end'       => __( 'End', 'workflow-captain' ),
 		);
-		$out = '<div class="notice notice-warning"><p>' . esc_html( $heads[ $do ] ?? __( 'The workflow cannot be published like this:', 'workflow-captain' ) ) . '</p><ul style="list-style:disc;margin-left:2em">';
+		// Named by its first line and focused after the reload (data-wfc-focus, builder.js or settings.js), so screen
+		// readers say what happened instead of starting at the top of the page (screen reader protocol F1).
+		$out = '<div id="wfc-check-notice" class="notice notice-warning" role="region" aria-labelledby="wfc-check-notice-title" tabindex="-1" data-wfc-focus><p id="wfc-check-notice-title">' . esc_html( $heads[ $do ] ?? __( 'The workflow cannot be published like this:', 'workflow-captain' ) ) . '</p><ul style="list-style:disc;margin-left:2em">';
 		foreach ( $codes as $code ) {
 			$code = (string) $code;
 			$text = ViolationTexts::text( $code );
@@ -351,6 +366,18 @@ final class WorkflowsPage {
 			$out .= '<li>' . $line . '</li>';
 		}
 		return $out . '</ul></div>';
+	}
+
+	/**
+	 * Notice after a save, import or publish without findings. Focused after the reload like the messages of the
+	 * settings page (data-wfc-focus, screen reader protocol F1).
+	 */
+	public static function result_notice( string $do ): string {
+		$texts = array(
+			'publish' => __( 'Published. New runs use this version; running ones keep theirs.', 'workflow-captain' ),
+			'import'  => __( 'Imported as draft.', 'workflow-captain' ),
+		);
+		return '<div id="wfc-check-notice" class="notice notice-success" tabindex="-1" data-wfc-focus><p>' . esc_html( $texts[ $do ] ?? __( 'Saved.', 'workflow-captain' ) ) . '</p></div>';
 	}
 
 	/** @return string[] Event types of the registered adapters. */
@@ -573,11 +600,7 @@ final class WorkflowsPage {
 		if ( is_array( $notice ) ) {
 			delete_transient( 'workflow_captain_notice_' . get_current_user_id() );
 			if ( array() === $notice['errors'] ) {
-				$texts = array(
-					'publish' => __( 'Published. New runs use this version; running ones keep theirs.', 'workflow-captain' ),
-					'import'  => __( 'Imported as draft.', 'workflow-captain' ),
-				);
-				echo '<div class="notice notice-success"><p>' . esc_html( $texts[ $notice['do'] ] ?? __( 'Saved.', 'workflow-captain' ) ) . '</p></div>';
+				echo self::result_notice( (string) ( $notice['do'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- result_notice() escapes.
 			} else {
 				$current = isset( $_GET['edit'] ) ? absint( wp_unslash( $_GET['edit'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 				$wf_now  = $current > 0 ? $store->get_workflow( $current ) : null;
