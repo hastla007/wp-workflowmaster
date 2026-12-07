@@ -53,7 +53,7 @@ final class Privacy {
 	public function __construct( callable $store_provider, private ?Clock $clock = null, ?callable $engine_provider = null ) {
 		$this->store_provider  = $store_provider;
 		$this->engine_provider = $engine_provider;
-		$this->clock          = $clock ?? new Clock();
+		$this->clock           = $clock ?? new Clock();
 	}
 
 	public function register(): void {
@@ -63,7 +63,7 @@ final class Privacy {
 	}
 
 	public function add_exporter( array $exporters ): array {
-		$exporters['workflow-captain'] = array(
+		$exporters['workflow-captain']          = array(
 			'exporter_friendly_name' => __( 'Workflow Captain: saved events', 'workflow-captain' ),
 			'callback'               => array( $this, 'export' ),
 		);
@@ -75,7 +75,7 @@ final class Privacy {
 	}
 
 	public function add_eraser( array $erasers ): array {
-		$erasers['workflow-captain'] = array(
+		$erasers['workflow-captain']          = array(
 			'eraser_friendly_name' => __( 'Workflow Captain: saved events', 'workflow-captain' ),
 			'callback'             => array( $this, 'erase' ),
 		);
@@ -111,12 +111,21 @@ final class Privacy {
 				'group_label' => __( 'Workflow Captain: Settings', 'workflow-captain' ),
 				'item_id'     => 'workflow-captain-settings-' . $i,
 				'data'        => array(
-					array( 'name' => __( 'Email address', 'workflow-captain' ), 'value' => $email ),
-					array( 'name' => __( 'Stored as', 'workflow-captain' ), 'value' => $label ),
+					array(
+						'name'  => __( 'Email address', 'workflow-captain' ),
+						'value' => $email,
+					),
+					array(
+						'name'  => __( 'Stored as', 'workflow-captain' ),
+						'value' => $label,
+					),
 				),
 			);
 		}
-		return array( 'data' => $items, 'done' => true );
+		return array(
+			'data' => $items,
+			'done' => true,
+		);
 	}
 
 	/**
@@ -167,7 +176,12 @@ final class Privacy {
 		// export but kept on erasure (clearing them would change the sender of every mail); the report says so.
 		$kept     = array() !== self::sender_roles( \WorkflowCaptain\Messages::stored(), $email );
 		$messages = $kept ? array( __( 'The address is set as sender or reply-to address of Workflow Captain’s messages and was kept, because it is an operating setting. Change it under Settings → Messages.', 'workflow-captain' ) ) : array();
-		return array( 'items_removed' => $removed, 'items_retained' => $kept, 'messages' => $messages, 'done' => true );
+		return array(
+			'items_removed'  => $removed,
+			'items_retained' => $kept,
+			'messages'       => $messages,
+			'done'           => true,
+		);
 	}
 
 	/**
@@ -207,17 +221,32 @@ final class Privacy {
 	public function export( string $email, int $page = 1 ): array {
 		$user = get_user_by( 'email', $email );
 		if ( ! $user ) {
-			return array( 'data' => array(), 'done' => true );
+			return array(
+				'data' => array(),
+				'done' => true,
+			);
 		}
 		$rows  = $this->store()->by_user( (int) $user->ID, self::PAGE_SIZE, ( max( 1, $page ) - 1 ) * self::PAGE_SIZE );
 		$items = array();
 		foreach ( $rows as $row ) {
 			$envelope = $row['envelope'];
 			$fields   = array(
-				array( 'name' => __( 'Event', 'workflow-captain' ), 'value' => $row['type'] ),
-				array( 'name' => __( 'Object', 'workflow-captain' ), 'value' => $row['subject_type'] . ' ' . $row['subject_id'] ),
-				array( 'name' => __( 'Timestamp (UTC)', 'workflow-captain' ), 'value' => (string) ( $envelope['occurred_at'] ?? '' ) ),
-				array( 'name' => __( 'State', 'workflow-captain' ), 'value' => $row['state'] ),
+				array(
+					'name'  => __( 'Event', 'workflow-captain' ),
+					'value' => $row['type'],
+				),
+				array(
+					'name'  => __( 'Object', 'workflow-captain' ),
+					'value' => $row['subject_type'] . ' ' . $row['subject_id'],
+				),
+				array(
+					'name'  => __( 'Timestamp (UTC)', 'workflow-captain' ),
+					'value' => (string) ( $envelope['occurred_at'] ?? '' ),
+				),
+				array(
+					'name'  => __( 'State', 'workflow-captain' ),
+					'value' => $row['state'],
+				),
 			);
 			$fields   = array_merge( $fields, self::data_fields( $envelope ) );
 			$items[]  = array(
@@ -236,10 +265,22 @@ final class Privacy {
 				// The run keeps a copy of the event with its data after the event itself was minimized (R-12.5).
 				'data'        => array_merge(
 					array(
-						array( 'name' => __( 'Event', 'workflow-captain' ), 'value' => (string) ( $run['context']['type'] ?? '' ) ),
-						array( 'name' => __( 'Object', 'workflow-captain' ), 'value' => (string) ( $run['context']['subject']['type'] ?? '' ) . ' ' . (string) ( $run['context']['subject']['id'] ?? '' ) ),
-						array( 'name' => __( 'State', 'workflow-captain' ), 'value' => $run['state'] ),
-						array( 'name' => __( 'Started (UTC)', 'workflow-captain' ), 'value' => $run['created_at'] ),
+						array(
+							'name'  => __( 'Event', 'workflow-captain' ),
+							'value' => (string) ( $run['context']['type'] ?? '' ),
+						),
+						array(
+							'name'  => __( 'Object', 'workflow-captain' ),
+							'value' => (string) ( $run['context']['subject']['type'] ?? '' ) . ' ' . (string) ( $run['context']['subject']['id'] ?? '' ),
+						),
+						array(
+							'name'  => __( 'State', 'workflow-captain' ),
+							'value' => $run['state'],
+						),
+						array(
+							'name'  => __( 'Started (UTC)', 'workflow-captain' ),
+							'value' => $run['created_at'],
+						),
 					),
 					self::data_fields( (array) $run['context'] )
 				),
@@ -248,7 +289,10 @@ final class Privacy {
 		if ( 1 === max( 1, $page ) ) {
 			$items = array_merge( $items, $this->export_marks( (int) $user->ID ) );
 		}
-		return array( 'data' => $items, 'done' => count( $rows ) < self::PAGE_SIZE && count( $runs ) < self::PAGE_SIZE );
+		return array(
+			'data' => $items,
+			'done' => count( $rows ) < self::PAGE_SIZE && count( $runs ) < self::PAGE_SIZE,
+		);
 	}
 
 	/**
@@ -264,7 +308,10 @@ final class Privacy {
 			} elseif ( is_array( $value ) || is_object( $value ) ) {
 				$value = (string) json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
 			}
-			$fields[] = array( 'name' => (string) $name, 'value' => (string) $value );
+			$fields[] = array(
+				'name'  => (string) $name,
+				'value' => (string) $value,
+			);
 		}
 		return $fields;
 	}
@@ -277,16 +324,28 @@ final class Privacy {
 	 */
 	private function export_marks( int $user_id ): array {
 		$items = array();
-		$marks = null === $this->engine_provider ? array( 'tags' => array(), 'notes' => array() ) : $this->engine()->tags_notes_of_user( $user_id );
+		$marks = null === $this->engine_provider ? array(
+			'tags'  => array(),
+			'notes' => array(),
+		) : $this->engine()->tags_notes_of_user( $user_id );
 		foreach ( $marks['tags'] as $i => $tag ) {
 			$items[] = array(
 				'group_id'    => 'workflow-captain-tags',
 				'group_label' => __( 'Workflow Captain: Tags', 'workflow-captain' ),
 				'item_id'     => 'workflow-captain-tag-' . $i,
 				'data'        => array(
-					array( 'name' => __( 'Tag', 'workflow-captain' ), 'value' => (string) $tag['tag'] ),
-					array( 'name' => __( 'Product', 'workflow-captain' ), 'value' => (string) $tag['product'] ),
-					array( 'name' => __( 'Set (UTC)', 'workflow-captain' ), 'value' => (string) $tag['created_at'] ),
+					array(
+						'name'  => __( 'Tag', 'workflow-captain' ),
+						'value' => (string) $tag['tag'],
+					),
+					array(
+						'name'  => __( 'Product', 'workflow-captain' ),
+						'value' => (string) $tag['product'],
+					),
+					array(
+						'name'  => __( 'Set (UTC)', 'workflow-captain' ),
+						'value' => (string) $tag['created_at'],
+					),
 				),
 			);
 		}
@@ -296,9 +355,18 @@ final class Privacy {
 				'group_label' => __( 'Workflow Captain: Notes', 'workflow-captain' ),
 				'item_id'     => 'workflow-captain-note-' . (int) $note['id'],
 				'data'        => array(
-					array( 'name' => __( 'Note', 'workflow-captain' ), 'value' => (string) $note['note'] ),
-					array( 'name' => __( 'Product', 'workflow-captain' ), 'value' => (string) $note['product'] ),
-					array( 'name' => __( 'Set (UTC)', 'workflow-captain' ), 'value' => (string) $note['created_at'] ),
+					array(
+						'name'  => __( 'Note', 'workflow-captain' ),
+						'value' => (string) $note['note'],
+					),
+					array(
+						'name'  => __( 'Product', 'workflow-captain' ),
+						'value' => (string) $note['product'],
+					),
+					array(
+						'name'  => __( 'Set (UTC)', 'workflow-captain' ),
+						'value' => (string) $note['created_at'],
+					),
 				),
 			);
 		}
@@ -309,7 +377,10 @@ final class Privacy {
 				'group_label' => __( 'Workflow Captain: Unsubscribed from promotional messages', 'workflow-captain' ),
 				'item_id'     => 'workflow-captain-unsubscribe',
 				'data'        => array(
-					array( 'name' => __( 'Unsubscribed (UTC)', 'workflow-captain' ), 'value' => $unsubscribed ),
+					array(
+						'name'  => __( 'Unsubscribed (UTC)', 'workflow-captain' ),
+						'value' => $unsubscribed,
+					),
 				),
 			);
 		}
@@ -383,7 +454,12 @@ final class Privacy {
 	 * max_days(), 0 = no period). The one place apply_retention() and the privacy policy text read the periods from.
 	 */
 	public static function days( string $group ): int {
-		$default = array( 'finished' => self::RETENTION_DAYS['finished'], 'stuck' => self::RETENTION_DAYS['stuck'], 'runs' => 30, 'tags_notes' => 0 )[ $group ] ?? 30;
+		$default = array(
+			'finished'   => self::RETENTION_DAYS['finished'],
+			'stuck'      => self::RETENTION_DAYS['stuck'],
+			'runs'       => 30,
+			'tags_notes' => 0,
+		)[ $group ] ?? 30;
 		/**
 		 * Retention in days for finished events ("finished"), dead_letter/paused ("stuck"), finished runs ("runs") and
 		 * tags and notes ("tags_notes", 0 = none, SET-WC-34). Since 0.3.0 the setting can also lengthen the period up

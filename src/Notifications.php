@@ -112,12 +112,12 @@ final class Notifications {
 		$kinds = $kinds ?? self::KINDS;
 		$lines = array();
 		// One line per kind, with the number in the sentence so each language can use its plural form (P2-6).
-		$add   = static function ( string $kind, int $n, string $text ) use ( &$lines, $kinds ): void {
+		$add = static function ( string $kind, int $n, string $text ) use ( &$lines, $kinds ): void {
 			if ( $n > 0 && in_array( $kind, $kinds, true ) ) {
 				$lines[] = '- ' . sprintf( $text, $n );
 			}
 		};
-		$n = (int) ( $d['runs']['action_required'] ?? 0 );
+		$n   = (int) ( $d['runs']['action_required'] ?? 0 );
 		/* translators: %d: number of runs */
 		$add( 'decisions', $n, _n( '%d run needs a decision', '%d runs need a decision', $n, 'workflow-captain' ) );
 		$n = (int) ( $d['runs']['paused'] ?? 0 );

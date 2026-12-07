@@ -18,7 +18,11 @@ final class TestMode {
 	const REDIRECT = 1;
 	const DRY      = 2;
 
-	const NAMES = array( 'off' => self::OFF, 'redirect' => self::REDIRECT, 'dry' => self::DRY );
+	const NAMES = array(
+		'off'      => self::OFF,
+		'redirect' => self::REDIRECT,
+		'dry'      => self::DRY,
+	);
 
 	/** Mode of the run whose step is executing (set by the engine through during()), or null outside a step. */
 	private static ?int $run_mode = null;

@@ -43,7 +43,11 @@ final class SecretStores {
 	public static function rekey( Vault $vault, array $stores, bool $dry_run = false ): array {
 		$out = array();
 		foreach ( $stores as $name => $store ) {
-			$count = array( 'current' => 0, 'rekeyed' => 0, 'unreadable' => 0 );
+			$count = array(
+				'current'    => 0,
+				'rekeyed'    => 0,
+				'unreadable' => 0,
+			);
 			foreach ( (array) ( $store['load'] )() as $id => $stored ) {
 				$stored = (string) $stored;
 				if ( null !== $vault->decrypt( $stored, $store['context'] ) && null === $vault->reencrypt( $stored, $store['context'] ) ) {

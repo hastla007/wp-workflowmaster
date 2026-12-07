@@ -23,7 +23,12 @@ final class Install {
 
 	public static function activate( $network_wide = false ): void {
 		if ( is_multisite() && $network_wide ) {
-			foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $blog_id ) {
+			foreach ( get_sites(
+				array(
+					'fields' => 'ids',
+					'number' => 0,
+				)
+			) as $blog_id ) {
 				switch_to_blog( (int) $blog_id );
 				try {
 					self::activate_site();
@@ -194,7 +199,13 @@ final class Install {
 			time()
 		) )->run( WORKFLOW_CAPTAIN_DB_VERSION );
 		if ( $result['resumed'] && class_exists( Audit::class ) ) {
-			Audit::record( 'upgrade_resumed', array( 'from' => $result['from'], 'to' => $result['to'] ) );
+			Audit::record(
+				'upgrade_resumed',
+				array(
+					'from' => $result['from'],
+					'to'   => $result['to'],
+				)
+			);
 		}
 		if ( Migrator::DONE === $result['state'] ) {
 			self::$last_done = $result;

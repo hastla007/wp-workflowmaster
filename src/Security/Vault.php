@@ -35,7 +35,7 @@ final class Vault {
 		$own              = $key ?? self::configured( 'WORKFLOW_CAPTAIN_SECRET_KEY' );
 		$this->from_salts = null === $own;
 		$this->key        = self::material( $own ?? self::from_salts() );
-		$this->previous = self::material( $previous ?? self::configured( 'WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS' ) );
+		$this->previous   = self::material( $previous ?? self::configured( 'WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS' ) );
 	}
 
 	/** Whether secrets can be stored at all (libsodium and a key). Without, connections needing one stay inactive. */

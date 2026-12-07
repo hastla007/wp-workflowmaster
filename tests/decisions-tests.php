@@ -25,7 +25,7 @@ foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( WORKFLO
 }
 preg_match_all( '/\bupdate_option\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/s', $wfc_all, $wfc_m );
 // Final review P6-3 (decision of the owner 30.11.2026): only the five options of Install::AUTOLOADED are written autoloaded.
-$wfc_hot  = '/(Install::DB_OPTION|self::DB_OPTION|EmergencyPause::OPTION|self::OPTION, \$active|Settings::OPTION|ADAPTERS_OPTION|SEEN_OPTION)/';
+$wfc_hot  = '/(Install::DB_OPTION|self::DB_OPTION|EmergencyPause::OPTION|self::OPTION,\s*\$active|Settings::OPTION|ADAPTERS_OPTION|SEEN_OPTION)/';
 $wfc_auto = array_filter( $wfc_m[0], static fn( $c ) => ! preg_match( '/,\s*false\s*\)$/', $c ) && ! ( preg_match( '/,\s*true\s*\)$/', $c ) && preg_match( $wfc_hot, $c ) ) && ! str_contains( $c, 'AUTOLOADED, true )' ) );
 check( 'SET-WC-35 every update_option of the core passes autoload false, except the five autoloaded options (P6-3)' . ( $wfc_auto ? ': ' . implode( ' | ', array_map( static fn( $c ) => substr( preg_replace( '/\s+/', ' ', $c ), 0, 80 ), $wfc_auto ) ) : '' ), array() === $wfc_auto );
 check( 'SET-WC-35 the settings options are created non-autoloaded before options.php can create them', str_contains( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Install.php' ), 'wp_set_options_autoload( $names, false )' ) );

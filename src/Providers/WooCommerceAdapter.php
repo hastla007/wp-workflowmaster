@@ -277,7 +277,11 @@ final class WooCommerceAdapter extends CoreAdapter {
 
 	/** @param \WC_Order $order */
 	private static function subject( $order ): array {
-		return array( 'type' => 'order', 'id' => (string) (int) $order->get_id(), 'id_kind' => 'record' );
+		return array(
+			'type'    => 'order',
+			'id'      => (string) (int) $order->get_id(),
+			'id_kind' => 'record',
+		);
 	}
 
 	/** Status without the "wc-" prefix. */

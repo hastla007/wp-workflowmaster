@@ -45,7 +45,10 @@ final class EnvelopeView {
 		}
 		$keep        = array_map( array( self::class, 'scrub' ), Engine::redact( $keep ) );
 		$out['data'] = $keep;
-		return array( 'envelope' => $out, 'hidden' => count( $data ) - count( $keep ) );
+		return array(
+			'envelope' => $out,
+			'hidden'   => count( $data ) - count( $keep ),
+		);
 	}
 
 	/**
