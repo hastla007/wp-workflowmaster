@@ -101,6 +101,12 @@ Prüfungen nach den Commits: Kern `php tests/run.php` 627 bestanden, `license-gu
    deckt wp-license in seinen eigenen E2E-Abläufen 05 und 12 mit `https://shop.test` ab. Außerdem fragt WordPress die
    Update-URI-Hosts erst nach einer erfolgreichen Anfrage an wordpress.org (`wp_update_plugins()` bricht sonst ab); die
    Suite legt die Antwort des Updaters deshalb selbst in den Transient.
+   **Nachtrag 7.12.2026:** Download und Installation jetzt geprüft, mit eigenem Lauf `bin/e2e/https-update.sh` (nicht Teil
+   von `run-suite.sh`): Shop mit WP License Captain hinter einem TLS-Frontend (`socat`, Zertifikat von einer Test-CA für
+   `shop.test`), Kundenseite vertraut der Test-CA nur für diesen Host (kein Umleiten auf http, `sslverify` an), echte
+   WordPress-Update-Prüfung, `wp plugin update` und Update im Admin über Einmal-Link und SHA-256, ungültige Zertifikate
+   und abgelaufene Lizenz schlagen geschlossen fehl. 47 von 47, siehe [`E2E-RESULTS.md`](E2E-RESULTS.md), Abschnitt
+   „Update-Download über HTTPS“. Die Phase `release` dieser Suite bleibt bei der Prüfung (g14–g15b).
 5. **Release-ZIPs der Pro-Add-ons nur als Entwicklungs-Build:** `build.php --release` verlangt echte Server-Adresse
    und Schlüssel statt der Platzhalter; für den Test wurde in der Kopie des Pro-ZIPs `Update URI` auf `https://shop.test`
    gesetzt.
@@ -144,6 +150,7 @@ Prüfungen nach den Commits: Kern `php tests/run.php` 627 bestanden, `license-gu
 bin/e2e/setup.sh                 # Kern-Testseiten, MariaDB, WP-CLI (Voraussetzung)
 bin/e2e/suite/setup.sh           # Suite-Seiten, Klon von captain-pro (wt/suite2, sonst Branch), Server :8083 :8084 :8086
 bin/e2e/suite/run-suite.sh       # alles; oder einzelne Phasen: run-suite.sh ms release
+bin/e2e/https-update.sh          # eigener Lauf: Update-Download von Pro über HTTPS (Test-CA, eigener Shop, räumt auf)
 ```
 
 Ergebnisse: `/home/user/wp-e2e/logs/suite-results.jsonl`, Fehlerprotokolle `debug-suite*.log`, Mails `mail-suite*.jsonl`,

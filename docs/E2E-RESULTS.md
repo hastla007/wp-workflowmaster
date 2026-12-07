@@ -31,6 +31,11 @@ Mindestversionen 6.4.5/8.9.0; 908 von 910 Prüfungen bestehen (zweimal `p-networ
 Editor ohne Pro, mit gültiger Lizenz, mit abgelaufener und mit fehlender Lizenz gegen einen echten lokalen Lizenzserver (PHP 8.5,
 WordPress 7.1.4); a11y-audit in allen Zuständen ohne Verstoß, zwei Fehler im Kern behoben, vier Befunde für captain-pro.
 
+**Update über HTTPS** (7.12.2026, Abschnitt „Update-Download über HTTPS …“ am Ende): Workflow Captain Pro aus dem ZIP gegen
+einen lokalen Shop (WP License Captain aus dem ZIP) hinter TLS mit eigener Test-CA; Update 0.1.0 → 0.1.1 mit `wp plugin update`
+und 0.1.1 → 0.1.2 im Admin über Einmal-Link und SHA-256; ungültige Zertifikate, veränderte Pakete und abgelaufene Lizenz
+installieren nichts. 47 von 47, ein Befund für captain-pro (Lizenzclient).
+
 ## Umgebung
 
 | Teil | Version / Herkunft |
@@ -1231,3 +1236,126 @@ so entschieden („kein Recht im Kern“), beim ersten Eintrag aber zu bedenken.
 **Nicht geprüft:** echter Screenreader (SET-WC-37, braucht einen Menschen); Multisite mit Netzwerklizenz und gesperrten Feldern
 (eigener Lauf `run-checks.sh`/`ms-pro.js`, Suite ms1–ms26); Pro-Funktionen selbst (Webhooks, Freigabe-Ablauf) über die Anzeige im
 Kern hinaus – das deckt die Suite (`docs/E2E-SUITE.md`, Phasen matrix/expiry).
+
+## Update-Download über HTTPS: Workflow Captain Pro gegen einen lokalen Shop mit TLS (7.12.2026)
+
+Aufgaben WF-INT-18 (Pro-Teil „Update-Download über HTTPS“) und „Lizenzclient/Updater und beide ZIPs (Free/Pro) in einer
+echten WooCommerce-Testinstallation freigeben“. Bisher endete der Update-Test bei der Prüfung (Suite g14–g15b, Befund 4 in
+[`E2E-SUITE.md`](E2E-SUITE.md)), weil der Testshop kein HTTPS hatte. Skript: `bin/e2e/https-update.sh` (nicht ausgeliefert),
+dazu `bin/e2e/https/e2e-https-client.php` (mu-plugin der Kundenseite) und `bin/e2e/https/checks.php`. Branch
+`claude/e2e-https-update` auf `origin/main` `aadbc358f`.
+
+**Aufbau** (alles unter `$E2E_HTTPS_ROOT`, nach dem Lauf entfernt: Server, Seiten, Datenbanken, `/etc/hosts`-Zeile):
+
+| Teil | Wie |
+| --- | --- |
+| Test-CA und Zertifikate | `openssl`: eigene CA (nur für diesen Lauf), Serverzertifikat `shop.test` (SAN, `serverAuth`), dazu drei ungültige: selbst signiert (nicht von der CA), falscher Name (`other.test`, von der CA), abgelaufen (von der CA, 1.–31.1.2025, `openssl ca -startdate/-enddate`) |
+| Shop | WordPress 7.1.4, WooCommerce 11.3.0, **WP License Captain 0.2.0 aus seinem ZIP** (`bin/build-zip.sh` in einem frischen Klon von `hastla007/wp-license`, `416ba62`), Startadresse `https://shop.test`, `php -S` (PHP 8.5.13) auf 127.0.0.1:8190 hinter einem **TLS-Frontend** `socat OPENSSL-LISTEN:443` mit dem Serverzertifikat; `shop.test` → 127.0.0.1 in `/etc/hosts` nur während des Laufs. Plan über `Catalog::save_mapping()`, Lizenz über eine bezahlte WooCommerce-Bestellung |
+| Kundenseite | WordPress 7.1.4, PHP 8.5.13, **Workflow Captain aus dem ZIP** (`git archive`) und **Workflow Captain Pro 0.1.0 aus dem ZIP** von `build/build.php --addon=workflow-captain-pro` in einem frischen Klon von `hastla007/captain-pro` (`aa670b3`); im Klon nur `Update URI` (Kopf und `config.php`) auf `https://shop.test/workflow-captain-pro` gesetzt und die Version für 0.1.1/0.1.2 erhöht, beide ebenso mit `build.php` gebaut. In `wp-config.php`: `WORKFLOW_CAPTAIN_PRO_LICENSE_SERVER` = `https://shop.test`, `…_LICENSE_PUBLIC_KEYS` = Schlüssel aus `wp wplc signing-key` |
+| Vertrauen | mu-plugin: für den Host `shop.test` setzt `http_request_args` `sslcertificates` auf **nur die Test-CA**; `sslverify` wird nie angefasst, alle anderen Hosts behalten das CA-Bündel von WordPress. `http_request_host_is_external` lässt nur `shop.test` durch (127.0.0.1 ist sonst für `wp_safe_remote_*()` gesperrt; ein echter Shop hat eine öffentliche Adresse). wordpress.org ist offline: die Plugin-Update-Prüfung von wordpress.org bekommt eine leere Antwort, damit `wp_update_plugins()` die Update-URI-Hosts überhaupt fragt (sonst bricht es ab, Befund 4 der Suite) |
+
+Kein Umleiten von `https://shop.test` auf `http://` mehr (das mu-plugin der Suite tat das): jede Anfrage der Kundenseite ging
+über TLS mit Prüfung gegen die Test-CA (h14: alle mit `sslverify=true`). c6 zeigt, dass die Test-CA nicht global vertraut ist
+(`curl` mit dem System-Speicher: Fehler 60).
+
+**Ablauf und Ergebnis: 47 von 47 bestanden** (Ergebnisse unten):
+
+1. Kauf im Shop, Aktivierung in Pro über HTTPS (signierte Antwort, gepinnter Ed25519-Schlüssel) – h1–h6.
+2. Release 0.1.1 mit `wp wplc release create --zip … --publish` (lokale Ablage des Shops). Die **echte**
+   WordPress-Update-Prüfung bietet 0.1.1 mit dem Platzhalter des Updaters an (kein Link im Transient), `wp plugin list`
+   zeigt 0.1.0 → 0.1.1 – h7–h9.
+3. `wp plugin update workflow-captain-pro`: frische Update-Prüfung mit `download=true` (signiert), Einmal-Link (302),
+   Paket-Stream (200), SHA-256 gegen die signierte Antwort, Installation; Version danach 0.1.1, die installierten Dateien
+   sind genau das veröffentlichte ZIP, im Shop ein Download-Grant angelegt und verbraucht – h10–h14.
+4. Release 0.1.2, dann je ungültigem Zertifikat (selbst signiert, falscher Name, abgelaufen): die Prüfung schlägt mit
+   cURL-Fehler 60 fehl (`wplc_connection_failed`), `wp plugin update` erreicht den Download-Hook, der **geschlossen
+   fehlschlägt**; Pro bleibt 0.1.1, im Shop wird kein Grant verbraucht – h20–h23.
+5. Lizenz im Shop abgelaufen (**Zeit simuliert** wie `s_move_paid_until()` der Suite): Pro ohne Zugriff, die signierte
+   Antwort sagt `license_active=false` ohne Paket, der Download-Hook verweigert (`wplc_update_license`), WordPress nennt 0.1.2
+   ohne Paket, `wp plugin update` installiert nichts, der Shop stellt keinen Grant aus – h30–h36.
+6. Verlängerung (Verlängerungsbestellung bezahlt), Zugriff wieder da – h40, h41. Prüfsumme: eine nach der TLS-Übertragung
+   veränderte Datei (Option `e2e_https_tamper` des mu-plugins hängt ein Byte an) verwirft der Lizenzclient mit „does not
+   match the checksum signed by the license server“ (h44); eine im Shop veränderte Paketdatei liefert der Shop nicht aus
+   (HTTP 503, eigene SHA-256-Prüfung), installiert wird nichts (h45).
+7. **Update im Admin:** Anmeldung, Seite „Plugins“ (Nonce), `admin-ajax.php` `update-plugin` – 0.1.2 installiert, frischer
+   Grant verbraucht – h42, h43. Danach kein Fatal/Warning/Deprecated von Workflow Captain, Pro oder WP License Captain (h50).
+
+**Befund (captain-pro, Lizenzclient 2.5.0; nicht behoben, nur gemeldet):** `Updater::after_upgrade()`
+(`packages/license-client/Updater.php:284`, Quelle `wp-license` `src/Client/Updater.php:284`) leert den Update-Cache bei jedem
+`upgrader_process_complete` des Add-ons – WordPress löst das auch nach einem **fehlgeschlagenen** Update aus. Ist der Shop
+gerade nicht erreichbar (hier: ungültiges Zertifikat), verwirft das den absichtlich behaltenen letzten Stand (`offer_until`,
+seit 2.0.3: „the last valid offer stays until its own expiry“); die nächste Prüfung schlägt fehl und WordPress zeigt das Update
+nicht mehr an, bis der Shop wieder antwortet. Kein Sicherheitsproblem (es bleibt geschlossen), nur die Anzeige verschwindet.
+Vorschlag: nur nach erfolgreichem Update leeren (`$upgrader->result` prüfen) oder `offer_until` beim Leeren erhalten. Das
+Skript holt das Angebot deshalb vor jedem ungültigen Zertifikat mit gültigem Zertifikat neu.
+
+**Nicht geprüft / offen:**
+
+- **Echte Shop-Domain und echter Webserver:** `shop.test` mit Test-CA hinter `socat`; ein Lauf gegen die echte Domain mit
+  öffentlichem Zertifikat (und nginx/Apache, CDN-Ausnahmen für `/wp-json/wplc/`, `package_dir_exposed`) steht aus. Mit
+  `php -S` schützt keine `.htaccess` den Paketordner `wp-content/uploads/wplc-packages/` (der Lauf lädt nur über die Route).
+- **Release-Build von Pro:** `build.php --release` lehnt `shop.test` als Platzhalter-Host ab, und Workflow Captain Pro ist
+  laut Katalog „als Ganzes zurückgehalten“ (D3, D12, R-13.2), ein Release-Build würde verweigert. Getestet ist der
+  Entwicklungs-Build mit gesetzter `Update URI`; Server-Adresse und Schlüssel kamen aus `wp-config.php`.
+- **Kostenloser Kern über den Shop:** nicht anwendbar – Workflow Captain hat keine `Update URI` und kommt über wordpress.org;
+  sein ZIP ist hier nur installiert (Update des Kerns per ZIP: `bin/e2e/upgrade-gate.sh`).
+- **Download-Hop allein mit ungültigem Zertifikat:** Prüfung und Paket liegen auf demselben Host; mit falschem Zertifikat
+  scheitert schon die frische Prüfung vor dem Download. Ein Paket auf einem anderen Host (vorab signierte Speicher-URL,
+  `wplc_resolve_update_package_url`) wurde nicht gebaut.
+- Multisite (eine Update-Liste fürs Netzwerk), Beta-Kanal, Rollback mit `target_version`.
+
+Neustart: `bin/e2e/https-update.sh` (braucht `socat`, `openssl`, `composer`, PHP 8.5 unter `/opt/php85/bin/php`, MariaDB,
+WP-CLI `/home/user/e2e85/wp-cli.phar` und eine WordPress-Seite mit WooCommerce als Kopiervorlage, Standard
+`/home/user/e2e85/p1`; `E2E_KEEP=1` lässt alles zum Nachsehen stehen). Dauer etwa drei Minuten.
+
+### Ergebnisse (`bin/e2e/https-update.sh`)
+
+| ID | Prüfung | Ergebnis | Detail |
+| --- | --- | --- | --- |
+| c1 | test CA and certificates for shop.test created (valid, wrong host, expired, self-signed untrusted) | **PASS** | subject=CN = shop.test issuer=CN = Workflow Captain E2E Test CA notAfter=Dec  9 14:12:24 2026 GMT  |
+| c2 | Workflow Captain: ZIP (git archive of this checkout, export-ignore) | **PASS** | aadbc358f Merge pull request #69 from hastla007/claude/contract-0-5-0 |
+| c3 | WP License Captain: ZIP from bin/build-zip.sh | **PASS** | 416ba62 Merge pull request #73 from hastla007/claude/sharp-mendel-xiiwf3 Built dist/wp-license-captain-0.2.0.zip (304 entries) |
+| c4/0.1.0 | Workflow Captain Pro 0.1.0: ZIP from build/build.php (development build, Update URI https://shop.test) | **PASS** | aa670b3 Merge pull request #69 from hastla007/claude/sharp-mendel-xiiwf3   sha256 cb0a1f28b72f8f62fddb80cd4b5fc9cb55981140a6e8e031b20f60625faacaba |
+| c4/0.1.1 | Workflow Captain Pro 0.1.1: ZIP from build/build.php (development build, Update URI https://shop.test) | **PASS** | aa670b3 Merge pull request #69 from hastla007/claude/sharp-mendel-xiiwf3   sha256 573911e52feccdb0922f43758517c2561ee946d3878b6a8910a0b0d42e701864 |
+| c4/0.1.2 | Workflow Captain Pro 0.1.2: ZIP from build/build.php (development build, Update URI https://shop.test) | **PASS** | aa670b3 Merge pull request #69 from hastla007/claude/sharp-mendel-xiiwf3   sha256 9c6928c75376bafc13cc6ed8cc206a9c6dbea8727f6a5639d7b28c13948f44d1 |
+| c5 | shop: WP License Captain installed from its ZIP and active | **PASS** | Unpacking the package... Installing the plugin... Plugin installed successfully. Activating 'wp-license'... Plugin 'wp-license' activated. Success: Installed... |
+| c6 | TLS front: https://shop.test answers with the test CA, and is refused with the system CA store (the CA is not trusted globally) | **PASS** | with test CA: HTTP 200; system store: 000 exit 60 |
+| h1 | shop: WordPress home is the HTTPS address (served only through the TLS front) | **PASS** | https://shop.test |
+| h2 | shop: license plan of workflow-captain-pro mapped to a WooCommerce product | **PASS** | 10 |
+| h3 | shop: paid WooCommerce order issues an active license | **PASS** | active until 2027-12-07 14:12:49 |
+| c7 | shop: Ed25519 signing key of the license server | **PASS** | 6xuVUmBO3EVV22Gtlj/yrJf+ZJWw/eQRAbY8Ovy6Z/4= |
+| c8/workflow-captain | client: workflow-captain installed from its ZIP and activated | **PASS** | Unpacking the package... Installing the plugin... Plugin installed successfully. Activating 'workflow-captain'... Plugin 'workflow-captain' activated. Succes... |
+| c8/workflow-captain-pro-0.1.0 | client: workflow-captain-pro-0.1.0 installed from its ZIP and activated | **PASS** | Unpacking the package... Installing the plugin... Plugin installed successfully. Activating 'workflow-captain-pro'... Plugin 'workflow-captain-pro' activated... |
+| h5 | client: Workflow Captain Pro (ZIP build) loaded, license server is https://shop.test | **PASS** | 0.1.0 |
+| h6 | client: license activated over HTTPS (signed answer verified with the pinned Ed25519 key) | **PASS** | active |
+| h7/0.1.1 | shop: release 0.1.1 of Workflow Captain Pro uploaded and published (wp wplc release create --publish) | **PASS** | 1  |
+| h8 | client: wp_update_plugins() offers Workflow Captain Pro 0.1.1 from https://shop.test (package = the updater placeholder, no download link in the transient) | **PASS** | {"id":"https://shop.test/workflow-captain-pro","slug":"workflow-captain-pro","plugin":"workflow-captain-pro/workflow-captain-pro.php","version":"0.1.1","url"... |
+| h9 | client: wp plugin list shows the update 0.1.0 -> 0.1.1 | **PASS** | name,version,update_version workflow-captain-pro,0.1.0,0.1.1  |
+| h10 | client: wp plugin update workflow-captain-pro downloads over HTTPS and installs 0.1.1 | **PASS** | version 0.1.1; Enabling Maintenance mode... Downloading update from shop.test... Unpacking the update... Installing the latest version... Removing the old ve... |
+| h11 | client: the installed files are exactly the published 0.1.1 ZIP | **PASS** | identical |
+| h12 | shop: the update created a one-time download grant and the download consumed it | **PASS** | issued +1, consumed +1 |
+| h13 | client: the update ran the whole chain over HTTPS: update check with download=true, one-time link (302), package stream (200) | **PASS** | POST https://shop.test/wp-json/wplc/v1/updates/check HTTP 200; GET https://shop.test/wp-json/wplc/v1/updates/download/… HTTP 302; GET https://shop.test/wp-js... |
+| h14 | client: every request to shop.test ran with sslverify=true and the test CA bundle (log of http_api_debug) | **PASS** | 6 requests with verification, 0 without; {"time":"2026-12-07T14:12:57+00:00","url":"https://shop.test/wp-json/wplc/v1/updates/download/…","method":"GET","ssl... |
+| h7/0.1.2 | shop: release 0.1.2 of Workflow Captain Pro uploaded and published (wp wplc release create --publish) | **PASS** | 2  |
+| h20 | client: wp_update_plugins() offers Workflow Captain Pro 0.1.2 from https://shop.test (package = the updater placeholder, no download link in the transient) | **PASS** | {"id":"https://shop.test/workflow-captain-pro","slug":"workflow-captain-pro","plugin":"workflow-captain-pro/workflow-captain-pro.php","version":"0.1.2","url"... |
+| h21/untrusted | client: certificate "untrusted": TLS verification refuses the shop (fail closed, verification stays on) | **PASS** | updater: wplc_connection_failed \| direct: cURL error 60: SSL certificate problem: self-signed certificate |
+| h22/untrusted | client: certificate "untrusted": wp plugin update tries the download hook, which fails closed; Pro stays 0.1.1 | **PASS** | version 0.1.1; Enabling Maintenance mode... Warning: The update could not be prepared: The license server could not be reached. Premium features keep working... |
+| h21/wronghost | client: certificate "wronghost": TLS verification refuses the shop (fail closed, verification stays on) | **PASS** | updater: wplc_connection_failed \| direct: cURL error 60: SSL: no alternative certificate subject name matches target host name 'shop.test' |
+| h22/wronghost | client: certificate "wronghost": wp plugin update tries the download hook, which fails closed; Pro stays 0.1.1 | **PASS** | version 0.1.1; Enabling Maintenance mode... Warning: The update could not be prepared: The license server could not be reached. Premium features keep working... |
+| h21/expired | client: certificate "expired": TLS verification refuses the shop (fail closed, verification stays on) | **PASS** | updater: wplc_connection_failed \| direct: cURL error 60: SSL certificate problem: certificate has expired |
+| h22/expired | client: certificate "expired": wp plugin update tries the download hook, which fails closed; Pro stays 0.1.1 | **PASS** | version 0.1.1; Enabling Maintenance mode... Warning: The update could not be prepared: The license server could not be reached. Premium features keep working... |
+| h23 | shop: no download grant was consumed while the certificate was invalid (no package left the shop) | **PASS** | issued +0, consumed +0 |
+| h30 | shop: the license expired (paid period ended 20 days ago) [time simulated] | **PASS** | expired |
+| h31 | client: after the expiry the license has no access, Pro features are off | **PASS** | expired |
+| h32 | client: the signed update answer says license_active=false and carries no package | **PASS** | {"update_available":true,"current_version":"0.1.1","product_key":"workflow-captain-pro","channel":"stable","license_active":false,"name":"Workflow Captain Pr... |
+| h34 | client: the download hook of the updater refuses with the expired license (signed license_active=false, no file) | **PASS** | wplc_update_license: Your license has expired. Renew it to receive this update. |
+| h35 | client: WordPress still names 0.1.2 but without a package (renewal hint instead of a download) | **PASS** | {"id":"https:\/\/shop.test\/workflow-captain-pro","slug":"workflow-captain-pro","plugin":"workflow-captain-pro\/workflow-captain-pro.php","version":"0.1.2","... |
+| h36 | client: wp plugin update with the expired license installs nothing, Pro stays 0.1.1 | **PASS** | version 0.1.1; Enabling Maintenance mode... Warning: Update package not available. Disabling Maintenance mode... name	old_version	new_version	status workflow... |
+| h33 | shop: no download grant was issued for the expired license | **PASS** | issued +0, consumed +0 |
+| h40 | shop: the customer renewed the license (renewal order paid) | **PASS** | active |
+| h41 | client: after the renewal the license has access again | **PASS** | active |
+| h44 | client: a package changed after the transfer is refused by the SHA-256 check of the license client, Pro stays 0.1.1 | **PASS** | version 0.1.1; Enabling Maintenance mode... Downloading update from shop.test... Warning: The downloaded update does not match the checksum signed by the lic... |
+| h45 | shop: a changed package file in the shop is not delivered, the client installs nothing (Pro stays 0.1.1) | **PASS** | version 0.1.1; Enabling Maintenance mode... Downloading update from shop.test... Warning: The update could not be prepared: HTTP 503 Disabling Maintenance mo... |
+| h43 | client: update through the admin (Plugins screen, admin-ajax.php update-plugin) installs 0.1.2 over HTTPS | **PASS** | version 0.1.2; nonce found; {"success":true,"data":{"update":"plugin","slug":"workflow-captain-pro","oldVersion":"Version 0.1.1","newVersion":"Version 0.1.2"... |
+| h42 | shop: the admin update consumed a fresh download grant | **PASS** | issued +1, consumed +1 |
+| h50 | no fatal/warning/deprecation of Workflow Captain, Pro or WP License Captain in the PHP logs | **PASS** | clean |
