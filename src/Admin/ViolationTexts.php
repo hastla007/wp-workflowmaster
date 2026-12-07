@@ -121,6 +121,42 @@ final class ViolationTexts {
 		return sprintf( $texts[ $m[3] ], $field );
 	}
 
+	/** Places where the core shows that an action is not available (filter workflow_captain_action_unavailable_text_v1). */
+	const UNAVAILABLE_WHERE = array( 'editor', 'notice', 'run' );
+
+	/**
+	 * The sentence that an action is not available, at one place of the admin (contract 0.5.0): by default the core's
+	 * sentence for that place ($fallback, else the one of the rule unknown_action). An add-on may replace it, e.g. to
+	 * name what the action needs; only a non-empty string is used. The result is plain text: callers escape it.
+	 *
+	 * @param string              $action_type Key of the action, e.g. "webhook.send"; may be empty when unknown.
+	 * @param array<string,mixed> $context     where ('editor', 'notice' or 'run'), workflow_id (int, 0 when unknown),
+	 *                                         node_id (string, '' when unknown), run_id (int, only where 'run').
+	 * @param string|null         $fallback    The core's sentence for that place; null for the one of unknown_action.
+	 */
+	public static function action_unavailable( string $action_type, array $context = array(), ?string $fallback = null ): string {
+		$text    = $fallback ?? self::rules()['unknown_action'];
+		$context = array(
+			'where'       => in_array( $context['where'] ?? '', self::UNAVAILABLE_WHERE, true ) ? (string) $context['where'] : 'notice',
+			'workflow_id' => max( 0, (int) ( $context['workflow_id'] ?? 0 ) ),
+			'node_id'     => is_string( $context['node_id'] ?? null ) ? $context['node_id'] : '',
+		) + ( isset( $context['run_id'] ) ? array( 'run_id' => max( 0, (int) $context['run_id'] ) ) : array() );
+		if ( ! function_exists( 'apply_filters' ) ) {
+			return $text;
+		}
+		/**
+		 * Text that an action is not available (its provider is missing or not active), in the editor, the notice of
+		 * the last check and the run view. Only a non-empty string is used; the core escapes it on output.
+		 *
+		 * @since 0.3.0 (contract 0.5.0)
+		 * @param string $text        Default text of the core for that place.
+		 * @param string $action_type Key of the action (may be empty).
+		 * @param array  $context     where ('editor'|'notice'|'run'), workflow_id (0 when unknown), node_id ('' when unknown), run_id (where 'run').
+		 */
+		$filtered = apply_filters( 'workflow_captain_action_unavailable_text_v1', $text, $action_type, $context );
+		return is_string( $filtered ) && '' !== trim( $filtered ) ? $filtered : $text;
+	}
+
 	/** The code without its "node:<id>:" prefix. */
 	public static function rule( string $code ): string {
 		return 1 === preg_match( '/^node:[A-Za-z0-9_-]{1,64}:(.+)$/', $code, $m ) ? $m[1] : $code;
