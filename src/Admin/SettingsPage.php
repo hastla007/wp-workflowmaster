@@ -198,7 +198,7 @@ final class SettingsPage {
 				$locked = 'test_mode' === $key && \WorkflowCaptain\TestMode::forced();
 				echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" data-default="' . (int) $default . '"' . ( $locked ? ' disabled' : '' ) . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . '>';
 				foreach ( \WorkflowCaptain\SettingsRegistry::choices( $key ) as $value => $choice ) {
-					echo '<option value="' . (int) $value . '"' . ( (int) $value === ( $locked ? \WorkflowCaptain\TestMode::mode() : $s[ $key ] ) ? ' selected' : '' ) . '>' . esc_html( $choice ) . '</option>';
+					echo '<option value="' . (int) $value . '"' . ( ( $locked ? \WorkflowCaptain\TestMode::mode() : $s[ $key ] ) === (int) $value ? ' selected' : '' ) . '>' . esc_html( $choice ) . '</option>';
 				}
 				echo '</select>';
 				if ( $locked ) {

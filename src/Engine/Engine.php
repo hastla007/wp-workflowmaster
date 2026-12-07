@@ -194,7 +194,7 @@ final class Engine implements Dispatcher {
 			if ( $version['workflow_id'] === $exclude_workflow_id ) {
 				continue; // R-7.14: a workflow never starts from an event it caused.
 			}
-			if ( Schedule::EVENT === $envelope['type'] && (string) $version['workflow_id'] !== (string) ( $envelope['subject']['id'] ?? '' ) ) {
+			if ( Schedule::EVENT === $envelope['type'] && (string) ( $envelope['subject']['id'] ?? '' ) !== (string) $version['workflow_id'] ) {
 				continue; // A schedule starts only the workflow it belongs to (WF-CORE-04).
 			}
 			$trigger = Graph::trigger( $version['graph'] );
