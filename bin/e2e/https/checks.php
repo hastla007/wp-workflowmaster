@@ -64,6 +64,50 @@ function h_wp_update_check() {
 	return is_object( $t ) && isset( $t->response[ $b ] ) ? (array) $t->response[ $b ] : null;
 }
 
+/** Cache entry of the updater (option <prefix>_update_meta: data, expires, version, offer_until), read as it is stored. */
+function h_cache(): array {
+	$u = h_pro()->license()->updater();
+	$m = new ReflectionMethod( $u, 'cache_get' );
+	$v = $m->invoke( $u );
+	return is_array( $v ) ? $v : array();
+}
+
+/** Short form of a cache entry for the details. */
+function h_cache_brief( array $c ): array {
+	$now = time();
+	return array(
+		'version'     => $c['data']['version'] ?? ( $c['data']['error'] ?? null ),
+		'last_error'  => $c['data']['last_error'] ?? null,
+		'for'         => $c['version'] ?? null,
+		'expires_in'  => isset( $c['expires'] ) ? (int) $c['expires'] - $now : null,
+		'offer_until' => isset( $c['offer_until'] ) ? (int) $c['offer_until'] - $now : null,
+	);
+}
+
+/**
+ * Builds the update_plugins transient again the way WordPress does (wp_update_plugins(), no flush of the updater
+ * cache) and counts the requests to the shop meanwhile. Returns [offer for Pro or null, number of requests].
+ */
+function h_wp_update_check_cached(): array {
+	require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	require_once ABSPATH . 'wp-includes/update.php';
+	$n = 0;
+	add_action(
+		'http_api_debug',
+		static function ( $r, $c, $cl, $a, $url ) use ( &$n ) {
+			$n += e2e_https_is_shop( $url ) ? 1 : 0;
+		},
+		10,
+		5
+	);
+	delete_site_transient( 'update_plugins' );
+	wp_clean_plugins_cache( false );
+	wp_update_plugins();
+	$t = get_site_transient( 'update_plugins' );
+	$b = h_pro()->license()->updater()->basename();
+	return array( is_object( $t ) && isset( $t->response[ $b ] ) ? (array) $t->response[ $b ] : null, $n );
+}
+
 $section = (string) ( $args[0] ?? '' );
 $param   = (string) ( $args[1] ?? '' );
 
@@ -175,12 +219,89 @@ switch ( $section ) {
 		$want = $param;
 		$ids  = array( '0.1.1' => 'h8', '0.1.2' => 'h20' );
 		h_check( $ids[ $want ] ?? 'h8', 'client: wp_update_plugins() offers Workflow Captain Pro ' . $want . ' from https://shop.test (package = the updater placeholder, no download link in the transient)', is_array( $item ) && $want === (string) ( $item['new_version'] ?? $item['version'] ?? '' ) && str_starts_with( (string) ( $item['package'] ?? '' ), 'https://shop.test/?wplc-package=' ), $item );
+		h_state( 'offer_until', (int) ( h_cache()['offer_until'] ?? 0 ) );
 		break;
 
 	case 'client_refresh':
-		// The same update check without a record (before each invalid certificate).
+		// The same update check without a record (before the checksum cases; with a license client before 2.5.1 also
+		// before each invalid certificate, E2E_REFRESH_BEFORE_FAIL). A fresh answer starts a new offer period.
 		$item = h_wp_update_check();
+		h_state( 'offer_until', (int) ( h_cache()['offer_until'] ?? 0 ) );
 		echo is_array( $item ) ? 'offer ' . ( $item['new_version'] ?? '' ) : 'no offer', "\n";
+		break;
+
+	case 'client_lib':
+		// Version of the license client library inside the Pro ZIP (the copy that is loaded).
+		// The build copies it under the add-on's own namespace (WorkflowCaptainPro\Licensing), so read the loaded class.
+		$r = new ReflectionClass( h_pro()->license()->updater() );
+		$v = (string) $r->getConstant( 'VERSION' );
+		$f = (string) $r->getFileName();
+		h_check( 'h4', 'client: license client library loaded from the Pro ZIP (version recorded; 2.5.1 keeps the update offer after a failed update)', '' !== $v && str_contains( (string) $f, '/plugins/workflow-captain-pro/' ), $v . ' ' . str_replace( WP_PLUGIN_DIR . '/', '', (string) $f ) );
+		echo 'lib ', $v, "\n";
+		break;
+
+	case 'client_cache_save':
+		// Snapshot of the updater cache right before an update attempt that must fail.
+		h_state( 'cache_snapshot', h_cache() );
+		break;
+
+	case 'client_offer_kept':
+		// After a failed update ($param names the case): the cache entry is the one from before the attempt, the offer
+		// of 0.1.2 is still in it, within its offer period, and WordPress shows it again from the cache alone.
+		$now   = time();
+		$c     = h_cache();
+		$snap  = (array) h_state( 'cache_snapshot' );
+		$until = (int) h_state( 'offer_until' );
+		list( $item, $requests ) = h_wp_update_check_cached();
+		$after = h_cache();
+		$ok    = array() !== $c && $c === $snap && $after === $c
+			&& '0.1.2' === (string) ( $c['data']['version'] ?? '' ) && ! isset( $c['data']['error'] )
+			&& $until > $now && (int) ( $c['offer_until'] ?? 0 ) === $until && (int) ( $c['expires'] ?? 0 ) <= $until
+			&& is_array( $item ) && '0.1.2' === (string) ( $item['new_version'] ?? '' ) && str_starts_with( (string) ( $item['package'] ?? '' ), 'https://shop.test/?wplc-package=' )
+			&& 0 === $requests;
+		h_check(
+			'h24/' . $param,
+			'client: after the failed update ("' . $param . '") the update cache is unchanged, the offer of 0.1.2 stays within offer_until and wp_update_plugins() shows it again without asking the shop',
+			$ok,
+			array(
+				'cache'         => h_cache_brief( $c ),
+				'same_as_before' => $c === $snap,
+				'offer_until'   => $until - $now,
+				'transient'     => is_array( $item ) ? ( $item['new_version'] ?? '' ) . ' ' . ( $item['package'] ?? '' ) : null,
+				'shop_requests' => $requests,
+			)
+		);
+		break;
+
+	case 'client_cache_cleared':
+		// Right after a successful update ($param = check id), in a new process that runs the new version.
+		// Updater::after_upgrade() clears the cache; WordPress then runs its own wp_update_plugins() on the same
+		// upgrader_process_complete (wp-admin/includes/admin-filters.php, added after the add-on's hook), still with the
+		// old code loaded, and that refills the cache with an answer for the old version. metadata() ignores an entry of
+		// another version, so what counts: no entry for the installed version, none kept from before the update, no offer
+		// in the transient, and the next update check asks the shop again and offers nothing.
+		$c       = h_cache();
+		$snap    = (array) h_state( 'cache_snapshot' );
+		$running = h_pro()->license()->client()->product_version();
+		$t       = get_site_transient( 'update_plugins' );
+		$b       = h_pro()->license()->updater()->basename();
+		$r       = is_object( $t ) && isset( $t->response[ $b ] ) ? (array) $t->response[ $b ] : null;
+		list( $item, $requests ) = h_wp_update_check_cached();
+		$next    = h_cache();
+		$ok      = ( array() === $c || ( $running !== ( $c['version'] ?? '' ) && $c !== $snap ) ) && null === $r
+			&& null === $item && $requests >= 1 && $running === ( $next['version'] ?? '' ) && $running === (string) ( $next['data']['version'] ?? '' );
+		h_check(
+			$param,
+			'client: after the successful update the updater cache holds nothing for the installed version (cleared; only an answer for the old running version written in the same request, which is ignored), no stale offer, the next check asks the shop',
+			$ok,
+			array(
+				'running'       => $running,
+				'cache'         => array() === $c ? 'empty' : h_cache_brief( $c ),
+				'kept_from_before' => array() !== $c && $c === $snap,
+				'transient'     => $r,
+				'next_check'    => array( 'offer' => $item, 'shop_requests' => $requests, 'cache' => h_cache_brief( $next ) ),
+			)
+		);
 		break;
 
 	case 'client_cert_fail':

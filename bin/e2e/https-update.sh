@@ -15,9 +15,18 @@
 # Then: purchase, activation over HTTPS, releases 0.1.1/0.1.2 published in the shop (wp wplc release create), the
 # real WordPress update check, `wp plugin update` (one-time link, SHA-256 of the signed answer), invalid certificates
 # (must fail closed), expired license (no download), renewal and the update through the admin (admin-ajax.php).
+# After every failed update (invalid certificates, changed package) the update offer must stay: the updater cache is
+# unchanged, within its offer_until, and WordPress shows 0.1.2 again without asking the shop (license client >= 2.5.1,
+# wp-license PR 74). After every successful update the cache is cleared and no stale offer remains.
 #
 #   bin/e2e/https-update.sh                 E2E_KEEP=1 keeps sites, servers and databases for a look afterwards
-#   E2E_PRO_SRC / E2E_LICENSE_SRC           git URL or local path to clone (default: GitHub, default branch)
+#   E2E_PRO_SRC / E2E_LICENSE_SRC           git URL or local path to clone (default: GitHub)
+#   E2E_PRO_REF / E2E_LICENSE_REF           branch, tag or commit to check out (default: the default branch)
+#   E2E_REFRESH_BEFORE_FAIL=auto|0|1        fetch the offer again with the valid certificate before each invalid-
+#                                           certificate case. Only needed for license clients before 2.5.1, whose
+#                                           Updater::after_upgrade() dropped the update cache also after a failed
+#                                           update; "auto" (default) switches it on only for such a client. With it on,
+#                                           the h24 checks show that bug (they fail on purpose for an old client).
 #   E2E_WP_SRC                              WordPress site to copy core, themes and WooCommerce from
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -28,6 +37,8 @@ WPCLI=${E2E_WPCLI:-/home/user/e2e85/wp-cli.phar}
 WP_SRC=${E2E_WP_SRC:-/home/user/e2e85/p1}
 PRO_SRC=${E2E_PRO_SRC:-https://github.com/hastla007/captain-pro}
 LIC_SRC=${E2E_LICENSE_SRC:-https://github.com/hastla007/wp-license}
+PRO_REF=${E2E_PRO_REF:-} LIC_REF=${E2E_LICENSE_REF:-}
+REFRESH=${E2E_REFRESH_BEFORE_FAIL:-auto}
 SHOP_PORT=8190 CLIENT_PORT=8191 TLS_PORT=443 HOST=shop.test
 C="$ROOT/ca" LOG="$ROOT/logs" ZIP="$ROOT/zip" SRC="$ROOT/src" SHOP="$ROOT/shop" CLIENT="$ROOT/client"
 export E2E_RESULTS="$LOG/results.jsonl" E2E_STATE="$ROOT/state.json"
@@ -52,6 +63,14 @@ cleanup() {
 	rm -rf "$SHOP" "$CLIENT" "$SRC" "$ZIP/build"
 }
 trap cleanup EXIT
+
+# Clone of a repository: the default branch shallow, or the named ref ($1 url, $2 ref, $3 directory).
+clone() {
+	if [ -z "$2" ]; then git clone -q --depth 1 "$1" "$3"; return; fi
+	git clone -q "$1" "$3" && git -C "$3" checkout -q "$2"
+}
+# Requests to the shop logged by the client so far (http_api_debug log of the mu-plugin).
+reqs() { [ -f "$LOG/client-http.jsonl" ] && wc -l < "$LOG/client-http.jsonl" || echo 0; }
 
 # TLS front of the shop with one of the certificates ($1 = valid|untrusted|wronghost|expired).
 tls() {
@@ -108,13 +127,13 @@ rec c1 'test CA and certificates for shop.test created (valid, wrong host, expir
 git -C "$CORE" archive --format=zip --prefix=workflow-captain/ -o "$ZIP/workflow-captain.zip" HEAD
 rec c2 'Workflow Captain: ZIP (git archive of this checkout, export-ignore)' $([ -s "$ZIP/workflow-captain.zip" ] && echo 1 || echo 0) "$(git -C "$CORE" log --oneline -1)"
 
-git clone -q --depth 1 "$LIC_SRC" "$SRC/wp-license"
+clone "$LIC_SRC" "$LIC_REF" "$SRC/wp-license"
 mkdir -p "$SRC/bin" && ln -sf "$PHP" "$SRC/bin/php" # bin/build-zip.sh runs "php" and composer (PHP 8.5 platform)
 (cd "$SRC/wp-license" && PATH="$SRC/bin:$PATH" bash bin/build-zip.sh > "$LOG/build-wp-license.log" 2>&1)
 f=$(ls "$SRC/wp-license/dist/"wp-license-captain-*.zip 2>/dev/null | grep -v without | head -1); [ -n "$f" ] && cp "$f" "$ZIP/wp-license.zip"
 rec c3 'WP License Captain: ZIP from bin/build-zip.sh' $([ -s "$ZIP/wp-license.zip" ] && echo 1 || echo 0) "$(git -C "$SRC/wp-license" log --oneline -1) $(tail -1 "$LOG/build-wp-license.log")"
 
-git clone -q --depth 1 "$PRO_SRC" "$SRC/captain-pro"
+clone "$PRO_SRC" "$PRO_REF" "$SRC/captain-pro"
 PRO="$SRC/captain-pro/addons/workflow-captain-pro"
 # A development build keeps the placeholder host license.example.com in "Update URI"; the updater only takes packages
 # from that host. The clone names the test shop instead (header and config, the build checks that both are equal).
@@ -187,6 +206,11 @@ PIDS+=($!)
 
 # ---- 4. License over HTTPS, release 0.1.1, update with wp-cli ----------------------------------------------------
 wcli eval-file "$HERE/https/checks.php" client_activate
+LIB=$(wcli eval-file "$HERE/https/checks.php" client_lib | sed -n 's/^lib //p' | tail -1)
+if [ "$REFRESH" = auto ]; then
+	REFRESH=0; [ -n "$LIB" ] && "$PHP" -r 'exit(version_compare($argv[1], "2.5.1", "<") ? 0 : 1);' "$LIB" && REFRESH=1
+fi
+echo "license client $LIB, refresh before each invalid certificate: $REFRESH"
 rel() { # version
 	out=$(wshop wplc release create --product=workflow-captain-pro --version="$1" --zip="$ZIP/workflow-captain-pro-$1.zip" --publish --porcelain --reason="HTTPS E2E" | tr '\n' ' ')
 	rec "h7/$1" "shop: release $1 of Workflow Captain Pro uploaded and published (wp wplc release create --publish)" $([[ "$out" =~ ^[0-9]+ ]] && echo 1 || echo 0) "$out"
@@ -196,8 +220,10 @@ wcli eval-file "$HERE/https/checks.php" client_offer 0.1.1
 list=$(wcli plugin list --update=available --fields=name,version,update_version --format=csv | tr '\n' ' ')
 rec h9 'client: wp plugin list shows the update 0.1.0 -> 0.1.1' $([[ "$list" == *"workflow-captain-pro,0.1.0,0.1.1"* ]] && echo 1 || echo 0) "$list"
 wshop eval-file "$HERE/https/checks.php" shop_grants base
+wcli eval-file "$HERE/https/checks.php" client_cache_save
 before=$(wc -l < "$LOG/client-http.jsonl")
 out=$(wcli plugin update workflow-captain-pro | tr '\n' ' ')
+wcli eval-file "$HERE/https/checks.php" client_cache_cleared h15
 v=$(wcli eval-file "$HERE/https/checks.php" client_version | tail -1)
 rec h10 'client: wp plugin update workflow-captain-pro downloads over HTTPS and installs 0.1.1' $([ "$v" = 0.1.1 ] && [[ "$out" == *Success* ]] && echo 1 || echo 0) "version $v; ${out:0:300}"
 same=$(cd "$ROOT" && rm -rf x && mkdir x && unzip -q "$ZIP/workflow-captain-pro-0.1.1.zip" -d x && diff -rq x/workflow-captain-pro "$CLIENT/wp-content/plugins/workflow-captain-pro" | head -3; rm -rf x)
@@ -206,23 +232,33 @@ wshop eval-file "$HERE/https/checks.php" shop_grants 'h12=1+:1+'
 dl=$(tail -n +"$((before + 1))" "$LOG/client-http.jsonl" | "$PHP" -r 'while ( $l = fgets( STDIN ) ) { $r = json_decode( $l, true ); echo $r["method"], " ", $r["url"], " ", $r["result"], "; "; }')
 rec h13 'client: the update ran the whole chain over HTTPS: update check with download=true, one-time link (302), package stream (200)' $([[ "$dl" == *"POST https://shop.test/wp-json/wplc/v1/updates/check HTTP 200"* && "$dl" == *"updates/download/… HTTP 302"* && "$dl" == *"packages/… HTTP 200"* ]] && echo 1 || echo 0) "$dl"
 v=$(grep -c '"sslverify":true' "$LOG/client-http.jsonl"); n=$(grep -c '"sslverify":false' "$LOG/client-http.jsonl")
+list=$(wcli plugin list --update=available --fields=name,version,update_version --format=csv | tr '\n' ' ')
+rec h16 'client: after the update to 0.1.1 (the newest release) wp plugin list shows no update for Pro (no stale offer)' $([[ "$list" != *workflow-captain-pro* ]] && echo 1 || echo 0) "${list:-empty}"
 rec h14 'client: every request to shop.test ran with sslverify=true and the test CA bundle (log of http_api_debug)' $([ "$v" -gt 0 ] && [ "$n" = 0 ] && echo 1 || echo 0) "$v requests with verification, $n without; $(cut -c1-200 "$LOG/client-http.jsonl" | tail -3 | tr '\n' ' ')"
 
 # ---- 5. Invalid certificates must fail closed --------------------------------------------------------------------
 rel 0.1.2
 wcli eval-file "$HERE/https/checks.php" client_offer 0.1.2
 wshop eval-file "$HERE/https/checks.php" shop_grants base
+# The offer of 0.1.2 is fetched once, above, with the valid certificate. Since license client 2.5.1 a failed update
+# keeps it, so each certificate case starts from the offer the previous failure left (no new fetch in between).
 for cert in untrusted wronghost expired; do
-	# The offer of 0.1.2 is fetched with the valid certificate first: a failed update attempt drops the kept offer
-	# (upgrader_process_complete flushes the cache also after a failure, see docs/E2E-RESULTS.md), and the download
-	# path must be tried with each certificate.
-	tls valid
-	wcli eval-file "$HERE/https/checks.php" client_refresh
+	if [ "$REFRESH" = 1 ]; then # license client before 2.5.1 only, see E2E_REFRESH_BEFORE_FAIL
+		tls valid
+		wcli eval-file "$HERE/https/checks.php" client_refresh
+	fi
 	tls "$cert"
 	wcli eval-file "$HERE/https/checks.php" client_cert_fail "$cert"
+	wcli eval-file "$HERE/https/checks.php" client_cache_save
 	out=$(wcli plugin update workflow-captain-pro | tr '\n' ' ')
 	v=$(wcli eval-file "$HERE/https/checks.php" client_version | tail -1)
 	rec "h22/$cert" "client: certificate \"$cert\": wp plugin update tries the download hook, which fails closed; Pro stays 0.1.1" $([ "$v" = 0.1.1 ] && [[ "$out" == *"wplc_connection_failed"* && "$out" != *"Updated 1 of 1"* ]] && echo 1 || echo 0) "version $v; ${out:0:300}"
+	# The shop still presents the invalid certificate: the offer can only come from the kept cache.
+	wcli eval-file "$HERE/https/checks.php" client_offer_kept "$cert"
+	before=$(reqs)
+	list=$(wcli plugin list --update=available --fields=name,version,update_version --format=csv | tr '\n' ' ')
+	n=$(( $(reqs) - before ))
+	rec "h25/$cert" "client: after the failed update (\"$cert\") wp plugin list still shows the update 0.1.1 -> 0.1.2, with no request to the shop" $([[ "$list" == *"workflow-captain-pro,0.1.1,0.1.2"* ]] && [ "$n" = 0 ] && echo 1 || echo 0) "$list; requests to the shop: $n"
 done
 tls valid
 wshop eval-file "$HERE/https/checks.php" shop_grants 'h23=*:0'
@@ -247,26 +283,34 @@ wcli eval-file "$HERE/https/checks.php" client_refresh
 # the license client compares the SHA-256 of the signed answer and deletes the file; (b) the package file in the shop
 # is changed: the shop refuses to stream it (its own SHA-256 check) and nothing is installed either.
 wcli option update e2e_https_tamper 1 >/dev/null
+wcli eval-file "$HERE/https/checks.php" client_cache_save
 out=$(wcli plugin update workflow-captain-pro | tr '\n' ' ')
 v=$(wcli eval-file "$HERE/https/checks.php" client_version | tail -1)
 rec h44 'client: a package changed after the transfer is refused by the SHA-256 check of the license client, Pro stays 0.1.1' $([ "$v" = 0.1.1 ] && [[ "$out" == *"does not match the checksum"* ]] && echo 1 || echo 0) "version $v; ${out:0:300}"
 wcli option delete e2e_https_tamper >/dev/null
+wcli eval-file "$HERE/https/checks.php" client_offer_kept checksum-client
+wcli eval-file "$HERE/https/checks.php" client_cache_save
 pkg=$(ls "$SHOP/wp-content/uploads/wplc-packages/"workflow-captain-pro-0.1.2-*.zip | head -1)
 cp "$pkg" "$ROOT/pkg.bak" && printf 'x' >> "$pkg"
 out=$(wcli plugin update workflow-captain-pro | tr '\n' ' ')
 v=$(wcli eval-file "$HERE/https/checks.php" client_version | tail -1)
 rec h45 'shop: a changed package file in the shop is not delivered, the client installs nothing (Pro stays 0.1.1)' $([ "$v" = 0.1.1 ] && [[ "$out" != *"Updated 1 of 1"* ]] && echo 1 || echo 0) "version $v; ${out:0:300}"
 cp "$ROOT/pkg.bak" "$pkg" && rm -f "$ROOT/pkg.bak"
+wcli eval-file "$HERE/https/checks.php" client_offer_kept checksum-shop
 
 wshop eval-file "$HERE/https/checks.php" shop_grants base
+wcli eval-file "$HERE/https/checks.php" client_cache_save
 J="$ROOT/cookies.txt"; B="http://127.0.0.1:$CLIENT_PORT"
 curl -s -c "$J" -b "$J" -o /dev/null "$B/wp-login.php"
 curl -s -c "$J" -b "$J" -o /dev/null --data-urlencode log=admin --data-urlencode pwd=admin-e2e-pass --data-urlencode wp-submit=1 --data-urlencode testcookie=1 "$B/wp-login.php"
 nonce=$(curl -s -b "$J" "$B/wp-admin/plugins.php" | grep -oE '"ajax_nonce":"[a-f0-9]+"' | head -1 | cut -d'"' -f4)
 ajax=$(curl -s -b "$J" --data-urlencode action=update-plugin --data-urlencode _ajax_nonce="$nonce" --data-urlencode plugin=workflow-captain-pro/workflow-captain-pro.php --data-urlencode slug=workflow-captain-pro "$B/wp-admin/admin-ajax.php")
+wcli eval-file "$HERE/https/checks.php" client_cache_cleared h46
 v=$(wcli eval-file "$HERE/https/checks.php" client_version | tail -1)
 rec h43 'client: update through the admin (Plugins screen, admin-ajax.php update-plugin) installs 0.1.2 over HTTPS' $([ "$v" = 0.1.2 ] && [[ "$ajax" == *'"success":true'* ]] && echo 1 || echo 0) "version $v; nonce ${nonce:+found}; ${ajax:0:300}"
 wshop eval-file "$HERE/https/checks.php" shop_grants 'h42=1+:1+'
+list=$(wcli plugin list --update=available --fields=name,version,update_version --format=csv | tr '\n' ' ')
+rec h47 'client: after the update to 0.1.2 (the newest release) wp plugin list shows no update for Pro (no stale offer)' $([[ "$list" != *workflow-captain-pro* ]] && echo 1 || echo 0) "${list:-empty}"
 
 # ---- 8. Logs ------------------------------------------------------------------------------------------------------
 hits=$(cat "$LOG"/debug-*.log 2>/dev/null | grep -E 'PHP (Fatal|Warning|Parse|Deprecated)' | grep -E 'plugins/(workflow-captain|wp-license)' | sort | uniq -c | head -10)
