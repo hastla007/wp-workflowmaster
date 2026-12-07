@@ -61,10 +61,19 @@ final class Provenance {
 			}
 			$actions[ (string) $key ] = $product;
 			if ( ! isset( $products[ $product ] ) ) {
-				$products[ $product ] = array( 'label' => self::label( $product ), 'version' => null, 'contract' => null, 'registered' => false );
+				$products[ $product ] = array(
+					'label'      => self::label( $product ),
+					'version'    => null,
+					'contract'   => null,
+					'registered' => false,
+				);
 			}
 		}
-		return array( 'products' => $products, 'events' => $events, 'actions' => $actions );
+		return array(
+			'products' => $products,
+			'events'   => $events,
+			'actions'  => $actions,
+		);
 	}
 
 	/**

@@ -69,12 +69,27 @@ final class ProvidersPage {
 	 * @param array<string,string> $types field => data type
 	 */
 	public static function sample_event( string $type, array $types ): array {
-		$values = array( 'integer' => 1, 'number' => 1, 'boolean' => false, 'string' => 'beispiel', 'currency' => 'EUR', 'datetime' => gmdate( 'Y-m-d\TH:i:s\Z' ) );
+		$values = array(
+			'integer'  => 1,
+			'number'   => 1,
+			'boolean'  => false,
+			'string'   => 'beispiel',
+			'currency' => 'EUR',
+			'datetime' => gmdate( 'Y-m-d\TH:i:s\Z' ),
+		);
 		$data   = array();
 		foreach ( $types as $field => $kind ) {
 			$data[ $field ] = $values[ $kind ] ?? 'beispiel';
 		}
-		return array( 'type' => $type, 'subject' => array( 'type' => 'sample', 'id' => '1', 'id_kind' => 'record' ), 'data' => $data );
+		return array(
+			'type'    => $type,
+			'subject' => array(
+				'type'    => 'sample',
+				'id'      => '1',
+				'id_kind' => 'record',
+			),
+			'data'    => $data,
+		);
 	}
 
 	/**
@@ -87,7 +102,11 @@ final class ProvidersPage {
 		$out    = array();
 		foreach ( $store->active_versions_for_trigger( $type ) as $version ) {
 			$result = \WorkflowCaptain\Engine\DryRun::run( $version['graph'], $sample, $actions );
-			$out[]  = array( 'workflow_id' => (int) $version['workflow_id'], 'outcome' => (string) $result['outcome'], 'steps' => count( $result['path'] ) );
+			$out[]  = array(
+				'workflow_id' => (int) $version['workflow_id'],
+				'outcome'     => (string) $result['outcome'],
+				'steps'       => count( $result['path'] ),
+			);
 		}
 		return $out;
 	}
@@ -142,9 +161,28 @@ final class ProvidersPage {
 			}
 			$links = array();
 			foreach ( $r['types'] as $type ) {
-				$links[] = '<a href="' . esc_url( wp_nonce_url( add_query_arg( array( 'page' => self::SLUG, 'test' => $type ), admin_url( 'admin.php' ) ), 'workflow_captain_test_event' ) ) . '" title="' . esc_attr__( 'Test event', 'workflow-captain' ) . '">' . esc_html( $type ) . '</a>';
+				$links[] = '<a href="' . esc_url(
+					wp_nonce_url(
+						add_query_arg(
+							array(
+								'page' => self::SLUG,
+								'test' => $type,
+							),
+							admin_url( 'admin.php' )
+						),
+						'workflow_captain_test_event'
+					)
+				) . '" title="' . esc_attr__( 'Test event', 'workflow-captain' ) . '">' . esc_html( $type ) . '</a>';
 			}
-			echo '<tr><td><code>' . esc_html( $r['product'] ) . '</code></td><td>' . esc_html( $labels[ $r['status'] ] . ( $r['reason'] ? ' – ' . $r['reason'] : '' ) ) . '</td><td>' . esc_html( ( $r['core_version'] ?? '–' ) . ' / ' . ( $r['contract_version'] ?? '–' ) ) . '</td><td>' . wp_kses( implode( ', ', $links ), array( 'a' => array( 'href' => true, 'title' => true ) ) ) . '</td><td>' . esc_html( implode( ', ', $events ) ) . '</td><td>' . esc_html( implode( ', ', $active ) ) . '</td></tr>';
+			echo '<tr><td><code>' . esc_html( $r['product'] ) . '</code></td><td>' . esc_html( $labels[ $r['status'] ] . ( $r['reason'] ? ' – ' . $r['reason'] : '' ) ) . '</td><td>' . esc_html( ( $r['core_version'] ?? '–' ) . ' / ' . ( $r['contract_version'] ?? '–' ) ) . '</td><td>' . wp_kses(
+				implode( ', ', $links ),
+				array(
+					'a' => array(
+						'href'  => true,
+						'title' => true,
+					),
+				)
+			) . '</td><td>' . esc_html( implode( ', ', $events ) ) . '</td><td>' . esc_html( implode( ', ', $active ) ) . '</td></tr>';
 		}
 		echo '</tbody></table></div>';
 	}

@@ -38,17 +38,66 @@ final class OverviewPage {
 		$wait   = (int) ( $d['runs']['action_required'] ?? 0 ) + (int) ( $d['runs']['paused'] ?? 0 );
 		$dead   = (int) ( $d['events']['dead_letter'] ?? 0 );
 		$stuck  = (int) ( $d['stuck']['expired_leases'] ?? 0 ) + (int) ( $d['stuck']['runs_without_steps'] ?? 0 );
-		$cards = array(
-			array( 'label' => __( 'Active workflows', 'workflow-captain' ), 'value' => (int) ( $d['workflows']['active'] ?? 0 ), 'tone' => 'ok', 'page' => WorkflowsPage::SLUG_WORKFLOWS, 'args' => array() ),
-			array( 'label' => __( 'Runs in progress', 'workflow-captain' ), 'value' => (int) ( $d['runs']['running'] ?? 0 ), 'tone' => 'ok', 'page' => WorkflowsPage::SLUG_RUNS, 'args' => array( 'state' => EngineStore::RUN_RUNNING ) ),
-			array( 'label' => __( 'Need a decision', 'workflow-captain' ), 'value' => $wait, 'tone' => $wait > 0 ? 'warn' : 'ok', 'page' => WorkflowsPage::SLUG_RUNS, 'args' => array( 'state' => EngineStore::RUN_ACTION_REQUIRED ) ),
-			array( 'label' => __( 'Failed events', 'workflow-captain' ), 'value' => $dead, 'tone' => $dead > 0 ? 'warn' : 'ok', 'page' => EventsPage::SLUG, 'args' => array( 'state' => 'dead_letter' ) ),
-			array( 'label' => __( 'Stuck steps and runs', 'workflow-captain' ), 'value' => $stuck, 'tone' => $stuck > 0 ? 'bad' : 'ok', 'page' => SettingsPage::SLUG, 'args' => array( 'tab' => 'status' ) ),
-			array( 'label' => __( 'Worker', 'workflow-captain' ), 'value' => 'good' === $health['cron']['status'] ? __( 'running', 'workflow-captain' ) : __( 'check', 'workflow-captain' ), 'tone' => 'good' === $health['cron']['status'] ? 'ok' : ( 'critical' === $health['cron']['status'] ? 'bad' : 'warn' ), 'page' => SettingsPage::SLUG, 'args' => array( 'tab' => 'status' ) ),
+		$cards  = array(
+			array(
+				'label' => __( 'Active workflows', 'workflow-captain' ),
+				'value' => (int) ( $d['workflows']['active'] ?? 0 ),
+				'tone'  => 'ok',
+				'page'  => WorkflowsPage::SLUG_WORKFLOWS,
+				'args'  => array(),
+			),
+			array(
+				'label' => __( 'Runs in progress', 'workflow-captain' ),
+				'value' => (int) ( $d['runs']['running'] ?? 0 ),
+				'tone'  => 'ok',
+				'page'  => WorkflowsPage::SLUG_RUNS,
+				'args'  => array( 'state' => EngineStore::RUN_RUNNING ),
+			),
+			array(
+				'label' => __( 'Need a decision', 'workflow-captain' ),
+				'value' => $wait,
+				'tone'  => $wait > 0 ? 'warn' : 'ok',
+				'page'  => WorkflowsPage::SLUG_RUNS,
+				'args'  => array( 'state' => EngineStore::RUN_ACTION_REQUIRED ),
+			),
+			array(
+				'label' => __( 'Failed events', 'workflow-captain' ),
+				'value' => $dead,
+				'tone'  => $dead > 0 ? 'warn' : 'ok',
+				'page'  => EventsPage::SLUG,
+				'args'  => array( 'state' => 'dead_letter' ),
+			),
+			array(
+				'label' => __( 'Stuck steps and runs', 'workflow-captain' ),
+				'value' => $stuck,
+				'tone'  => $stuck > 0 ? 'bad' : 'ok',
+				'page'  => SettingsPage::SLUG,
+				'args'  => array( 'tab' => 'status' ),
+			),
+			array(
+				'label' => __( 'Worker', 'workflow-captain' ),
+				'value' => 'good' === $health['cron']['status'] ? __( 'running', 'workflow-captain' ) : __( 'check', 'workflow-captain' ),
+				'tone'  => 'good' === $health['cron']['status'] ? 'ok' : ( 'critical' === $health['cron']['status'] ? 'bad' : 'warn' ),
+				'page'  => SettingsPage::SLUG,
+				'args'  => array( 'tab' => 'status' ),
+			),
 		);
 		if ( null !== $runs_30 ) {
 			// Runs started in the last 30 days (dashboard.svg "Läufe · 30 Tage"), linked to the run list for that range.
-			array_splice( $cards, 1, 0, array( array( 'label' => __( 'Runs · 30 days', 'workflow-captain' ), 'value' => $runs_30, 'tone' => 'ok', 'page' => WorkflowsPage::SLUG_RUNS, 'args' => array( 'period' => '30' ) ) ) );
+			array_splice(
+				$cards,
+				1,
+				0,
+				array(
+					array(
+						'label' => __( 'Runs · 30 days', 'workflow-captain' ),
+						'value' => $runs_30,
+						'tone'  => 'ok',
+						'page'  => WorkflowsPage::SLUG_RUNS,
+						'args'  => array( 'period' => '30' ),
+					),
+				)
+			);
 		}
 		return $cards;
 	}
@@ -68,7 +117,7 @@ final class OverviewPage {
 			'refused'    => array( __( 'rejected', 'workflow-captain' ), 'bad' ),
 			'missing'    => array( __( 'no adapter', 'workflow-captain' ), 'warn' ),
 		);
-		$out = array();
+		$out     = array();
 		foreach ( $rows as $r ) {
 			$state = $states[ $r['status'] ] ?? array( (string) $r['status'], 'warn' );
 			$out[] = array(
@@ -85,7 +134,11 @@ final class OverviewPage {
 
 	/** Provider status as a table with caption; the state is text, the colour only repeats it. */
 	public static function provider_table( array $status ): string {
-		$colors = array( 'ok' => '#00a32a', 'warn' => '#996800', 'bad' => '#b32d2e' );
+		$colors = array(
+			'ok'   => '#00a32a',
+			'warn' => '#996800',
+			'bad'  => '#b32d2e',
+		);
 		$html   = '<table class="widefat striped" tabindex="0" style="max-width:720px"><caption class="screen-reader-text">' . esc_html__( 'Provider status', 'workflow-captain' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Provider', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Adapter', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Triggers and actions', 'workflow-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $status as $p ) {
 			// Singular and plural per part ("1 Ereignistyp", E2E third run: "1 Ereignistypen").
@@ -93,7 +146,7 @@ final class OverviewPage {
 			$counts = sprintf( _n( '%d event type', '%d event types', $p['events'], 'workflow-captain' ), $p['events'] ) . ' · ';
 			/* translators: %d: number of actions */
 			$counts .= sprintf( _n( '%d action', '%d actions', $p['actions'], 'workflow-captain' ), $p['actions'] );
-			$html  .= '<tr><th scope="row">' . esc_html( $p['label'] ) . '</th><td><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:' . esc_attr( $colors[ $p['tone'] ] ?? '#996800' ) . '"></span>' . esc_html( $p['state'] ) . '</td><td>' . esc_html( $counts ) . '</td></tr>';
+			$html   .= '<tr><th scope="row">' . esc_html( $p['label'] ) . '</th><td><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:' . esc_attr( $colors[ $p['tone'] ] ?? '#996800' ) . '"></span>' . esc_html( $p['state'] ) . '</td><td>' . esc_html( $counts ) . '</td></tr>';
 		}
 		return $html . '</tbody></table>';
 	}
@@ -105,7 +158,11 @@ final class OverviewPage {
 		$d      = $this->plugin->diagnostics();
 		$store  = $this->plugin->engine()->store();
 		$runs30 = $store->count_runs( array( 'since' => WorkflowsPage::error_since( time() ) ) );
-		$colors = array( 'ok' => '#00a32a', 'warn' => '#996800', 'bad' => '#b32d2e' );
+		$colors = array(
+			'ok'   => '#00a32a',
+			'warn' => '#996800',
+			'bad'  => '#b32d2e',
+		);
 		echo '<div class="wrap"><h1>' . esc_html__( 'Workflow Captain', 'workflow-captain' ) . '</h1>';
 		if ( current_user_can( \WorkflowCaptain\SettingsRegistry::CAPABILITY ) ) {
 			echo SetupWizard::notice_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- notice_html() escapes.
@@ -150,7 +207,15 @@ final class OverviewPage {
 		if ( array() !== $runs ) {
 			echo '<h2>' . esc_html__( 'Runs that need a decision', 'workflow-captain' ) . '</h2><ul style="list-style:disc;margin-left:2em">';
 			foreach ( $runs as $run ) {
-				echo '<li><a href="' . esc_url( add_query_arg( array( 'page' => WorkflowsPage::SLUG_RUNS, 'run' => $run['id'] ), admin_url( 'admin.php' ) ) ) . '">' . esc_html( sprintf( /* translators: 1: run number, 2: reason code */ __( 'Run %1$d – %2$s', 'workflow-captain' ), $run['id'], (string) $run['last_error'] ) ) . '</a></li>';
+				echo '<li><a href="' . esc_url(
+					add_query_arg(
+						array(
+							'page' => WorkflowsPage::SLUG_RUNS,
+							'run'  => $run['id'],
+						),
+						admin_url( 'admin.php' )
+					)
+				) . '">' . esc_html( sprintf( /* translators: 1: run number, 2: reason code */ __( 'Run %1$d – %2$s', 'workflow-captain' ), $run['id'], (string) $run['last_error'] ) ) . '</a></li>';
 			}
 			echo '</ul>';
 		}
