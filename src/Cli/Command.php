@@ -33,7 +33,7 @@ final class Command {
 	public function status(): void {
 		$report = Plugin::instance()->diagnostics();
 		\WP_CLI::line( 'Plugin ' . WORKFLOW_CAPTAIN_VERSION . ', schema ' . (string) get_option( Install::DB_OPTION ) . ' (expected ' . WORKFLOW_CAPTAIN_DB_VERSION . '), adapter interface ' . WORKFLOW_CAPTAIN_CONTRACT_VERSION );
-		\WP_CLI::line( 'Adapters: ' . ( implode( ', ', $report['adapters']['registered'] ) ?: 'none' ) );
+		\WP_CLI::line( 'Adapters: ' . ( implode( ', ', $report['adapters']['registered'] ) ?: 'none' ) ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- an empty list prints "none".
 		foreach ( array( 'events', 'runs' ) as $group ) {
 			$parts = array();
 			foreach ( $report[ $group ] as $state => $count ) {
@@ -179,7 +179,7 @@ final class Command {
 		if ( ! is_readable( $file ) ) {
 			\WP_CLI::error( 'File not readable.' );
 		}
-		$result = \WorkflowCaptain\Engine\Transfer::import( (string) file_get_contents( $file ), Plugin::instance()->workflows() );
+		$result = \WorkflowCaptain\Engine\Transfer::import( (string) file_get_contents( $file ), Plugin::instance()->workflows() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file named by the operator on the command line, not a URL.
 		if ( ! $result['ok'] ) {
 			\WP_CLI::error( implode( ', ', $result['violations'] ) );
 		}

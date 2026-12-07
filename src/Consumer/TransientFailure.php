@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 class TransientFailure extends \RuntimeException {
 
-	public function __construct( public readonly string $reason ) {
+	public function __construct( public readonly string $reason ) { // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found -- promotes the readonly $reason property.
 		parent::__construct( $reason );
 	}
 }

@@ -262,7 +262,7 @@ final class WpdbEventStore implements EventStore {
 					return $found;
 				}
 			}
-		} while ( is_array( $rows ) && count( $rows ) === 200 );
+		} while ( is_array( $rows ) && count( $rows ) === 200 ); // phpcs:ignore Squiz.PHP.DisallowSizeFunctionsInLoops.Found -- size of the batch just read in the loop body.
 		return $found;
 	}
 
@@ -299,7 +299,7 @@ final class WpdbEventStore implements EventStore {
 				);
 				++$count;
 			}
-		} while ( count( $rows ) === 200 );
+		} while ( count( $rows ) === 200 ); // phpcs:ignore Squiz.PHP.DisallowSizeFunctionsInLoops.Found -- size of the batch just read in the loop body.
 		return $count;
 	}
 
@@ -345,7 +345,7 @@ final class WpdbEventStore implements EventStore {
 				);
 				++$count;
 			}
-		} while ( is_array( $rows ) && count( $rows ) === 200 );
+		} while ( is_array( $rows ) && count( $rows ) === 200 ); // phpcs:ignore Squiz.PHP.DisallowSizeFunctionsInLoops.Found -- size of the batch just read in the loop body.
 		return $count;
 	}
 
@@ -404,7 +404,7 @@ final class WpdbEventStore implements EventStore {
 		if ( array() === $data ) {
 			$envelope['data'] = new \stdClass();
 		}
-		return (string) json_encode( $envelope, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		return (string) json_encode( $envelope, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- plain json_encode() on purpose: a failed encoding stays empty instead of being repaired by wp_json_encode().
 	}
 
 	/** @return array<string,mixed> */

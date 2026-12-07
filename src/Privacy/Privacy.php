@@ -90,7 +90,7 @@ final class Privacy {
 	 * SET-WC-29 (decided 23.11.2026): an e-mail address in the recipients of the notice mail, or in the settings backup
 	 * kept for "undo", is personal data of that person. The address need not belong to a WordPress user.
 	 */
-	public static function export_settings( string $email, int $page = 1 ): array {
+	public static function export_settings( string $email, int $page = 1 ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- signature of the WordPress personal data exporter/eraser callback; one page is enough.
 		$email = strtolower( trim( $email ) );
 		$items = array();
 		$where = array();
@@ -132,7 +132,7 @@ final class Privacy {
 	 * Eraser of SET-WC-29: removes the address from the notice recipients and from the settings backup (recipients,
 	 * sender and reply-to address there, and the fingerprint of a value that is the address).
 	 */
-	public static function erase_settings( string $email, int $page = 1 ): array {
+	public static function erase_settings( string $email, int $page = 1 ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- signature of the WordPress personal data exporter/eraser callback; one page is enough.
 		$email   = strtolower( trim( $email ) );
 		$removed = false;
 		$notify  = function_exists( 'get_option' ) ? get_option( \WorkflowCaptain\Notifications::OPTION, array() ) : array();
@@ -204,12 +204,12 @@ final class Privacy {
 	}
 
 	/** Whether a comma separated address list holds $email (case-insensitive). */
-	public static function in_list( string $list, string $email ): bool {
+	public static function in_list( string $list, string $email ): bool { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.listFound -- public parameter name kept; renaming it would break callers using named arguments.
 		return '' !== $email && in_array( strtolower( trim( $email ) ), array_map( static fn( $a ) => strtolower( trim( $a ) ), explode( ',', $list ) ), true );
 	}
 
 	/** The list without $email, in the stored form ("a, b"). */
-	public static function without( string $list, string $email ): string {
+	public static function without( string $list, string $email ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.listFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$email = strtolower( trim( $email ) );
 		return implode( ', ', array_values( array_filter( array_map( 'trim', explode( ',', $list ) ), static fn( $a ) => '' !== $a && strtolower( $a ) !== $email ) ) );
 	}
@@ -306,7 +306,7 @@ final class Privacy {
 			if ( is_bool( $value ) ) {
 				$value = $value ? 'true' : 'false';
 			} elseif ( is_array( $value ) || is_object( $value ) ) {
-				$value = (string) json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+				$value = (string) json_encode( $value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- plain json_encode() on purpose: a failed encoding stays empty instead of being repaired by wp_json_encode().
 			}
 			$fields[] = array(
 				'name'  => (string) $name,
@@ -391,7 +391,7 @@ final class Privacy {
 	 * Eraser callback: removes the user from every stored event and run (R-12.5, C-13). Where the user is only the
 	 * actor, the actor goes; where the user is the object or named in a data field "…user_id", actor and data go.
 	 */
-	public function erase( string $email, int $page = 1 ): array {
+	public function erase( string $email, int $page = 1 ): array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- signature of the WordPress personal data exporter/eraser callback; one page is enough.
 		$user  = get_user_by( 'email', $email );
 		$count = $user ? $this->store()->anonymize_user( (int) $user->ID, $this->clock->mysql() ) : 0;
 		if ( $user && null !== $this->engine_provider ) {

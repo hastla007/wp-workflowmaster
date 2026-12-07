@@ -148,7 +148,7 @@ final class SettingsRegistry {
 				return self::cut( trim( preg_replace( '/[\x00-\x08\x0B-\x1F\x7F]+/u', '', $text ) ?? '' ), $f['max'] );
 			case self::TYPE_EMAILS:
 				$list = array();
-				foreach ( preg_split( '/[\s,;]+/', is_scalar( $value ) ? (string) $value : '' ) ?: array() as $address ) {
+				foreach ( preg_split( '/[\s,;]+/', is_scalar( $value ) ? (string) $value : '' ) ?: array() as $address ) { // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- preg_split() returns false on error: no addresses.
 					$address = strtolower( trim( $address ) );
 					if ( '' !== $address && false !== filter_var( $address, FILTER_VALIDATE_EMAIL ) && ! in_array( $address, $list, true ) ) {
 						$list[] = $address;
@@ -289,7 +289,7 @@ final class SettingsRegistry {
 	 * @param mixed $old
 	 * @return mixed
 	 */
-	public static function keep_locked( $new, $old, $option = '' ) {
+	public static function keep_locked( $new, $old, $option = '' ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.newFound -- public parameter name kept; renaming it would break callers using named arguments.
 		if ( ! is_array( $new ) ) {
 			return $new;
 		}

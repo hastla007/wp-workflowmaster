@@ -23,7 +23,7 @@ final class IdempotencyKey {
 	}
 
 	/** Discriminator of a status change: old status, new status and the moment to the second (R-7.9). */
-	public static function status_change( string $old, string $new, string $occurred_at ): string {
+	public static function status_change( string $old, string $new, string $occurred_at ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.newFound -- public parameter name kept; renaming it would break callers using named arguments.
 		return $old . '>' . $new . '@' . substr( $occurred_at, 0, 19 );
 	}
 }

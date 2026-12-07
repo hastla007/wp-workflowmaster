@@ -56,7 +56,7 @@ final class TestMode {
 	 * @param callable():T $fn
 	 * @return T
 	 */
-	public static function during( int $mode, callable $fn ) {
+	public static function during( int $mode, callable $fn ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.fnFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$previous       = self::$run_mode;
 		self::$run_mode = $mode;
 		try {

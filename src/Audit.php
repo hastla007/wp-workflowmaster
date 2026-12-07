@@ -44,7 +44,7 @@ final class Audit {
 	 *
 	 * @return array<string,array{0:mixed,1:mixed}>
 	 */
-	public static function changed( array $old, array $new ): array {
+	public static function changed( array $old, array $new ): array { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.newFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$out = array();
 		foreach ( array_unique( array_merge( array_keys( $old ), array_keys( $new ) ) ) as $key ) {
 			if ( ( $old[ $key ] ?? null ) !== ( $new[ $key ] ?? null ) ) {
@@ -70,7 +70,7 @@ final class Audit {
 	 * are read as stored values: Install::settings_not_autoloaded() creates each option as an empty array, so the
 	 * first save would otherwise list every field as changed from nothing (P1 round 2).
 	 */
-	public static function settings_updated( $old, $new, $option = '' ): void {
+	public static function settings_updated( $old, $new, $option = '' ): void { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.newFound -- public parameter name kept; renaming it would break callers using named arguments.
 		if ( '' !== $option ) {
 			$old = self::normalized( (string) $option, $old );
 			$new = self::normalized( (string) $option, $new );
