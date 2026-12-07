@@ -45,7 +45,10 @@ final class InboundTriggers {
 					$fields[ $name ] = $type;
 				}
 			}
-			$out[ $key ] = array( 'label' => is_string( $def['label'] ?? null ) ? $def['label'] : $key, 'fields' => $fields );
+			$out[ $key ] = array(
+				'label'  => is_string( $def['label'] ?? null ) ? $def['label'] : $key,
+				'fields' => $fields,
+			);
 		}
 		return $out;
 	}
@@ -85,7 +88,11 @@ final class InboundTriggers {
 		}
 		return array(
 			'type'          => self::PREFIX . $trigger,
-			'subject'       => array( 'type' => 'inbound', 'id' => $request_id, 'id_kind' => 'record' ),
+			'subject'       => array(
+				'type'    => 'inbound',
+				'id'      => $request_id,
+				'id_kind' => 'record',
+			),
 			'data'          => $clean,
 			'discriminator' => $request_id,
 		);

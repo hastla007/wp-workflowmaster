@@ -88,7 +88,11 @@ final class Engine implements Dispatcher {
 			$after   = max( (int) strtotime( $version['created_at'] . ' UTC' ), (int) ( $last_fired[ $wid ] ?? 0 ), $now - $this->limits['catch_up'] );
 			$due     = null === $trigger ? null : Schedule::last_due( (array) ( $trigger['schedule'] ?? array() ), $now, $after, $this->timezone );
 			if ( null !== $due ) {
-				$out[] = array( 'workflow_id' => $wid, 'due' => $due, 'event' => Schedule::event( $wid, $due, $now ) );
+				$out[] = array(
+					'workflow_id' => $wid,
+					'due'         => $due,
+					'event'       => Schedule::event( $wid, $due, $now ),
+				);
 			}
 		}
 		return $out;
@@ -349,7 +353,15 @@ final class Engine implements Dispatcher {
 				case 'condition':
 					$outcome = Conditions::evaluate( (array) ( $node['rules'] ?? array() ), $envelope, (string) ( $node['missing'] ?? 'false' ) );
 					if ( Conditions::STOP === $outcome ) {
-						$this->finish( $step, $owner, EngineStore::STEP_SUCCEEDED, array( 'attempts' => $attempts, 'result' => array( 'outcome' => 'stop' ) ) );
+						$this->finish(
+							$step,
+							$owner,
+							EngineStore::STEP_SUCCEEDED,
+							array(
+								'attempts' => $attempts,
+								'result'   => array( 'outcome' => 'stop' ),
+							)
+						);
 						$this->run_state( $run, EngineStore::RUN_STOPPED, 'condition_field_missing' );
 						return;
 					}
@@ -379,7 +391,16 @@ final class Engine implements Dispatcher {
 			// The action waits for something outside the run: nothing happened. No lease, no attempt, no side effect.
 			if ( ForeignRuns::is_foreign( $run ) ) {
 				// A run of another site cannot be woken here (the add-on that resumes it lives on the source site).
-				$this->finish( $step, $owner, EngineStore::STEP_PAUSED, array( 'attempts' => $attempts - 1, 'effect' => EngineStore::EFFECT_NONE, 'last_error' => 'suspend_not_network_safe' ) );
+				$this->finish(
+					$step,
+					$owner,
+					EngineStore::STEP_PAUSED,
+					array(
+						'attempts'   => $attempts - 1,
+						'effect'     => EngineStore::EFFECT_NONE,
+						'last_error' => 'suspend_not_network_safe',
+					)
+				);
 				$this->run_state( $run, EngineStore::RUN_PAUSED, 'suspend_not_network_safe' );
 				return;
 			}
@@ -393,7 +414,10 @@ final class Engine implements Dispatcher {
 					'due_at'     => null === $s->until ? EngineStore::WAIT_NO_DEADLINE : $this->clock->mysql( $s->until ),
 					'effect'     => EngineStore::EFFECT_NONE,
 					'last_error' => null,
-					'result'     => array( 'waiting' => $reason, 'until' => null === $s->until ? null : $this->clock->rfc3339( $s->until ) ),
+					'result'     => array(
+						'waiting' => $reason,
+						'until'   => null === $s->until ? null : $this->clock->rfc3339( $s->until ),
+					),
 				)
 			);
 			$this->run_state( $run, EngineStore::RUN_WAITING, $reason );
@@ -424,7 +448,10 @@ final class Engine implements Dispatcher {
 					'due_at'     => $this->clock->mysql( max( $d->until, $this->clock->now() + MINUTE_IN_SECONDS ) ),
 					'effect'     => EngineStore::EFFECT_NONE,
 					'last_error' => null,
-					'result'     => array( 'deferred' => self::code( $d->reason ), 'until' => $this->clock->rfc3339( $d->until ) ),
+					'result'     => array(
+						'deferred' => self::code( $d->reason ),
+						'until'    => $this->clock->rfc3339( $d->until ),
+					),
 				)
 			);
 		} catch ( PermanentFailure $e ) {
@@ -542,14 +569,31 @@ final class Engine implements Dispatcher {
 			$key = ForeignRuns::is_foreign( $run ) ? ForeignRuns::step_key( (string) $run['event_key'], $next ) : self::step_key( $version, $run['context'], $next );
 			$this->store->ensure_step( (int) $run['id'], $next, $key, $due, $this->clock->mysql() );
 		}
-		$this->finish( $step, $owner, EngineStore::STEP_SUCCEEDED, array( 'attempts' => $attempts, 'result' => $result, 'last_error' => null ) );
+		$this->finish(
+			$step,
+			$owner,
+			EngineStore::STEP_SUCCEEDED,
+			array(
+				'attempts'   => $attempts,
+				'result'     => $result,
+				'last_error' => null,
+			)
+		);
 		if ( null === $next ) {
 			$this->run_state( $run, EngineStore::RUN_SUCCEEDED, null );
 		}
 	}
 
 	private function stop( array $step, string $owner, array $run, string $step_state, string $run_state, string $reason, int $attempts ): void {
-		$this->finish( $step, $owner, $step_state, array( 'attempts' => $attempts, 'last_error' => $reason ) );
+		$this->finish(
+			$step,
+			$owner,
+			$step_state,
+			array(
+				'attempts'   => $attempts,
+				'last_error' => $reason,
+			)
+		);
 		$this->run_state( $run, $run_state, $reason );
 	}
 

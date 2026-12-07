@@ -56,7 +56,15 @@ final class WpdbEngineStore implements EngineStore {
 	}
 
 	public function update_draft( int $id, string $name, array $graph, string $now ): bool {
-		return false !== $this->db->update( $this->t( 'workflows' ), array( 'name' => $name, 'draft' => self::json( $graph ), 'updated_at' => $now ), array( 'id' => $id ) );
+		return false !== $this->db->update(
+			$this->t( 'workflows' ),
+			array(
+				'name'       => $name,
+				'draft'      => self::json( $graph ),
+				'updated_at' => $now,
+			),
+			array( 'id' => $id )
+		);
 	}
 
 	public function get_workflow( int $id ): ?array {
@@ -75,7 +83,14 @@ final class WpdbEngineStore implements EngineStore {
 	}
 
 	public function set_workflow_status( int $id, string $status, string $now ): bool {
-		return false !== $this->db->update( $this->t( 'workflows' ), array( 'status' => $status, 'updated_at' => $now ), array( 'id' => $id ) );
+		return false !== $this->db->update(
+			$this->t( 'workflows' ),
+			array(
+				'status'     => $status,
+				'updated_at' => $now,
+			),
+			array( 'id' => $id )
+		);
 	}
 
 	public function add_version( int $workflow_id, array $graph, string $trigger_type, int $authorized_by_user_id, string $now ): int {
@@ -92,7 +107,15 @@ final class WpdbEngineStore implements EngineStore {
 			)
 		);
 		$version_id = (int) $this->db->insert_id;
-		$this->db->update( $this->t( 'workflows' ), array( 'published_version_id' => $version_id, 'status' => self::WF_ACTIVE, 'updated_at' => $now ), array( 'id' => $workflow_id ) );
+		$this->db->update(
+			$this->t( 'workflows' ),
+			array(
+				'published_version_id' => $version_id,
+				'status'               => self::WF_ACTIVE,
+				'updated_at'           => $now,
+			),
+			array( 'id' => $workflow_id )
+		);
 		return $version_id;
 	}
 
@@ -126,13 +149,16 @@ final class WpdbEngineStore implements EngineStore {
 			),
 			ARRAY_A
 		);
-		$out = array();
+		$out  = array();
 		foreach ( (array) $rows as $row ) {
 			$version = array();
 			foreach ( array( 'id', 'workflow_id', 'version', 'graph', 'trigger_type', 'authorized_by_user_id', 'created_at' ) as $key ) {
 				$version[ $key ] = $row[ 'v_' . $key ];
 			}
-			$out[] = array( 'workflow' => self::workflow_row( $row ), 'version' => self::version_row( $version ) );
+			$out[] = array(
+				'workflow' => self::workflow_row( $row ),
+				'version'  => self::version_row( $version ),
+			);
 		}
 		return $out;
 	}
@@ -229,7 +255,12 @@ final class WpdbEngineStore implements EngineStore {
 			ARRAY_A
 		);
 		return array_map(
-			static fn( $r ) => array( 'id' => (int) $r['id'], 'run_id' => (int) $r['run_id'], 'workflow_id' => (int) $r['workflow_id'], 'serial_key' => isset( $r['serial_key'] ) ? (string) $r['serial_key'] : null ),
+			static fn( $r ) => array(
+				'id'          => (int) $r['id'],
+				'run_id'      => (int) $r['run_id'],
+				'workflow_id' => (int) $r['workflow_id'],
+				'serial_key'  => isset( $r['serial_key'] ) ? (string) $r['serial_key'] : null,
+			),
 			(array) $rows
 		);
 	}
@@ -248,7 +279,10 @@ final class WpdbEngineStore implements EngineStore {
 			$by[ (int) $row['workflow_id'] ] = (int) $row['n'];
 			$total                          += (int) $row['n'];
 		}
-		return array( 'total' => $total, 'by_workflow' => $by );
+		return array(
+			'total'       => $total,
+			'by_workflow' => $by,
+		);
 	}
 
 	public function claim_step( int $id, string $now, string $owner, string $lease_until ): ?array {
@@ -292,15 +326,37 @@ final class WpdbEngineStore implements EngineStore {
 				$before
 			)
 		);
-		return array( 'expired_leases' => $expired, 'runs_without_steps' => array_map( 'intval', $runs ) );
+		return array(
+			'expired_leases'     => $expired,
+			'runs_without_steps' => array_map( 'intval', $runs ),
+		);
 	}
 
 	public function extend_lease( int $id, string $owner, string $lease_until, string $now ): bool {
-		return 1 === (int) $this->db->update( $this->t( 'steps' ), array( 'lease_until' => $lease_until, 'updated_at' => $now ), array( 'id' => $id, 'lease_owner' => $owner, 'state' => self::STEP_RUNNING ) );
+		return 1 === (int) $this->db->update(
+			$this->t( 'steps' ),
+			array(
+				'lease_until' => $lease_until,
+				'updated_at'  => $now,
+			),
+			array(
+				'id'          => $id,
+				'lease_owner' => $owner,
+				'state'       => self::STEP_RUNNING,
+			)
+		);
 	}
 
 	public function set_run_state( int $id, string $state, ?string $last_error, string $now ): bool {
-		return false !== $this->db->update( $this->t( 'runs' ), array( 'state' => $state, 'last_error' => $last_error, 'updated_at' => $now ), array( 'id' => $id ) );
+		return false !== $this->db->update(
+			$this->t( 'runs' ),
+			array(
+				'state'      => $state,
+				'last_error' => $last_error,
+				'updated_at' => $now,
+			),
+			array( 'id' => $id )
+		);
 	}
 
 	public function find_runs( array $filter, int $limit, int $offset ): array {
@@ -327,7 +383,12 @@ final class WpdbEngineStore implements EngineStore {
 		$out  = array();
 		$last = $this->db->get_results( $this->db->prepare( "SELECT r.workflow_id, r.id, r.state, r.created_at FROM {$runs} r JOIN (SELECT workflow_id, MAX(id) AS m FROM {$runs} WHERE workflow_id IN ({$in}) GROUP BY workflow_id) x ON r.id = x.m", $ids ), ARRAY_A );
 		foreach ( (array) $last as $row ) {
-			$out[ (int) $row['workflow_id'] ] = array( 'last_run_id' => (int) $row['id'], 'last_state' => (string) $row['state'], 'last_at' => (string) $row['created_at'], 'errors' => 0 );
+			$out[ (int) $row['workflow_id'] ] = array(
+				'last_run_id' => (int) $row['id'],
+				'last_state'  => (string) $row['state'],
+				'last_at'     => (string) $row['created_at'],
+				'errors'      => 0,
+			);
 		}
 		$args   = array_merge( $ids, array( self::RUN_FAILED, self::RUN_ACTION_REQUIRED, $since ) );
 		$errors = $this->db->get_results( $this->db->prepare( "SELECT workflow_id, COUNT(*) AS n FROM {$runs} WHERE workflow_id IN ({$in}) AND state IN (%s, %s) AND created_at >= %s GROUP BY workflow_id", $args ), ARRAY_A );
@@ -356,7 +417,10 @@ final class WpdbEngineStore implements EngineStore {
 			$args[]  = (string) $filter['state'];
 		}
 		// Time range of the run list (docs/UI-ENTWUERFE.md, section 1); MySQL datetime strings compare in order.
-		foreach ( array( 'since' => '>=', 'until' => '<=' ) as $key => $cmp ) {
+		foreach ( array(
+			'since' => '>=',
+			'until' => '<=',
+		) as $key => $cmp ) {
 			if ( isset( $filter[ $key ] ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string) $filter[ $key ] ) ) {
 				$where[] = 'created_at ' . $cmp . ' %s';
 				$args[]  = (string) $filter[ $key ];
@@ -450,11 +514,30 @@ final class WpdbEngineStore implements EngineStore {
 		if ( array_key_exists( 'result', $change ) ) {
 			$set['result'] = null === $change['result'] ? null : self::json( $change['result'] );
 		}
-		return 1 === (int) $this->db->update( $this->t( 'steps' ), $set, array( 'id' => $id, 'lease_owner' => $owner, 'state' => self::STEP_RUNNING ) );
+		return 1 === (int) $this->db->update(
+			$this->t( 'steps' ),
+			$set,
+			array(
+				'id'          => $id,
+				'lease_owner' => $owner,
+				'state'       => self::STEP_RUNNING,
+			)
+		);
 	}
 
 	public function set_effect( int $id, string $owner, string $effect, string $now ): bool {
-		return 1 === (int) $this->db->update( $this->t( 'steps' ), array( 'effect' => $effect, 'updated_at' => $now ), array( 'id' => $id, 'lease_owner' => $owner, 'state' => self::STEP_RUNNING ) );
+		return 1 === (int) $this->db->update(
+			$this->t( 'steps' ),
+			array(
+				'effect'     => $effect,
+				'updated_at' => $now,
+			),
+			array(
+				'id'          => $id,
+				'lease_owner' => $owner,
+				'state'       => self::STEP_RUNNING,
+			)
+		);
 	}
 
 	public function steps_for_run( int $run_id ): array {
@@ -524,7 +607,17 @@ final class WpdbEngineStore implements EngineStore {
 		);
 		if ( null === $exists ) {
 			$suppress = $this->db->suppress_errors( true );
-			$this->db->insert( $this->t( 'tags' ), array( 'product' => $product, 'subject_type' => $subject_type, 'subject_id' => $subject_id, 'tag' => $tag, 'workflow_id' => $workflow_id, 'created_at' => $now ) );
+			$this->db->insert(
+				$this->t( 'tags' ),
+				array(
+					'product'      => $product,
+					'subject_type' => $subject_type,
+					'subject_id'   => $subject_id,
+					'tag'          => $tag,
+					'workflow_id'  => $workflow_id,
+					'created_at'   => $now,
+				)
+			);
 			$this->db->suppress_errors( $suppress );
 		}
 	}
@@ -547,7 +640,16 @@ final class WpdbEngineStore implements EngineStore {
 		$suppress = $this->db->suppress_errors( true );
 		$this->db->insert(
 			$this->t( 'notes' ),
-			array( 'note_key' => $key, 'product' => $product, 'subject_type' => $subject_type, 'subject_id' => $subject_id, 'note' => $note, 'workflow_id' => $workflow_id, 'run_id' => $run_id, 'created_at' => $now )
+			array(
+				'note_key'     => $key,
+				'product'      => $product,
+				'subject_type' => $subject_type,
+				'subject_id'   => $subject_id,
+				'note'         => $note,
+				'workflow_id'  => $workflow_id,
+				'run_id'       => $run_id,
+				'created_at'   => $now,
+			)
 		);
 		$this->db->suppress_errors( $suppress );
 	}
@@ -567,7 +669,10 @@ final class WpdbEngineStore implements EngineStore {
 
 	public function tags_notes_of_user( int $user_id ): array {
 		if ( $user_id <= 0 ) {
-			return array( 'tags' => array(), 'notes' => array() );
+			return array(
+				'tags'  => array(),
+				'notes' => array(),
+			);
 		}
 		return array(
 			'tags'  => (array) $this->db->get_results( $this->db->prepare( "SELECT product, tag, created_at FROM {$this->t( 'tags' )} WHERE subject_type = %s AND subject_id = %s ORDER BY id ASC", 'user', (string) $user_id ), ARRAY_A ),
@@ -651,7 +756,15 @@ final class WpdbEngineStore implements EngineStore {
 				if ( ! $changed ) {
 					continue;
 				}
-				$this->db->update( $this->t( 'runs' ), array( 'context' => self::json( $context ), 'actor_user_id' => null, 'updated_at' => $now ), array( 'id' => $run['id'] ) );
+				$this->db->update(
+					$this->t( 'runs' ),
+					array(
+						'context'       => self::json( $context ),
+						'actor_user_id' => null,
+						'updated_at'    => $now,
+					),
+					array( 'id' => $run['id'] )
+				);
 				++$count;
 			}
 		} while ( count( $rows ) === 200 );
@@ -748,7 +861,14 @@ final class WpdbEngineStore implements EngineStore {
 		}
 		// The row may exist already (primary key day + user): the failed insert is expected and silent.
 		$suppress = $this->db->suppress_errors( true );
-		$this->db->insert( $this->t( 'sends' ), array( 'day' => $day, 'user_id' => $user_id, 'sent' => 0 ) );
+		$this->db->insert(
+			$this->t( 'sends' ),
+			array(
+				'day'     => $day,
+				'user_id' => $user_id,
+				'sent'    => 0,
+			)
+		);
 		$this->db->suppress_errors( $suppress );
 		// One statement decides: two workers cannot both take the last slot.
 		return 1 === (int) $this->db->query( $this->db->prepare( "UPDATE {$this->t( 'sends' )} SET sent = sent + 1 WHERE day = %s AND user_id = %d AND sent < %d", $day, $user_id, $max ) );

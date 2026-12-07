@@ -40,25 +40,52 @@ final class Transfer {
 	 */
 	public static function import( string $json, Workflows $workflows ): array {
 		if ( strlen( $json ) > self::MAX_BYTES ) {
-			return array( 'ok' => false, 'id' => 0, 'violations' => array( 'import:too_large' ) );
+			return array(
+				'ok'         => false,
+				'id'         => 0,
+				'violations' => array( 'import:too_large' ),
+			);
 		}
 		$data = json_decode( $json, true );
 		if ( ! is_array( $data ) ) {
-			return array( 'ok' => false, 'id' => 0, 'violations' => array( 'import:not_json' ) );
+			return array(
+				'ok'         => false,
+				'id'         => 0,
+				'violations' => array( 'import:not_json' ),
+			);
 		}
 		if ( self::FORMAT !== ( $data['format'] ?? null ) ) {
-			return array( 'ok' => false, 'id' => 0, 'violations' => array( 'import:unknown_format' ) );
+			return array(
+				'ok'         => false,
+				'id'         => 0,
+				'violations' => array( 'import:unknown_format' ),
+			);
 		}
 		if ( ! is_int( $data['format_version'] ?? null ) || $data['format_version'] > self::FORMAT_VERSION || $data['format_version'] < 1 ) {
-			return array( 'ok' => false, 'id' => 0, 'violations' => array( 'import:unsupported_version' ) );
+			return array(
+				'ok'         => false,
+				'id'         => 0,
+				'violations' => array( 'import:unsupported_version' ),
+			);
 		}
 		$graph = $data['graph'] ?? null;
 		if ( ! is_array( $graph ) || ! is_array( $graph['nodes'] ?? null ) || ! is_array( $graph['edges'] ?? null ) ) {
-			return array( 'ok' => false, 'id' => 0, 'violations' => array( 'import:graph_missing' ) );
+			return array(
+				'ok'         => false,
+				'id'         => 0,
+				'violations' => array( 'import:graph_missing' ),
+			);
 		}
-		$graph = array( 'nodes' => array_values( $graph['nodes'] ), 'edges' => array_values( $graph['edges'] ) );
-		$name  = is_string( $data['name'] ?? null ) ? $data['name'] : '';
+		$graph                   = array(
+			'nodes' => array_values( $graph['nodes'] ),
+			'edges' => array_values( $graph['edges'] ),
+		);
+		$name                    = is_string( $data['name'] ?? null ) ? $data['name'] : '';
 		list( $id, $violations ) = $workflows->save( null, $name, $graph );
-		return array( 'ok' => true, 'id' => $id, 'violations' => array_merge( $violations, $workflows->availability( $graph ) ) );
+		return array(
+			'ok'         => true,
+			'id'         => $id,
+			'violations' => array_merge( $violations, $workflows->availability( $graph ) ),
+		);
 	}
 }

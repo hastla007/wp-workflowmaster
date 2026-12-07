@@ -22,7 +22,13 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 
 	public function emails_with_capability( string $capability ): array {
 		$emails = array();
-		foreach ( get_users( array( 'capability' => $capability, 'fields' => array( 'user_email' ), 'number' => 50 ) ) as $user ) {
+		foreach ( get_users(
+			array(
+				'capability' => $capability,
+				'fields'     => array( 'user_email' ),
+				'number'     => 50,
+			)
+		) as $user ) {
 			if ( is_email( $user->user_email ) ) {
 				$emails[] = (string) $user->user_email;
 			}
@@ -32,7 +38,13 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 
 	public function emails_with_role( string $role ): array {
 		$emails = array();
-		foreach ( get_users( array( 'role' => $role, 'fields' => array( 'user_email' ), 'number' => 50 ) ) as $user ) {
+		foreach ( get_users(
+			array(
+				'role'   => $role,
+				'fields' => array( 'user_email' ),
+				'number' => 50,
+			)
+		) as $user ) {
 			if ( is_email( $user->user_email ) ) {
 				$emails[] = (string) $user->user_email;
 			}
