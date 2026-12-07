@@ -76,9 +76,9 @@ final class NotifyAdmin implements Action, NetworkSafe {
 		);
 		$names   = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array();
 		foreach ( \WorkflowCaptain\Notifications::config()['notify_admin_roles'] as $role ) {
-			/* translators: %s: name of a user role */
 			$options[] = array(
 				'value' => 'role:' . $role,
+				/* translators: %s: name of a user role */
 				'label' => sprintf( __( 'Role: %s', 'workflow-captain' ), isset( $names[ $role ] ) ? translate_user_role( $names[ $role ] ) : $role ),
 			);
 		}

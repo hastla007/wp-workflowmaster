@@ -406,7 +406,7 @@ final class WorkflowsPage {
 	 * Notice after a save, import or publish without findings. Focused after the reload like the messages of the
 	 * settings page (data-wfc-focus, screen reader protocol F1).
 	 */
-	public static function result_notice( string $do ): string {
+	public static function result_notice( string $do ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.doFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$texts = array(
 			'publish' => __( 'Published. New runs use this version; running ones keep theirs.', 'workflow-captain' ),
 			'import'  => __( 'Imported as draft.', 'workflow-captain' ),

@@ -231,6 +231,7 @@ final class EventsPage {
 			echo '</td></tr>';
 		}
 		echo '</tbody></table>';
+		// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
 		echo Pagination::render(
 			$pages,
 			array(
@@ -240,7 +241,8 @@ final class EventsPage {
 				'product'     => $product,
 			),
 			__( 'Event list pages', 'workflow-captain' )
-		); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
+		);
+		// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</div>';
 	}
 

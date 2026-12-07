@@ -289,7 +289,7 @@ final class SettingsPage {
 	 * group keeps aria-describedby (error, help, note); aria-invalid is on the first checkbox, since a group does not
 	 * support it (ARIA 1.2, screen reader protocol F9), and settings.js moves the focus there after a failed save.
 	 */
-	public static function days_field( string $id, string $name, string $label, string $described, bool $invalid, int $default, int $value ): string {
+	public static function days_field( string $id, string $name, string $label, string $described, bool $invalid, int $default, int $value ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$out   = '<fieldset id="' . esc_attr( $id ) . '"' . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $label ) . '</legend><input type="hidden" name="' . esc_attr( $name . '[]' ) . '" value="">';
 		$first = true;
 		foreach ( \WorkflowCaptain\SettingsRegistry::weekdays() as $day => $day_name ) {
