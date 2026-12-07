@@ -91,7 +91,7 @@ final class Schedule {
 		$local         = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( $tz );
 		$out           = array();
 		// Monthly needs about 31 days per hit; one extra day covers a time that already passed today.
-		for ( $i = 0; $i <= 31 * $count + 1 && count( $out ) < $count; $i++ ) {
+		for ( $i = 0; $i <= 31 * $count + 1 && count( $out ) < $count; $i++ ) { // phpcs:ignore Generic.CodeAnalysis.ForLoopWithTestFunctionCall.NotAllowed, Squiz.PHP.DisallowSizeFunctionsInLoops.Found -- $out grows in the loop, its size must be read on every pass.
 			$day = $local->modify( '+' . $i . ' days' );
 			if ( 'weekly' === $schedule['frequency'] && (int) $day->format( 'N' ) !== $schedule['weekday'] ) {
 				continue;

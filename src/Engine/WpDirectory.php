@@ -139,9 +139,9 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 		// same sendmail binary mail() would use, which keeps the header on one line (round 2, P2). SMTP is unchanged.
 		$raw = static function ( $phpmailer ): void {
 			$path = (string) ini_get( 'sendmail_path' );
-			if ( 'mail' === $phpmailer->Mailer && '' !== $path && 'Windows' !== PHP_OS_FAMILY ) {
-				$phpmailer->Mailer   = 'sendmail';
-				$phpmailer->Sendmail = $path;
+			if ( 'mail' === $phpmailer->Mailer && '' !== $path && 'Windows' !== PHP_OS_FAMILY ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property names.
+				$phpmailer->Mailer   = 'sendmail'; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property names.
+				$phpmailer->Sendmail = $path; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property names.
 			}
 		};
 		add_action( 'phpmailer_init', $raw, PHP_INT_MAX );

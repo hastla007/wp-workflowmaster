@@ -123,7 +123,7 @@ final class Engine implements Dispatcher {
 				'schedule'      => $schedule,
 				'next'          => $next,
 				'last_fired'    => isset( $last_fired[ (int) $wf['id'] ] ) ? (int) $last_fired[ (int) $wf['id'] ] : null,
-				'draft_differs' => Schedule::EVENT !== ( $draft['event'] ?? null ) || (array) ( $draft['schedule'] ?? array() ) != $schedule,
+				'draft_differs' => Schedule::EVENT !== ( $draft['event'] ?? null ) || (array) ( $draft['schedule'] ?? array() ) != $schedule, // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- loose on purpose: same keys and values in any order counts as unchanged.
 			);
 		}
 		return $out;
