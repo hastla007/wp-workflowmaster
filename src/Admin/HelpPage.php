@@ -30,7 +30,7 @@ final class HelpPage {
 				__( '3. In the editor, start a test run with sample data. It does not execute anything.', 'workflow-captain' ),
 				__( '4. Publish. From then on, every matching event starts a run; the version stays unchanged for runs in progress.', 'workflow-captain' ),
 			),
-			__( 'Terms', 'workflow-captain' ) => array(
+			__( 'Terms', 'workflow-captain' )           => array(
 				__( 'Event: something that happened in a plugin, for example “Order paid”. Events contain no names, email addresses or codes.', 'workflow-captain' ),
 				__( 'Run: one execution of a workflow for an event, with steps.', 'workflow-captain' ),
 				__( '“Order paid” fires only when a payment provider reports the payment. Bank transfer, check and cash on delivery never fire it, not even when the order is set to “Processing” by hand. For these payment methods use the trigger woocommerce.order.status_changed with the condition data.to_status = processing (it also fires for online payments, so use only one of the two).', 'workflow-captain' ),
@@ -45,7 +45,7 @@ final class HelpPage {
 				__( 'Archiving a paused workflow keeps its open runs held: each needs a decision and is resumed or canceled in its run view. Archiving an active workflow lets its open runs finish.', 'workflow-captain' ),
 				__( 'For support: “Events → Download diagnostics”. The file contains no personal data and no secrets.', 'workflow-captain' ),
 			),
-			__( 'Command line', 'workflow-captain' ) => array(
+			__( 'Command line', 'workflow-captain' )    => array(
 				'wp workflow-captain status | process | requeue | migrate | verify | diagnostics | pause | export | import',
 			),
 		);

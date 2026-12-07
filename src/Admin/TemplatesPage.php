@@ -60,7 +60,11 @@ final class TemplatesPage {
 				}
 			}
 			$key         = sanitize_key( basename( $file, '.json' ) );
-			$out[ $key ] = array( 'file' => $file, 'name' => DataTexts::translate( (string) ( $data['name'] ?? $key ) ), 'event' => $event );
+			$out[ $key ] = array(
+				'file'  => $file,
+				'name'  => DataTexts::translate( (string) ( $data['name'] ?? $key ) ),
+				'event' => $event,
+			);
 		}
 		ksort( $out );
 		return $out;
@@ -100,8 +104,19 @@ final class TemplatesPage {
 		$templates = self::templates();
 		$result    = isset( $templates[ $key ] )
 			? Transfer::import( self::localized( $templates[ $key ]['file'] ), $this->plugin->workflows() )
-			: array( 'ok' => false, 'id' => 0, 'violations' => array( 'template:unknown' ) );
-		set_transient( 'workflow_captain_notice_' . get_current_user_id(), array( 'do' => 'import', 'errors' => array_slice( $result['violations'], 0, 30 ) ), 60 );
+			: array(
+				'ok'         => false,
+				'id'         => 0,
+				'violations' => array( 'template:unknown' ),
+			);
+		set_transient(
+			'workflow_captain_notice_' . get_current_user_id(),
+			array(
+				'do'     => 'import',
+				'errors' => array_slice( $result['violations'], 0, 30 ),
+			),
+			60
+		);
 		wp_safe_redirect( WorkflowsPage::url( WorkflowsPage::SLUG_WORKFLOWS, $result['ok'] ? array( 'edit' => $result['id'] ) : array() ) );
 		exit;
 	}

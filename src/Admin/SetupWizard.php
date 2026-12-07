@@ -79,7 +79,14 @@ final class SetupWizard {
 		if ( ! in_array( $state, array( self::DONE, self::DISMISSED ), true ) ) {
 			return false;
 		}
-		update_option( self::OPTION, array( 'state' => $state, 'at' => time() ), false );
+		update_option(
+			self::OPTION,
+			array(
+				'state' => $state,
+				'at'    => time(),
+			),
+			false
+		);
 		return true;
 	}
 
@@ -214,7 +221,11 @@ final class SetupWizard {
 		$plan = self::read( $in, $templates );
 		$from = is_scalar( $in['wfc_from'] ?? null ) && in_array( (string) $in['wfc_from'], self::STEPS, true ) ? (string) $in['wfc_from'] : '';
 		if ( '' === $from ) {
-			return array( 'step' => self::STEPS[0], 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => self::STEPS[0],
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		if ( isset( $in['wfc_skip'] ) ) {
 			if ( 'profile' === $from ) {
@@ -225,10 +236,18 @@ final class SetupWizard {
 			} elseif ( 'recipe' === $from ) {
 				$plan['recipe'] = '';
 			}
-			return array( 'step' => self::next_step( $from ), 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => self::next_step( $from ),
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		if ( isset( $in['wfc_back'] ) ) {
-			return array( 'step' => self::previous_step( $from ), 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => self::previous_step( $from ),
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		// A profile changed in the list without its proposal shown first: show that proposal, take no selection over.
 		$shown = is_scalar( $in['shown_profile'] ?? null ) ? (string) $in['shown_profile'] : '';
@@ -239,7 +258,11 @@ final class SetupWizard {
 					$plan['keys'][] = (string) $key;
 				}
 			}
-			return array( 'step' => 'profile', 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => 'profile',
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		$errors = array();
 		if ( 'profile' === $from && '' !== $plan['profile'] ) {
@@ -247,7 +270,11 @@ final class SetupWizard {
 		} elseif ( 'messages' === $from ) {
 			$errors = self::message_errors( $plan['messages'] );
 		}
-		return array( 'step' => array() === $errors ? self::next_step( $from ) : $from, 'plan' => $plan, 'errors' => $errors );
+		return array(
+			'step'   => array() === $errors ? self::next_step( $from ) : $from,
+			'plan'   => $plan,
+			'errors' => $errors,
+		);
 	}
 
 	/**
@@ -261,7 +288,13 @@ final class SetupWizard {
 	public static function finish( array $plan, Workflows $workflows, array $templates ): array {
 		list( $values, $errors ) = self::values( $plan, SettingsTransfer::current() );
 		if ( array() !== $errors ) {
-			return array( 'ok' => false, 'errors' => $errors, 'changed' => array(), 'workflow' => 0, 'violations' => array() );
+			return array(
+				'ok'         => false,
+				'errors'     => $errors,
+				'changed'    => array(),
+				'workflow'   => 0,
+				'violations' => array(),
+			);
 		}
 		$changed    = array() === $values ? array() : SettingsTransfer::apply( $values, self::SOURCE );
 		$workflow   = 0;
@@ -272,11 +305,23 @@ final class SetupWizard {
 			$violations = $result['violations'];
 			if ( $result['ok'] ) {
 				$workflow = (int) $result['id'];
-				Audit::record( 'setup_recipe', array( 'recipe' => $plan['recipe'], 'workflow' => $workflow ) );
+				Audit::record(
+					'setup_recipe',
+					array(
+						'recipe'   => $plan['recipe'],
+						'workflow' => $workflow,
+					)
+				);
 			}
 		}
 		self::close( self::DONE );
-		return array( 'ok' => true, 'errors' => array(), 'changed' => $changed, 'workflow' => $workflow, 'violations' => $violations );
+		return array(
+			'ok'         => true,
+			'errors'     => array(),
+			'changed'    => $changed,
+			'workflow'   => $workflow,
+			'violations' => $violations,
+		);
 	}
 
 	/**
@@ -328,7 +373,15 @@ final class SetupWizard {
 			),
 			300
 		);
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'finished' => 1 ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'     => self::SLUG,
+					'finished' => 1,
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -682,6 +735,14 @@ final class SetupWizard {
 			}
 			echo '</li>';
 		}
-		echo '</ul><p><a href="' . esc_url( add_query_arg( array( 'page' => SettingsPage::SLUG, 'tab' => 'status' ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Settings → Status (undo, change log)', 'workflow-captain' ) . '</a></p>';
+		echo '</ul><p><a href="' . esc_url(
+			add_query_arg(
+				array(
+					'page' => SettingsPage::SLUG,
+					'tab'  => 'status',
+				),
+				admin_url( 'admin.php' )
+			)
+		) . '">' . esc_html__( 'Settings → Status (undo, change log)', 'workflow-captain' ) . '</a></p>';
 	}
 }

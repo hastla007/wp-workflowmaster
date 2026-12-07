@@ -44,8 +44,8 @@ final class ConnectorsPage {
 		$entry = $this->plugin->connectors()->release_entry( $key, ! empty( $_POST['enabled'] ), $personal );
 		$done  = '0';
 		if ( null !== $entry ) {
-			$all  = (array) get_option( ConnectorRegistry::OPTION, array() );
-			$old  = is_array( $all[ $key ] ?? null ) ? $all[ $key ] : array();
+			$all         = (array) get_option( ConnectorRegistry::OPTION, array() );
+			$old         = is_array( $all[ $key ] ?? null ) ? $all[ $key ] : array();
 			$all[ $key ] = $entry;
 			update_option( ConnectorRegistry::OPTION, $all, false );
 			$fields = array();
@@ -64,22 +64,30 @@ final class ConnectorsPage {
 			);
 			$done = '1';
 		}
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'done' => $done ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page' => self::SLUG,
+					'done' => $done,
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
 	/** Label of a status or reason code. */
 	public static function label( string $code ): string {
 		$labels = array(
-			'enabled'                                   => __( 'enabled', 'workflow-captain' ),
-			'disabled'                                  => __( 'not enabled', 'workflow-captain' ),
-			'refused'                                   => __( 'rejected', 'workflow-captain' ),
-			ConnectorRegistry::INVALID_MANIFEST         => __( 'Invalid manifest', 'workflow-captain' ),
-			ConnectorRegistry::REQUIRES_NEWER_CORE      => __( 'requires a newer version of Workflow Captain', 'workflow-captain' ),
-			ConnectorRegistry::CONTRACT_MAJOR           => __( 'built for a different major version of Workflow Captain', 'workflow-captain' ),
-			ConnectorRegistry::RUNTIME_NOT_ALLOWED      => __( 'the runtime for custom connectors is not unlocked on this site (Workflow Captain Pro)', 'workflow-captain' ),
-			ConnectorRegistry::DUPLICATE                => __( 'Key registered twice', 'workflow-captain' ),
-			ConnectorRegistry::NOT_ENABLED              => __( 'waiting to be enabled', 'workflow-captain' ),
+			'enabled'                              => __( 'enabled', 'workflow-captain' ),
+			'disabled'                             => __( 'not enabled', 'workflow-captain' ),
+			'refused'                              => __( 'rejected', 'workflow-captain' ),
+			ConnectorRegistry::INVALID_MANIFEST    => __( 'Invalid manifest', 'workflow-captain' ),
+			ConnectorRegistry::REQUIRES_NEWER_CORE => __( 'requires a newer version of Workflow Captain', 'workflow-captain' ),
+			ConnectorRegistry::CONTRACT_MAJOR      => __( 'built for a different major version of Workflow Captain', 'workflow-captain' ),
+			ConnectorRegistry::RUNTIME_NOT_ALLOWED => __( 'the runtime for custom connectors is not unlocked on this site (Workflow Captain Pro)', 'workflow-captain' ),
+			ConnectorRegistry::DUPLICATE           => __( 'Key registered twice', 'workflow-captain' ),
+			ConnectorRegistry::NOT_ENABLED         => __( 'waiting to be enabled', 'workflow-captain' ),
 		);
 		return $labels[ $code ] ?? $code;
 	}

@@ -42,7 +42,15 @@ final class EventsPage {
 		if ( $ok ) {
 			\WorkflowCaptain\Audit::record( 'requeue', array( 'event' => $id ) );
 		}
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'requeued' => $ok ? '1' : '0' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'     => self::SLUG,
+					'requeued' => $ok ? '1' : '0',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -56,7 +64,15 @@ final class EventsPage {
 		if ( $count > 0 ) {
 			\WorkflowCaptain\Audit::record( 'requeue', array( 'events' => $count ) );
 		}
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'requeued_many' => $count ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'          => self::SLUG,
+					'requeued_many' => $count,
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -64,22 +80,36 @@ final class EventsPage {
 		if ( ! current_user_can( 'view_workflow_logs' ) ) {
 			return;
 		}
-		$store  = $this->plugin->consumer()->store();
-		$state  = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
-		$state  = in_array( $state, EventStore::STATES, true ) ? $state : '';
+		$store   = $this->plugin->consumer()->store();
+		$state   = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
+		$state   = in_array( $state, EventStore::STATES, true ) ? $state : '';
 		$corr    = self::correlation_param();
 		$product = isset( $_GET['product'] ) ? sanitize_key( wp_unslash( $_GET['product'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter only.
 		$product = preg_match( '/^[a-z0-9][a-z0-9-]{0,63}$/', $product ) ? $product : '';
-		$filter  = array_filter( array( 'state' => $state, 'correlation_id' => $corr, 'product' => $product ) );
-		$counts = $store->count_by_state();
+		$filter  = array_filter(
+			array(
+				'state'          => $state,
+				'correlation_id' => $corr,
+				'product'        => $product,
+			)
+		);
+		$counts  = $store->count_by_state();
 		if ( '' !== $corr || '' !== $product ) {
 			// Counts of the filtered list, so the numbers match what a click shows.
 			foreach ( array_keys( $counts ) as $key ) {
-				$counts[ $key ] = $store->count( array_filter( array( 'state' => $key, 'correlation_id' => $corr, 'product' => $product ) ) );
+				$counts[ $key ] = $store->count(
+					array_filter(
+						array(
+							'state'          => $key,
+							'correlation_id' => $corr,
+							'product'        => $product,
+						)
+					)
+				);
 			}
 		}
-		$pages  = Pagination::state( $store->count( $filter ), self::PER_PAGE, Pagination::requested() );
-		$rows   = $store->find( $filter, self::PER_PAGE, $pages['offset'] );
+		$pages = Pagination::state( $store->count( $filter ), self::PER_PAGE, Pagination::requested() );
+		$rows  = $store->find( $filter, self::PER_PAGE, $pages['offset'] );
 
 		echo '<div class="wrap"><h1>' . esc_html__( 'Events', 'workflow-captain' ) . '</h1>';
 		if ( isset( $_GET['requeued'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
@@ -108,19 +138,66 @@ final class EventsPage {
 		}
 		if ( '' !== $product ) {
 			/* translators: %s: product key of a provider */
-			echo '<div class="notice notice-info inline"><p>' . esc_html( sprintf( __( 'Only events from %s.', 'workflow-captain' ), $product ) ) . ' <a href="' . esc_url( add_query_arg( array_filter( array( 'page' => self::SLUG, 'state' => $state, 'correlation' => $corr ) ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'All providers', 'workflow-captain' ) . '</a></p></div>';
+			echo '<div class="notice notice-info inline"><p>' . esc_html( sprintf( __( 'Only events from %s.', 'workflow-captain' ), $product ) ) . ' <a href="' . esc_url(
+				add_query_arg(
+					array_filter(
+						array(
+							'page'        => self::SLUG,
+							'state'       => $state,
+							'correlation' => $corr,
+						)
+					),
+					admin_url( 'admin.php' )
+				)
+			) . '">' . esc_html__( 'All providers', 'workflow-captain' ) . '</a></p></div>';
 		}
 		if ( '' !== $corr ) {
 			echo '<div class="notice notice-info inline"><p>';
 			/* translators: %s: correlation ID */
 			echo esc_html( sprintf( __( 'Only events with the correlation %s.', 'workflow-captain' ), $corr ) ) . ' ';
 			echo '<a href="' . esc_url( WorkflowsPage::url( WorkflowsPage::SLUG_RUNS, array( 'correlation' => $corr ) ) ) . '">' . esc_html__( 'Runs with this correlation', 'workflow-captain' ) . '</a> | ';
-			echo '<a href="' . esc_url( add_query_arg( array_filter( array( 'page' => self::SLUG, 'state' => $state, 'product' => $product ) ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Remove filter', 'workflow-captain' ) . '</a></p></div>';
+			echo '<a href="' . esc_url(
+				add_query_arg(
+					array_filter(
+						array(
+							'page'    => self::SLUG,
+							'state'   => $state,
+							'product' => $product,
+						)
+					),
+					admin_url( 'admin.php' )
+				)
+			) . '">' . esc_html__( 'Remove filter', 'workflow-captain' ) . '</a></p></div>';
 		}
 		echo '<ul class="subsubsub">';
-		$links = array( '<a href="' . esc_url( add_query_arg( array_filter( array( 'page' => self::SLUG, 'correlation' => $corr, 'product' => $product ) ), admin_url( 'admin.php' ) ) ) . '"' . ( '' === $state ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html__( 'All', 'workflow-captain' ) . ' (' . (int) array_sum( $counts ) . ')</a>' );
+		$links = array(
+			'<a href="' . esc_url(
+				add_query_arg(
+					array_filter(
+						array(
+							'page'        => self::SLUG,
+							'correlation' => $corr,
+							'product'     => $product,
+						)
+					),
+					admin_url( 'admin.php' )
+				)
+			) . '"' . ( '' === $state ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html__( 'All', 'workflow-captain' ) . ' (' . (int) array_sum( $counts ) . ')</a>',
+		);
 		foreach ( $counts as $key => $count ) {
-			$links[] = '<a href="' . esc_url( add_query_arg( array_filter( array( 'page' => self::SLUG, 'state' => $key, 'correlation' => $corr, 'product' => $product ) ), admin_url( 'admin.php' ) ) ) . '"' . ( $state === $key ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( self::state_label( $key ) ) . ' (' . (int) $count . ')</a>';
+			$links[] = '<a href="' . esc_url(
+				add_query_arg(
+					array_filter(
+						array(
+							'page'        => self::SLUG,
+							'state'       => $key,
+							'correlation' => $corr,
+							'product'     => $product,
+						)
+					),
+					admin_url( 'admin.php' )
+				)
+			) . '"' . ( $state === $key ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( self::state_label( $key ) ) . ' (' . (int) $count . ')</a>';
 		}
 		echo '<li>' . implode( ' | </li><li>', $links ) . '</li></ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 
@@ -154,7 +231,16 @@ final class EventsPage {
 			echo '</td></tr>';
 		}
 		echo '</tbody></table>';
-		echo Pagination::render( $pages, array( 'page' => self::SLUG, 'state' => $state, 'correlation' => $corr, 'product' => $product ), __( 'Event list pages', 'workflow-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
+		echo Pagination::render(
+			$pages,
+			array(
+				'page'        => self::SLUG,
+				'state'       => $state,
+				'correlation' => $corr,
+				'product'     => $product,
+			),
+			__( 'Event list pages', 'workflow-captain' )
+		); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
 		echo '</div>';
 	}
 
