@@ -128,6 +128,7 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 
 = Unreleased =
 * Einstellungen: Lehnt ein Add-on einen Wert seiner Felder am Ende eines Reiters ab, steht seine Meldung jetzt oben im Reiter (vorher gab die Seite gar keine Rückmeldung).
+* Laufansicht: lange Schrittergebnisse (zum Beispiel der Wartezustand eines Add-on-Schritts) brechen in ihrer Zelle um, statt die Seite bei 1280 px zu verbreitern.
 
 = 0.3.0 =
 * „Nachricht an Benutzer“ hat eine Art: Transaktion (Vorgabe, auch für bestehende Workflows) oder Werbung. Werbenachrichten gehen nur hinaus, wenn ein anderes Plugin die Einwilligung über den Filter workflow_captain_has_consent_v1 bestätigt, nie nach einer Abmeldung und immer mit signiertem Abmeldelink und List-Unsubscribe-Kopfzeilen. Abmeldezeile und Abmeldeseite erscheinen in der Sprache des Empfängers.

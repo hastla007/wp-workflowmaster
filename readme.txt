@@ -129,6 +129,7 @@ None. Workflow Captain does not call any external service.
 
 = Unreleased =
 * Settings: when an add-on refuses a value of its own fields at the end of a settings tab, its message is now shown at the top of the tab (before, the page gave no feedback at all).
+* Run view: long step results (for example the waiting state of an add-on step) wrap inside their cell instead of widening the page at 1280 px.
 
 = 0.3.0 =
 * "Message to user" has a kind: transaction (default, also for existing workflows) or promotional. Promotional messages are sent only when another plugin confirms consent through the filter workflow_captain_has_consent_v1, never after an unsubscribe, and always with a signed unsubscribe link and List-Unsubscribe headers. The unsubscribe line and page are in the recipient's language.
