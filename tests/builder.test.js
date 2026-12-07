@@ -593,6 +593,9 @@ function check( label, ok ) {
 		sel.value = 'site_admin';
 		sel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	} );
+	// The builder rebuilds the inspector after the change in a timeout when the focus is not in the form (write()):
+	// wait for that rebuild instead of reading at once (the check failed in about one of three runs).
+	await page3.waitForFunction( () => ! Array.from( document.querySelectorAll( '.wfc-inspector option' ) ).some( ( o ) => o.textContent.includes( 'invalid' ) ), null, { timeout: 2000 } ).catch( () => {} );
 	const fixed = await page3.evaluate( () => ( { to: JSON.parse( document.getElementById( 'wfc-graph' ).value ).nodes[ 1 ].config.to, invalid: Array.from( document.querySelectorAll( '.wfc-inspector option' ) ).some( ( o ) => o.textContent.includes( 'invalid' ) ) } ) );
 	check( 'P5 N3 choosing a valid option replaces the unknown value', 'site_admin' === fixed.to && ! fixed.invalid );
 	await Promise.all( [ page3.waitForNavigation(), page3.click( '#gone' ) ] );
