@@ -746,7 +746,7 @@ final class WpdbEngineStore implements EngineStore {
 					$changed = isset( $context['actor_user_id'] ) || null !== $run['actor_user_id'] || array() !== (array) ( $context['data'] ?? array() );
 					unset( $context['actor_user_id'] );
 					$context['data'] = new \stdClass();
-					if ( 'user' === (string) ( $context['subject']['type'] ?? '' ) && (string) $user_id === (string) ( $context['subject']['id'] ?? '' ) ) {
+					if ( 'user' === (string) ( $context['subject']['type'] ?? '' ) && (string) ( $context['subject']['id'] ?? '' ) === (string) $user_id ) {
 						++$offset; // Stays findable by its object; the next page starts after it.
 					}
 				} else {

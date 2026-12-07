@@ -28,10 +28,8 @@ final class Scheduler {
 			if ( ! $api['as_next']() ) {
 				$api['as_schedule']();
 			}
-		} else {
-			if ( ! $api['wp_next']() ) {
-				$api['wp_schedule']();
-			}
+		} elseif ( ! $api['wp_next']() ) {
+			$api['wp_schedule']();
 		}
 		return $backend;
 	}

@@ -112,7 +112,7 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 	}
 
 	public function unsubscribe_line( string $url, string $locale ): string {
-		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
+		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && determine_locale() !== $locale && switch_to_locale( $locale );
 		try {
 			/* translators: %s: unsubscribe link */
 			return sprintf( __( 'To stop receiving these messages: %s', 'workflow-captain' ), $url );

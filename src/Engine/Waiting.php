@@ -34,7 +34,7 @@ final class Waiting {
 		$run     = $this->store->get_run( (int) $step['run_id'] );
 		$version = null === $run || ForeignRuns::is_foreign( $run ) ? null : $this->store->get_version( (int) $run['version_id'] );
 		$node    = null === $version ? null : Graph::node( $version['graph'], (string) $step['node_id'] );
-		if ( null === $node || 'action' !== ( $node['type'] ?? '' ) || $action_key !== (string) ( $node['action'] ?? '' ) ) {
+		if ( null === $node || 'action' !== ( $node['type'] ?? '' ) || (string) ( $node['action'] ?? '' ) !== $action_key ) {
 			return false;
 		}
 		return $this->store->wake_step( $step_id, $this->clock->mysql() );
