@@ -25,6 +25,9 @@ rm -rf "$ROOT/zip/wp-content/plugins/workflow-captain"
 W="php -d memory_limit=1024M $ROOT/wp-cli/vendor/wp-cli/wp-cli/php/boot-fs.php --allow-root --path=$ROOT/zip"
 $W core install --url=http://127.0.0.1:8082 --title="ZIP E2E" --admin_user=admin --admin_password=admin-e2e-pass --admin_email=admin@example.test --skip-email >/dev/null
 $W plugin activate woocommerce >/dev/null 2>&1
+# WP-CLI 3.0 loads `wp plugin` in the admin context: WooCommerce would redirect to its setup wizard and end the next
+# WP-CLI process silently (exit 0). Clear the redirect after every activation.
+$W transient delete _wc_activation_redirect >/dev/null 2>&1 || true
 $W option update woocommerce_currency EUR >/dev/null
 $W plugin install "$ROOT/workflow-captain.zip" --activate
 [ -L "$ROOT/zip/wp-content/plugins/workflow-captain" ] && { echo "installed as symlink?"; exit 1; }

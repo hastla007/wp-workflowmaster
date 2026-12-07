@@ -67,6 +67,9 @@ rm -rf "$E2E_WWW/wp-content/plugins/workflow-captain"
 wp core install --url="$E2E_URL" --title="Workflow Captain upgrade gate" --admin_user=admin --admin_password=admin-e2e-pass --admin_email=admin@example.test --skip-email >/dev/null || exit 1
 wp option update timezone_string Europe/Berlin >/dev/null
 wp plugin install woocommerce --version="$WC_VERSION" --activate >/dev/null || exit 1
+# WP-CLI 3.0 loads `wp plugin` in the admin context: WooCommerce would redirect to its setup wizard and end the next
+# WP-CLI process silently (exit 0). Clear the redirect after every activation.
+wp transient delete _wc_activation_redirect >/dev/null 2>&1 || true
 wp option update woocommerce_currency EUR >/dev/null
 wp option update woocommerce_onboarding_profile '{"skipped":true}' --format=json >/dev/null
 wp option update woocommerce_coming_soon no >/dev/null
