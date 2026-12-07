@@ -361,7 +361,7 @@ final class SetupWizard {
 	public function handle_apply(): void {
 		self::guard( 'workflow_captain_setup_apply' );
 		$templates = TemplatesPage::templates();
-		$result    = self::finish( self::read( wp_unslash( $_POST ), $templates ), $this->plugin->workflows(), $templates ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read() keeps known keys only; every value is checked strictly.
+		$result    = self::finish( self::read( wp_unslash( $_POST ), $templates ), $this->plugin->workflows(), $templates ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- read() keeps known keys only; every value is checked strictly. Nonce checked by guard() (check_admin_referer) at the start of this handler.
 		set_transient(
 			'workflow_captain_setup_' . get_current_user_id(),
 			array(

@@ -47,11 +47,11 @@ final class Pagination {
 		$url   = static fn( int $page ): string => esc_url( add_query_arg( $args + ( $page > 1 ? array( 'paged' => $page ) : array() ), admin_url( 'admin.php' ) ) );
 		$pages = $state['pages'];
 		$paged = $state['paged'];
-		$link  = static function ( string $class, int $page, string $sr, string $sign, bool $active ) use ( $url ): string {
+		$link  = static function ( string $css_class, int $page, string $sr, string $sign, bool $active ) use ( $url ): string {
 			if ( ! $active ) {
 				return '<span class="tablenav-pages-navspan button disabled" aria-hidden="true">' . $sign . '</span>';
 			}
-			return '<a class="' . $class . ' button" href="' . $url( $page ) . '"><span class="screen-reader-text">' . esc_html( $sr ) . '</span><span aria-hidden="true">' . $sign . '</span></a>';
+			return '<a class="' . $css_class . ' button" href="' . $url( $page ) . '"><span class="screen-reader-text">' . esc_html( $sr ) . '</span><span aria-hidden="true">' . $sign . '</span></a>';
 		};
 		$out   = '<nav class="tablenav bottom" aria-label="' . esc_attr( $label ) . '"><div class="tablenav-pages' . ( $pages <= 1 ? ' one-page' : '' ) . '">';
 		/* translators: %s: number of entries */

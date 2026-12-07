@@ -35,7 +35,7 @@ final class TemplatesPage {
 	 */
 	public static function templates( ?array $files = null ): array {
 		if ( null === $files ) {
-			$files = glob( WORKFLOW_CAPTAIN_PATH . 'assets/recipes/*.json' ) ?: array();
+			$files = glob( WORKFLOW_CAPTAIN_PATH . 'assets/recipes/*.json' ) ?: array(); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- glob() returns false on error: no recipes.
 			/**
 			 * Additional template files (absolute paths to JSON in the export format of Workflow Captain).
 			 *
@@ -49,7 +49,7 @@ final class TemplatesPage {
 			if ( ! is_string( $file ) || ! is_readable( $file ) || filesize( $file ) > Transfer::MAX_BYTES ) {
 				continue;
 			}
-			$data = json_decode( (string) file_get_contents( $file ), true );
+			$data = json_decode( (string) file_get_contents( $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of the plugin, not a URL.
 			if ( ! is_array( $data ) || Transfer::FORMAT !== ( $data['format'] ?? null ) || ! is_array( $data['graph']['nodes'] ?? null ) ) {
 				continue;
 			}
@@ -90,7 +90,7 @@ final class TemplatesPage {
 
 	/** JSON of a template with its shipped texts in the site language (SET-WC-06); unknown texts stay as they are. */
 	public static function localized( string $file ): string {
-		$json = (string) file_get_contents( $file );
+		$json = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of the plugin, not a URL.
 		$data = json_decode( $json, true );
 		return is_array( $data ) ? (string) wp_json_encode( DataTexts::recipe( $data ) ) : $json;
 	}
