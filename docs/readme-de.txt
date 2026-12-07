@@ -126,10 +126,6 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 
 == Changelog ==
 
-= Unreleased =
-* Einstellungen: Lehnt ein Add-on einen Wert seiner Felder am Ende eines Reiters ab, steht seine Meldung jetzt oben im Reiter (vorher gab die Seite gar keine Rückmeldung).
-* Laufansicht: lange Schrittergebnisse (zum Beispiel der Wartezustand eines Add-on-Schritts) brechen in ihrer Zelle um, statt die Seite bei 1280 px zu verbreitern.
-
 = 0.3.0 =
 * „Nachricht an Benutzer“ hat eine Art: Transaktion (Vorgabe, auch für bestehende Workflows) oder Werbung. Werbenachrichten gehen nur hinaus, wenn ein anderes Plugin die Einwilligung über den Filter workflow_captain_has_consent_v1 bestätigt, nie nach einer Abmeldung und immer mit signiertem Abmeldelink und List-Unsubscribe-Kopfzeilen. Abmeldezeile und Abmeldeseite erscheinen in der Sprache des Empfängers.
 * Englische Quelltexte; deutsche Übersetzungen de_DE (du) und de_DE_formal (Sie) liegen bei und gelten auch für de_AT, de_CH und andere deutsche Sprachvarianten.
@@ -186,6 +182,8 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 * Laufansichten: Ein Lauf eines pausierten Workflows zeigt „Angehalten: Der Workflow ist pausiert“ (auch in der Laufliste).
 * Laufansicht: „Testlauf“ zeigt bei einem offenen Lauf den wirksamen Testmodus (den strengeren aus Startmodus und dem jetzigen Modus der Website).
 * Laufansicht: Ein Warteschritt zeigt die Zeit, zu der der nächste Schritt läuft, in der Zeitzone von Workflow Captain, auch in der Spalte „Wartet bis“.
+* Einstellungen: Lehnt ein Add-on einen Wert seiner Felder am Ende eines Reiters ab, steht seine Meldung jetzt oben im Reiter (vorher gab die Seite gar keine Rückmeldung).
+* Laufansicht: lange Schrittergebnisse (zum Beispiel der Wartezustand eines Add-on-Schritts) brechen in ihrer Zelle um, statt die Seite bei 1280 px zu verbreitern.
 
 = 0.2.0 =
 * Mindestversionen: PHP 8.5 und WordPress 7.0; darunter bleibt das Plugin mit einem Hinweis inaktiv. Der WooCommerce-Adapter braucht WooCommerce 11.2.2. Website-Zustand empfiehlt ein Update, wenn der Datenbankserver älter als MySQL 9.7 bzw. MariaDB 12.3 ist (keine Sperre).
