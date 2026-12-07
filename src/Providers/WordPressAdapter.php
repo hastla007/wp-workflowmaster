@@ -1,6 +1,6 @@
 <?php
 /**
- * Adapter for WordPress itself (source.product "wordpress", F-20, SPEC-suite-events 4.7): new users and published
+ * Adapter for WordPress itself (source.product `wordpress`, F-20, SPEC-suite-events 4.7): new users and published
  * posts. Lives in the free core and needs no license. Minimum WordPress 7.0 (MINVER-1).
  *
  * Passes only the allowed fields of the catalog: never a name, e-mail address, login, title or content (R-4.9).
@@ -23,7 +23,7 @@ final class WordPressAdapter extends CoreAdapter {
 	const SKIPPED_POST_TYPES = array( 'revision', 'nav_menu_item', 'customize_changeset', 'oembed_cache', 'user_request', 'wp_block', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face' );
 
 	public function product(): string {
-		return 'wordpress';
+		return 'wordpress'; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- the product slug and event type id "wordpress", not the brand name.
 	}
 
 	public function types(): array {

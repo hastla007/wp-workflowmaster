@@ -107,7 +107,7 @@ final class EnvelopeView {
 	 */
 	public static function allowed_fields( array $extra = array() ): array {
 		$file    = WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json';
-		$catalog = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : array();
+		$catalog = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of the plugin, not a URL.
 		return array_merge( is_array( $catalog ) ? $catalog : array(), $extra );
 	}
 

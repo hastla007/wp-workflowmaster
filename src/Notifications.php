@@ -51,7 +51,7 @@ final class Notifications {
 		$raw  = is_array( $input ) && is_scalar( $input['recipients'] ?? null ) ? (string) $input['recipients'] : '';
 		$kept = array_filter( explode( ', ', SettingsRegistry::clean( 'recipients', $raw ) ) );
 		$out  = array();
-		foreach ( preg_split( '/[\s,;]+/', $raw ) ?: array() as $address ) {
+		foreach ( preg_split( '/[\s,;]+/', $raw ) ?: array() as $address ) { // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- preg_split() returns false on error: no addresses.
 			$address = trim( $address );
 			if ( '' !== $address && ! in_array( strtolower( $address ), $kept, true ) && ! in_array( $address, $out, true ) ) {
 				$out[] = $address;

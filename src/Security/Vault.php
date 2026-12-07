@@ -65,7 +65,7 @@ final class Vault {
 		}
 		$nonce = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$box   = sodium_crypto_secretbox( $plaintext, $nonce, self::sub_key( (string) $this->key, $context ) );
-		return self::PREFIX . base64_encode( $nonce . $box );
+		return self::PREFIX . base64_encode( $nonce . $box ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- stores the ciphertext as text, no code obfuscation.
 	}
 
 	/**
@@ -100,7 +100,7 @@ final class Vault {
 		if ( ! str_starts_with( $stored, self::PREFIX ) || ! function_exists( 'sodium_crypto_secretbox_open' ) ) {
 			return null;
 		}
-		$raw = base64_decode( substr( $stored, strlen( self::PREFIX ) ), true );
+		$raw = base64_decode( substr( $stored, strlen( self::PREFIX ) ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- reads the stored ciphertext, no code obfuscation.
 		if ( false === $raw || strlen( $raw ) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES ) {
 			return null;
 		}

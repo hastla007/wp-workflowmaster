@@ -223,7 +223,7 @@ final class SafeHttp {
 	public static function wp_transport( string $url, array $args ): array {
 		$host  = (string) wp_parse_url( $url, PHP_URL_HOST );
 		$https = 'https' === strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
-		$port  = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?: ( $https ? 443 : 80 ) );
+		$port  = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?: ( $https ? 443 : 80 ) ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- no port, false or 0 in the URL all mean the default port.
 		if ( array() === (array) ( $args['pin'] ?? array() ) ) {
 			return array( 'error' => 'no_pin' );
 		}

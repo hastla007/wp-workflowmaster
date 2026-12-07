@@ -189,7 +189,7 @@ final class Install {
 	public static function upgrade(): array {
 		$result = ( new Migrator(
 			array(
-				'get'    => static fn( $name, $default = false ) => get_option( $name, $default ),
+				'get'    => static fn( $name, $fallback = false ) => get_option( $name, $fallback ),
 				'add'    => static fn( $name, $value ) => add_option( $name, $value, '', in_array( $name, self::AUTOLOADED, true ) ),
 				'update' => static fn( $name, $value ) => update_option( $name, $value, in_array( $name, self::AUTOLOADED, true ) ),
 				'delete' => static fn( $name ) => delete_option( $name ),

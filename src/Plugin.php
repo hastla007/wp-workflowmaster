@@ -121,7 +121,7 @@ final class Plugin {
 				}
 			);
 		}
-		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
+		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- the one-minute schedule of the queue worker is intended (only used without Action Scheduler).
 		add_action( 'init', array( self::class, 'schedule_events_on_init' ) );
 		add_action( 'init', array( $this, 'register_adapters' ), 20 );
 		add_action( 'init', array( $this, 'register_connectors' ), 20 );
@@ -542,7 +542,7 @@ final class Plugin {
 
 	/** Plans the worker queue (when $queue) and the daily maintenance. Activation and update call it directly. */
 	public static function schedule_events( bool $queue = true ): void {
-		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
+		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- the one-minute schedule of the queue worker is intended (only used without Action Scheduler).
 		if ( $queue && ( did_action( 'init' ) || doing_action( 'init' ) || ! function_exists( 'as_schedule_recurring_action' ) ) ) {
 			Scheduler::ensure();
 		}
