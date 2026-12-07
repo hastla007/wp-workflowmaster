@@ -367,7 +367,9 @@ final class SetupWizard {
 		echo '<input type="hidden" name="wfc_from" value="' . esc_attr( $nav['step'] ) . '">';
 		switch ( $nav['step'] ) {
 			case 'profile':
-				$this->step_profile( $nav['plan'], $current, $nav['errors'], $preview );
+				$this->step_profile( $nav['plan'], $current, $nav['errors'] );
+				// After "Show proposal" the page reloads and would start at the top: move the focus to the proposal (F3).
+				echo $preview ? self::focus_script( 'wfc-setup-proposal' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed script, ID encoded.
 				break;
 			case 'messages':
 				$this->step_messages( $nav['plan'], $current, $nav['errors'] );
@@ -509,7 +511,7 @@ final class SetupWizard {
 	}
 
 	/** Step 1: choose a profile, see current and proposed values, select the ones to take over (CountryProfiles). */
-	private function step_profile( array $plan, array $current, array $errors, bool $preview = false ): void {
+	private function step_profile( array $plan, array $current, array $errors ): void {
 		self::hidden( $plan, 'profile' );
 		$labels = CountryProfiles::labels();
 		echo '<h2>' . esc_html__( 'Country profile', 'workflow-captain' ) . '</h2>';
@@ -531,8 +533,6 @@ final class SetupWizard {
 			return;
 		}
 		echo '<div id="wfc-setup-proposal" class="notice notice-info inline" tabindex="-1" role="region" aria-labelledby="wfc-setup-proposal-title"><p><strong id="wfc-setup-proposal-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $plan['profile'] ] ) ) . '</strong></p>';
-		// After "Show proposal" the page reloads and would start at the top: move the focus to the proposal (F3).
-		echo $preview ? self::focus_script( 'wfc-setup-proposal' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed script, ID encoded.
 		echo '<input type="hidden" name="shown_profile" value="' . esc_attr( $plan['profile'] ) . '">';
 		if ( array() === $diff ) {
 			echo '<p>' . esc_html__( 'Your settings already match this profile. Nothing to change.', 'workflow-captain' ) . '</p></div>';
