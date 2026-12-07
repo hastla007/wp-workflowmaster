@@ -27,6 +27,10 @@ nach dem GitHub-Workflow mit den echten Release-Paketen von wordpress.org, Workf
 drei Läufe mit HPOS und klassisch, Checkout-Block mit echten Bestellungen, Yoast-Seitenleiste und -Metabox, Multisite,
 Mindestversionen 6.4.5/8.9.0; 908 von 910 Prüfungen bestehen (zweimal `p-network-license`, Pro), kein Fehler im Kern.
 
+**Pro und Lizenz** (7.12.2026, Abschnitt „Einstellungen und Editor mit Workflow Captain Pro …“ am Ende): Einstellungen und
+Editor ohne Pro, mit gültiger Lizenz, mit abgelaufener und mit fehlender Lizenz gegen einen echten lokalen Lizenzserver (PHP 8.5,
+WordPress 7.1.4); a11y-audit in allen Zuständen ohne Verstoß, zwei Fehler im Kern behoben, vier Befunde für captain-pro.
+
 ## Umgebung
 
 | Teil | Version / Herkunft |
@@ -1155,3 +1159,73 @@ Umgebung: PHP 8.5.13 aus dem Quellcode gebaut (`/opt/php85`, mysqli, curl, opens
 Nachtrag Schlussprüfung P6-4 (30.11.2026, p6, Plugin Check 2.2.0 auf dem Release-Archiv aus `git archive`): **0 Fehler**. Behoben: `strip_tags()` in SettingsRegistry und SettingsPage (jetzt `SettingsRegistry::strip_all_tags()` mit `wp_strip_all_tags()`; der Ersatz ohne WordPress nur für die Tests, mit Begründung), `Time::html()` in der Ereignisliste und die zwei `Deferred`-Ausnahmen in Pacing (Zeitstempel und fester Code, nie ausgegeben; je `phpcs:ignore` mit Begründung). Verbleibend 12 Warnungen: 11× `NonceVerification.Missing` in den Handlern von Einstellungen-Import und Assistent (die Nonce prüft jeweils `guard()` mit `check_admin_referer()` vorher; das erkennt der Sniff nicht) und 1× `load_plugin_textdomain()` (nötig für die mitgelieferten Übersetzungen in `languages/`).
 
 Befund am Rand: Ein nicht angemeldeter Aufruf von `/wp-admin/` startet die Migration ebenfalls (`is_admin()` ist vor der Anmeldeprüfung wahr). Die Migration ist gesperrt und wiederholbar, deshalb unkritisch; die Zusage „im Admin, nicht im Frontend“ gilt.
+
+## Einstellungen und Editor mit Workflow Captain Pro: ohne Pro, mit Lizenz, Lizenz abgelaufen/fehlt (7.12.2026)
+
+Aufgabe WF-SET-15 / SET-WC-P5 („Free/Pro mit Lizenz, Lizenzablauf“). Branch `claude/settings-pro-license-e2e` auf `b5be9fc`.
+
+**Umgebung:** frische Kopie der Seite p6 (`/home/user/e2e85/p7lic`, Datenbank `wp_p7lic`, http://127.0.0.1:8117, nach dem Lauf
+gelöscht), PHP 8.5.13 (`php -S` mit `bin/e2e/router.php`), WordPress 7.1.4, WooCommerce 11.3.0, Workflow Captain aus dem
+Worktree des Branches, Starter-Connector aus `examples/`. **Workflow Captain Pro 0.1.0** aus captain-pro `origin/main` `45dd5cb`
+(der lokale Checkout `/home/user/captain-pro` enthält das Add-on nicht; Kopie im Scratchpad, dort `php build/build.php
+--in-place --addon=workflow-captain-pro`, im Checkout nichts geändert). **Lizenzserver echt:** WP License Captain 0.2.0
+(`/home/user/hastla007/wp-license`, `ec9220d`, kopiert) auf derselben Seite, wie in der Suite (`docs/E2E-SUITE.md`):
+`https://shop.test` per mu-plugin auf 127.0.0.1:8117 umgeleitet, öffentlicher Schlüssel aus `wp wplc signing-key` in
+`WORKFLOW_CAPTAIN_PRO_LICENSE_PUBLIC_KEYS` gepinnt, Plan „agency“ mit allen acht `workflow.*`-Rechten über
+`Catalog::save_mapping()`, Lizenz über eine bezahlte WooCommerce-Bestellung gekauft und in Pro aktiviert (signierte Antwort).
+Lizenzablauf: **Zeit simuliert** wie `s_move_paid_until()` der Suite (bezahlter Zeitraum endete vor 20 Tagen, Kulanz von 14
+Tagen vorbei), `LicenseLifecycle::expire_due_licenses_now()` im Shop, dann `refresh()` in Pro – Pro liest den Zustand also
+echt vom Server (`expired`). Verlängerung über `ManualRenewal::start()` und Zahlung, erneute Aktivierung. Die Seite lief als
+`production` (mit `staging` verlangt der Server eine verknüpfte Live-Website: `staging_parent_required`).
+
+**Geprüft je Zustand:** alle sieben Tabs der Einstellungen im Browser (Chromium/Playwright, 1280 px): Abschnitt
+„Einstellungen von Add-ons“, Felder mit Beschriftung, `aria-describedby` und Hilfetext, graue Hinweiszeilen, gesperrte Felder,
+Schalter „Pro-Hinweise zeigen“ über das echte Formular aus und wieder an (gespeichert, Protokolleintrag), ausgehende
+HTTP-Anfragen (mu-plugin protokolliert jede Anfrage mit der aufrufenden Adresse); Editor: angebotene Aktionen
+(`workflowCaptainBuilder.actions`) und ein bestehender Workflow mit Pro-Schritt; Connector-Laufzeit
+(`workflow_captain_connector_runtime_allowed_v1` mit Kernwert `true` und – als Vorgriff auf F-18a – `false`);
+`debug.log` und Server-Log; `bin/e2e/a11y-audit.js` (axe-core 4.10.3, WCAG 2.2 AA, Tastatur, en_US/de_DE, 1280/390 px).
+
+| Zustand | Einstellungen | Editor | Connector-Laufzeit (Kern `true` / `false`) | a11y-audit |
+| --- | --- | --- | --- | --- |
+| a: Pro nicht installiert (Ordner entfernt) | kein Add-on-Abschnitt, keine Hinweiszeile (Liste leer, S5), nichts gesperrt; Schalter mit Label und Hilfetext („Text only, no ads, no data is sent“), Speichern aus/an ok | nur die fünf Kernaktionen | `true` / `false` (Kernwert), Starter-Connector angenommen, wartet nur auf die Freigabe (`not_enabled`) | 88 Seiten ohne Verstoß im Plugin-Markup, Tastatur 44/44 Seiten vollständig, kein seitliches Scrollen |
+| c1: Pro aktiv, keine Lizenz (`unlicensed`) | wie a; Pro zeigt auf den Kernseiten keinen Hinweis | wie a | `true` / `false` – Pro reicht den Kernwert durch | 88 Seiten ohne Verstoß |
+| b: Pro mit gültiger Lizenz (`active`, alle Rechte) | „Ausführung“: 2 Felder (Wiederholungen, längste Wartezeit), „Datenschutz“: 2 Felder (Aufbewahrung gesendet/fehlgeschlagen), je ein Formular der Gruppe `workflow_captain_pro_settings` an `options.php`; Label, Hilfe und `aria-describedby` korrekt. Speichern eines gültigen Werts: „Einstellungen gespeichert“, Kernoption unverändert. Wert außerhalb des Bereichs: Browser verhindert ihn (`max`); ohne Browserprüfung behält Pro den alten Wert – **vor dem Fix ohne jede Meldung** (siehe unten), danach Pros Meldung oben im Reiter | zusätzlich `workflow.webhook.send` und `workflow.approval.wait`; Workflow „E2E Pro approval step“ veröffentlicht, Lauf wartet auf Freigabe | `true` / `true` – mit dem Recht schaltet Pro eigene Connectoren auch bei Kernwert `false` frei | 96 Seiten (mit Editor des Workflows und Laufansicht) ohne Verstoß |
+| c2: Lizenz abgelaufen (`expired`) | Add-on-Abschnitt verschwindet (Werte bleiben gespeichert); Pro zeigt auf jeder Seite von Workflow Captain „the license has expired … your data is kept“ | nur Kernaktionen; der Pro-Schritt erscheint als „Action: workflow.approval.wait. Warning: Action not available: the provider is missing or not active.“; Lauf pausiert nach dem nächsten Cron mit `action_unavailable` | `true` / `false` | 96 Seiten ohne axe-Verstoß, aber **Laufansicht bei 1280 px 115 px breiter als die Seite** (en_US, de_DE) – behoben, Nachlauf ohne Befund |
+| c3: Lizenz deaktiviert (fehlt wieder, `unlicensed`) | wie c1 | wie c2 (Schritt als nicht verfügbar markiert) | `true` / `false` | – (Seiten wie c1/c2) |
+| b nach Verlängerung | wie b | wie b | wie b | Pro-Seiten (Lizenz, Integrationen, Freigaben) siehe unten |
+
+In keinem Zustand ging eine Anfrage von einer Einstellungsseite aus (protokolliert sind nur WordPress-/WooCommerce-Abrufe von
+Dashboard und Anmeldung sowie die Lizenzanfragen von Pro an `shop.test`). `debug.log` ohne Meldung aus Workflow Captain oder Pro
+(nur Deprecations von WP-CLI selbst und `translations_api()` ohne Internet), Server-Log ohne PHP-Meldung, kein 5xx, keine
+JS-Fehler außer blockierten externen Abrufen (gravatar). Gesperrte Felder: Pro sperrt nur im Netzwerk (`SettingLocks`,
+`workflow.multisite_network` netzwerkweit); auf der Einzelseite in allen Zuständen `locked() = false` – Multisite war nicht Teil
+dieses Laufs (siehe `run-checks.sh`/`ms-pro.js`).
+
+**Behoben (mit Test):**
+
+| Commit | Befund | Test |
+| --- | --- | --- |
+| `55c7361` | Lehnt das Add-on beim Speichern seiner Felder einen Wert ab (`add_settings_error()` unter seiner Option), zeigte der Reiter **gar nichts**: Der Kern gab nur seine eigenen Meldungen aus, und `options.php` lässt „Einstellungen gespeichert“ weg, sobald es eine Meldung gibt. Jetzt erscheinen die Meldungen der Add-on-Optionen des Reiters oben mit denen des Kerns (`SettingsExtras::errors_html()`, `docs/SDK.md` 5d) | `tests/settings-hints-tests.php` (4 Prüfungen) |
+| `91bd108` | Laufansicht: das Ergebnis des pausierten Freigabeschritts (`{"waiting":"awaiting_approval","until":…}`) ist ein Code ohne Umbruchstelle; die Schritttabelle wurde breiter als die Seite (115 px seitliches Scrollen bei 1280 px, WCAG 1.4.10). Codes in Tabellenzellen brechen jetzt überall um | `tests/admin-list-tests.php` |
+
+**Befunde auf der Pro-Seite (nicht im Kern, an captain-pro):**
+
+1. Workflow Captain Pro liefert nur `workflow-captain-pro.pot`, keine de_DE/de_DE_formal-Übersetzung: In deutscher Oberfläche
+   stehen die Add-on-Felder in den Reitern „Ausführung“/„Datenschutz“ (Überschrift des Kerns deutsch, Felder englisch) und der
+   Schritt „Wait for approval“ im Editor auf Englisch.
+2. Seite „Integrationen“ (mit Lizenz): die `<summary>`-Elemente „Pass Captain“, „Voucher Captain“, „Affiliate Captain“ sind
+   kleiner als 24 × 24 px (axe `target-size`, WCAG 2.5.8) bei 1280 und 390 px. Lizenz- und Freigabenseite ohne Befund.
+3. Ohne Lizenz (`unlicensed`) zeigt Pro auf den Kernseiten keinen Hinweis, nach Ablauf (`expired`) einen roten Hinweis auf jeder
+   Seite; ein Workflow mit Pro-Schritt nennt im Editor in beiden Fällen nur „provider is missing or not active“ – ein Hinweis auf
+   die Lizenz käme vom Add-on.
+4. Pro-Text „Yes, by e-mail to everyone …“ (Freigabeschritt): Schreibweise „e-mail“ statt „email“ wie im Kern.
+
+**Hinweis (keine Änderung):** Die Hinweiszeilen sind nach E-S8/S5 statischer Text ohne Rechteprüfung und die Liste ist leer;
+in keinem Zustand erscheint eine Zeile. Sobald eine Zeile eingetragen wird, sähen sie auch Kunden mit gültiger Lizenz – das ist
+so entschieden („kein Recht im Kern“), beim ersten Eintrag aber zu bedenken. Die Herkunft im Editor nennt Pro-Aktionen
+„Workflow Captain“ (Präfix `workflow.` gehört dem Produkt).
+
+**Nicht geprüft:** echter Screenreader (SET-WC-37, braucht einen Menschen); Multisite mit Netzwerklizenz und gesperrten Feldern
+(eigener Lauf `run-checks.sh`/`ms-pro.js`, Suite ms1–ms26); Pro-Funktionen selbst (Webhooks, Freigabe-Ablauf) über die Anzeige im
+Kern hinaus – das deckt die Suite (`docs/E2E-SUITE.md`, Phasen matrix/expiry).

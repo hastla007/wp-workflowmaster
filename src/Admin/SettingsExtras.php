@@ -189,6 +189,19 @@ final class SettingsExtras {
 		return (string) ob_get_clean();
 	}
 
+	/**
+	 * Messages an add-on reported while options.php saved its form (add_settings_error() with its own option as the
+	 * setting), for the top of the tab. Without this the page showed nothing after a refused value: WordPress leaves out
+	 * "Settings saved." as soon as any message exists, and the core printed only its own messages (E2E 7.12.2026).
+	 */
+	public static function errors_html( string $tab ): string {
+		$out = '';
+		foreach ( array_unique( array_column( self::fields( $tab ), 'option' ) ) as $option ) {
+			$out .= self::capture( 'settings_errors', $option );
+		}
+		return $out;
+	}
+
 	/** Everything after the core fields of a tab: add-on section, then the hint lines. */
 	public static function render( string $tab ): void {
 		echo self::fields_html( $tab ) . self::hints_html( $tab ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts; add-on controls are printed by the add-on.

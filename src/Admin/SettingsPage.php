@@ -116,6 +116,8 @@ final class SettingsPage {
 		settings_errors( Settings::OPTION );
 		// options.php reports a successful save as setting "general"; without it a save gave no feedback at all.
 		settings_errors( 'general' );
+		// Messages of an add-on about its own fields at the end of this tab (SET-WC-02), e.g. a value it refused.
+		echo SettingsExtras::errors_html( $tab ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- printed by settings_errors().
 		if ( 'status' === $tab ) {
 			$this->status();
 			echo '</div>';

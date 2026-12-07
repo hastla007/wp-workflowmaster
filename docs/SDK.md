@@ -212,7 +212,7 @@ add_action( 'workflow_captain_foreign_runs_v1', function ( \WorkflowCaptain\Engi
 
 ## 5d. Felder eines Add-ons in den Einstellungen (SET-WC-02)
 
-Ein Add-on hängt eigene Felder an einen Reiter der Einstellungen (`general`, `execution`, `messages`, `notify`, `privacy`). Der Filter `workflow_captain_settings_fields_v1` bekommt eine leere Liste und den Reiter und gibt eine Liste von Feldern zurück. Der Kern zeichnet sie im Abschnitt „Einstellungen von Add-ons“ unter den eigenen Feldern, ein Formular je Einstellungsgruppe, das an `options.php` geht. **Gespeichert wird nichts vom Kern:** Das Add-on meldet seine Option mit `register_setting( $group, $option, … )` an und prüft die Werte selbst. Optionen und Gruppen des Kerns werden abgelehnt.
+Ein Add-on hängt eigene Felder an einen Reiter der Einstellungen (`general`, `execution`, `messages`, `notify`, `privacy`). Der Filter `workflow_captain_settings_fields_v1` bekommt eine leere Liste und den Reiter und gibt eine Liste von Feldern zurück. Der Kern zeichnet sie im Abschnitt „Einstellungen von Add-ons“ unter den eigenen Feldern, ein Formular je Einstellungsgruppe, das an `options.php` geht. **Gespeichert wird nichts vom Kern:** Das Add-on meldet seine Option mit `register_setting( $group, $option, … )` an und prüft die Werte selbst. Optionen und Gruppen des Kerns werden abgelehnt. Meldungen beim Speichern (z. B. ein abgelehnter Wert) gibt das Add-on mit `add_settings_error( $option, … )` unter dem Namen seiner Option aus; der Kern zeigt sie oben im Reiter mit seinen eigenen Meldungen (seit dem E2E-Lauf vom 7.12.2026, vorher blieb die Seite nach einer Ablehnung ohne Rückmeldung).
 
 | Schlüssel | Pflicht | Inhalt |
 |---|---|---|
