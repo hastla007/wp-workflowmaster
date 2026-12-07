@@ -41,7 +41,7 @@ final class NotifyAdmin implements Action, NetworkSafe {
 	}
 
 	public function validate_config( array $config ): array {
-		$v = array_merge( Template::validate( $config['subject'] ?? null, 'subject', 200 ), Template::validate( $config['message'] ?? null, 'message', 5000 ) );
+		$v  = array_merge( Template::validate( $config['subject'] ?? null, 'subject', 200 ), Template::validate( $config['message'] ?? null, 'message', 5000 ) );
 		$to = $config['to'] ?? 'site_admin';
 		if ( 'site_admin' !== $to && ! in_array( $to, self::RECIPIENT_CAPS, true ) && ! self::role_allowed( (string) $to ) ) {
 			$v[] = 'to:invalid';
@@ -57,19 +57,41 @@ final class NotifyAdmin implements Action, NetworkSafe {
 	/** Recipient as a choice list in the editor: site address, the fixed capabilities, the released roles. */
 	public function builder_fields(): array {
 		$options = array(
-			array( 'value' => 'site_admin', 'label' => __( 'Site address', 'workflow-captain' ) ),
-			array( 'value' => 'manage_options', 'label' => __( 'All administrators (capability manage_options)', 'workflow-captain' ) ),
-			array( 'value' => 'manage_woocommerce', 'label' => __( 'All shop managers (capability manage_woocommerce)', 'workflow-captain' ) ),
-			array( 'value' => 'manage_workflow_captain', 'label' => __( 'Everyone with the capability manage_workflow_captain', 'workflow-captain' ) ),
+			array(
+				'value' => 'site_admin',
+				'label' => __( 'Site address', 'workflow-captain' ),
+			),
+			array(
+				'value' => 'manage_options',
+				'label' => __( 'All administrators (capability manage_options)', 'workflow-captain' ),
+			),
+			array(
+				'value' => 'manage_woocommerce',
+				'label' => __( 'All shop managers (capability manage_woocommerce)', 'workflow-captain' ),
+			),
+			array(
+				'value' => 'manage_workflow_captain',
+				'label' => __( 'Everyone with the capability manage_workflow_captain', 'workflow-captain' ),
+			),
 		);
-		$names = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array();
+		$names   = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array();
 		foreach ( \WorkflowCaptain\Notifications::config()['notify_admin_roles'] as $role ) {
 			/* translators: %s: name of a user role */
-			$options[] = array( 'value' => 'role:' . $role, 'label' => sprintf( __( 'Role: %s', 'workflow-captain' ), isset( $names[ $role ] ) ? translate_user_role( $names[ $role ] ) : $role ) );
+			$options[] = array(
+				'value' => 'role:' . $role,
+				'label' => sprintf( __( 'Role: %s', 'workflow-captain' ), isset( $names[ $role ] ) ? translate_user_role( $names[ $role ] ) : $role ),
+			);
 		}
 		return array(
-			array( 'key' => 'subject', 'label' => __( 'Subject', 'workflow-captain' ) ),
-			array( 'key' => 'message', 'label' => __( 'Message', 'workflow-captain' ), 'type' => 'textarea' ),
+			array(
+				'key'   => 'subject',
+				'label' => __( 'Subject', 'workflow-captain' ),
+			),
+			array(
+				'key'   => 'message',
+				'label' => __( 'Message', 'workflow-captain' ),
+				'type'  => 'textarea',
+			),
 			array(
 				'key'     => 'to',
 				'label'   => __( 'Recipients', 'workflow-captain' ),
@@ -91,7 +113,10 @@ final class NotifyAdmin implements Action, NetworkSafe {
 		$to = (string) ( $context->config['to'] ?? 'site_admin' );
 		if ( str_starts_with( $to, 'role:' ) && ! self::role_allowed( $to ) ) {
 			// The operator withdrew the role after publishing: send nothing, say why.
-			return array( 'sent' => 0, 'skipped' => 'recipient_not_allowed' );
+			return array(
+				'sent'    => 0,
+				'skipped' => 'recipient_not_allowed',
+			);
 		}
 		if ( 'site_admin' === $to ) {
 			$recipients = array( $this->directory->site_admin_email() );
@@ -102,7 +127,10 @@ final class NotifyAdmin implements Action, NetworkSafe {
 		}
 		$recipients = array_values( array_filter( $recipients, 'is_string' ) );
 		if ( array() === $recipients ) {
-			return array( 'sent' => 0, 'skipped' => 'no_recipient' );
+			return array(
+				'sent'    => 0,
+				'skipped' => 'no_recipient',
+			);
 		}
 		$subject = str_replace( array( "\r", "\n" ), ' ', Template::render( (string) $context->config['subject'], $context->envelope ) );
 		$message = Template::render( (string) $context->config['message'], $context->envelope );
@@ -116,6 +144,9 @@ final class NotifyAdmin implements Action, NetworkSafe {
 			throw new TransientFailure( 'mail_failed' );
 		}
 		// The log names the recipient group, never an address.
-		return array( 'sent' => $sent, 'to' => $to );
+		return array(
+			'sent' => $sent,
+			'to'   => $to,
+		);
 	}
 }

@@ -55,9 +55,9 @@ final class Schedule {
 		if ( array() !== self::violations( $schedule ) || $now <= $after ) {
 			return null;
 		}
-		$tz          = new \DateTimeZone( $timezone );
+		$tz            = new \DateTimeZone( $timezone );
 		list( $h, $m ) = array_map( 'intval', explode( ':', $schedule['time'] ) );
-		$local       = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( $tz );
+		$local         = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( $tz );
 		// Walk back from today's candidate until one is not in the future; at most 62 days for monthly.
 		for ( $i = 0; $i <= 62; $i++ ) {
 			$day = $local->modify( '-' . $i . ' days' );
@@ -131,8 +131,15 @@ final class Schedule {
 	public static function event( int $workflow_id, int $due, int $now ): array {
 		return array(
 			'type'          => self::EVENT,
-			'subject'       => array( 'type' => 'workflow', 'id' => (string) $workflow_id, 'id_kind' => 'record' ),
-			'data'          => array( 'scheduled_for' => gmdate( 'Y-m-d\TH:i:s\Z', $due ), 'delay_seconds' => max( 0, $now - $due ) ),
+			'subject'       => array(
+				'type'    => 'workflow',
+				'id'      => (string) $workflow_id,
+				'id_kind' => 'record',
+			),
+			'data'          => array(
+				'scheduled_for' => gmdate( 'Y-m-d\TH:i:s\Z', $due ),
+				'delay_seconds' => max( 0, $now - $due ),
+			),
 			'discriminator' => (string) $due,
 		);
 	}
