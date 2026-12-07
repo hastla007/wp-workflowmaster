@@ -183,6 +183,8 @@ None. Workflow Captain does not call any external service.
 * Run views: a run of a paused workflow says "Held: the workflow is paused" (also in the run list).
 * Run view: "Test run" shows the test mode in effect for an open run (the stricter of its start mode and the site's mode now).
 * Run view: a wait step shows the time the next step runs in the Workflow Captain time zone, also in the column "Waiting until".
+* Settings: when an add-on refuses a value of its own fields at the end of a settings tab, its message is now shown at the top of the tab (before, the page gave no feedback at all).
+* Run view: long step results (for example the waiting state of an add-on step) wrap inside their cell instead of widening the page at 1280 px.
 
 = 0.2.0 =
 * Minimum versions: PHP 8.5 and WordPress 7.0; below that the plugin stays inactive with a notice. The WooCommerce adapter needs WooCommerce 11.2.2. Site Health recommends an update when the database server is older than MySQL 9.7 or MariaDB 12.3 (no block).
