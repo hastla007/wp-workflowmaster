@@ -21,9 +21,29 @@ final class OutboundPolicy {
 
 	/** Not public: loopback, private, link-local, CGNAT, documentation, multicast, reserved, unspecified. */
 	const NON_PUBLIC = array(
-		'0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24',
-		'192.0.2.0/24', '192.168.0.0/16', '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/4', '240.0.0.0/4',
-		'255.255.255.255/32', '::/128', '::1/128', '64:ff9b::/96', '100::/64', '2001:db8::/32', 'fc00::/7', 'fe80::/10', 'ff00::/8',
+		'0.0.0.0/8',
+		'10.0.0.0/8',
+		'100.64.0.0/10',
+		'127.0.0.0/8',
+		'169.254.0.0/16',
+		'172.16.0.0/12',
+		'192.0.0.0/24',
+		'192.0.2.0/24',
+		'192.168.0.0/16',
+		'198.18.0.0/15',
+		'198.51.100.0/24',
+		'203.0.113.0/24',
+		'224.0.0.0/4',
+		'240.0.0.0/4',
+		'255.255.255.255/32',
+		'::/128',
+		'::1/128',
+		'64:ff9b::/96',
+		'100::/64',
+		'2001:db8::/32',
+		'fc00::/7',
+		'fe80::/10',
+		'ff00::/8',
 	);
 
 	/** @var callable(string):string[] Resolves a host to IPs (A and AAAA). */
@@ -80,7 +100,11 @@ final class OutboundPolicy {
 		if ( 'http' === $scheme && ! $private ) {
 			return self::deny( 'https_required' );
 		}
-		return array( 'ok' => true, 'reason' => 'ok', 'ips' => $ips );
+		return array(
+			'ok'     => true,
+			'reason' => 'ok',
+			'ips'    => $ips,
+		);
 	}
 
 	/**
@@ -133,8 +157,8 @@ final class OutboundPolicy {
 			$cidr .= str_contains( $cidr, ':' ) ? '/128' : '/32';
 		}
 		list( $net, $bits ) = explode( '/', $cidr, 2 );
-		$a = inet_pton( $ip );
-		$b = inet_pton( $net );
+		$a                  = inet_pton( $ip );
+		$b                  = inet_pton( $net );
 		if ( false === $a || false === $b || strlen( $a ) !== strlen( $b ) ) {
 			return false;
 		}
@@ -174,6 +198,10 @@ final class OutboundPolicy {
 	}
 
 	private static function deny( string $reason ): array {
-		return array( 'ok' => false, 'reason' => $reason, 'ips' => array() );
+		return array(
+			'ok'     => false,
+			'reason' => $reason,
+			'ips'    => array(),
+		);
 	}
 }

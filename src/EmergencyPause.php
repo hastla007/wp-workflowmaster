@@ -18,7 +18,11 @@ final class EmergencyPause {
 	/** @return array{active:bool,since:?string,by:int} */
 	public static function state(): array {
 		$s = (array) get_option( self::OPTION, array() );
-		return array( 'active' => ! empty( $s['active'] ), 'since' => isset( $s['since'] ) ? (string) $s['since'] : null, 'by' => (int) ( $s['by'] ?? 0 ) );
+		return array(
+			'active' => ! empty( $s['active'] ),
+			'since'  => isset( $s['since'] ) ? (string) $s['since'] : null,
+			'by'     => (int) ( $s['by'] ?? 0 ),
+		);
 	}
 
 	public static function active(): bool {
@@ -26,7 +30,15 @@ final class EmergencyPause {
 	}
 
 	public static function set( bool $active, int $user_id ): void {
-		update_option( self::OPTION, $active ? array( 'active' => true, 'since' => gmdate( 'Y-m-d\TH:i:s\Z' ), 'by' => $user_id ) : array( 'active' => false ), true );
+		update_option(
+			self::OPTION,
+			$active ? array(
+				'active' => true,
+				'since'  => gmdate( 'Y-m-d\TH:i:s\Z' ),
+				'by'     => $user_id,
+			) : array( 'active' => false ),
+			true
+		);
 		if ( function_exists( 'get_current_user_id' ) ) {
 			Audit::record( $active ? 'pause_on' : 'pause_off' );
 		}

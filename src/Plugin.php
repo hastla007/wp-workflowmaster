@@ -462,21 +462,21 @@ final class Plugin {
 			$this->engine()->store(),
 			$this->adapters,
 			array(
-				'plugin'            => WORKFLOW_CAPTAIN_VERSION,
-				'schema'            => (string) get_option( Install::DB_OPTION ),
-				'schema_expected'   => WORKFLOW_CAPTAIN_DB_VERSION,
-				'schema_state'      => $this->schema,
-				'upgrade_lock'      => Migrator::lock_state( get_option( Migrator::LOCK_OPTION, false ), time() ),
-				'adapter_interface' => WORKFLOW_CAPTAIN_CONTRACT_VERSION,
-				'wordpress'         => (string) $wp_version,
-				'php'               => PHP_VERSION,
-				'database'          => self::database_server(),
-				'multisite'         => is_multisite(),
-				'wp_cron_disabled'  => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
-				'next_worker_run'   => null !== Scheduler::next_run() ? gmdate( 'Y-m-d\TH:i:s\Z', (int) Scheduler::next_run() ) : null,
-				'scheduler'         => Scheduler::backend(),
-				'secret_key_own'    => \WorkflowCaptain\Security\Vault::own_key_configured(),
-				'emergency_pause'   => EmergencyPause::active(),
+				'plugin'             => WORKFLOW_CAPTAIN_VERSION,
+				'schema'             => (string) get_option( Install::DB_OPTION ),
+				'schema_expected'    => WORKFLOW_CAPTAIN_DB_VERSION,
+				'schema_state'       => $this->schema,
+				'upgrade_lock'       => Migrator::lock_state( get_option( Migrator::LOCK_OPTION, false ), time() ),
+				'adapter_interface'  => WORKFLOW_CAPTAIN_CONTRACT_VERSION,
+				'wordpress'          => (string) $wp_version,
+				'php'                => PHP_VERSION,
+				'database'           => self::database_server(),
+				'multisite'          => is_multisite(),
+				'wp_cron_disabled'   => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
+				'next_worker_run'    => null !== Scheduler::next_run() ? gmdate( 'Y-m-d\TH:i:s\Z', (int) Scheduler::next_run() ) : null,
+				'scheduler'          => Scheduler::backend(),
+				'secret_key_own'     => \WorkflowCaptain\Security\Vault::own_key_configured(),
+				'emergency_pause'    => EmergencyPause::active(),
 				'rejected_envelopes' => (array) get_option( self::REJECTED_OPTION, array() ),
 			)
 		);
@@ -489,7 +489,15 @@ final class Plugin {
 		check_admin_referer( 'workflow_captain_pause' );
 		$on = ! empty( $_POST['pause'] );
 		if ( $on && empty( $_POST['confirm'] ) ) {
-			wp_safe_redirect( add_query_arg( array( 'page' => 'workflow-captain', 'pause_confirm' => 1 ), admin_url( 'admin.php' ) ) );
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'page'          => 'workflow-captain',
+						'pause_confirm' => 1,
+					),
+					admin_url( 'admin.php' )
+				)
+			);
 			exit;
 		}
 		EmergencyPause::set( $on, get_current_user_id() );

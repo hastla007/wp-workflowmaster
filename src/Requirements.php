@@ -88,12 +88,21 @@ final class Requirements {
 	public static function database( $info ) {
 		$server = self::parse_db_server( $info );
 		if ( null === $server ) {
-			return array( 'status' => 'good', 'code' => 'unknown' );
+			return array(
+				'status' => 'good',
+				'code'   => 'unknown',
+			);
 		}
 		$minimum = 'mariadb' === $server['type'] ? self::MARIADB : self::MYSQL;
 		return version_compare( $server['version'], $minimum, '<' )
-			? array( 'status' => 'recommended', 'code' => 'old_server' )
-			: array( 'status' => 'good', 'code' => 'ok' );
+			? array(
+				'status' => 'recommended',
+				'code'   => 'old_server',
+			)
+			: array(
+				'status' => 'good',
+				'code'   => 'ok',
+			);
 	}
 
 	/** Admin text for unmet hard requirements. */

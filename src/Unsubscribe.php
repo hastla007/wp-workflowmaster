@@ -90,7 +90,14 @@ final class Unsubscribe {
 			 * @param int   $user_id WordPress user ID.
 			 * @param array $context site_id and at (UTC, ISO 8601).
 			 */
-			do_action( 'workflow_captain_unsubscribed_v1', $user_id, array( 'site_id' => function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : 1, 'at' => $at ) );
+			do_action(
+				'workflow_captain_unsubscribed_v1',
+				$user_id,
+				array(
+					'site_id' => function_exists( 'get_current_blog_id' ) ? get_current_blog_id() : 1,
+					'at'      => $at,
+				)
+			);
 		}
 		return true;
 	}

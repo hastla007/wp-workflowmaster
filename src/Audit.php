@@ -22,7 +22,15 @@ final class Audit {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function append( array $log, string $what, int $user_id, array $detail, string $at, ?int $keep = null ): array {
-		array_unshift( $log, array( 'at' => $at, 'user' => $user_id, 'what' => $what, 'detail' => $detail ) );
+		array_unshift(
+			$log,
+			array(
+				'at'     => $at,
+				'user'   => $user_id,
+				'what'   => $what,
+				'detail' => $detail,
+			)
+		);
 		return array_slice( $log, 0, $keep ?? self::keep() );
 	}
 

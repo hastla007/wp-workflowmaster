@@ -42,7 +42,13 @@ final class Migrator {
 	 */
 	public function run( string $expected ): array {
 		$stored = ( $this->options['get'] )( Install::DB_OPTION, false );
-		$result = array( 'state' => self::CURRENT, 'resumed' => false, 'from' => (string) $stored, 'to' => (string) $stored, 'steps' => array() );
+		$result = array(
+			'state'   => self::CURRENT,
+			'resumed' => false,
+			'from'    => (string) $stored,
+			'to'      => (string) $stored,
+			'steps'   => array(),
+		);
 		$state  = Install::schema_state( $stored, $expected );
 		if ( Install::SCHEMA_NEWER === $state ) {
 			$result['state'] = self::NEWER;

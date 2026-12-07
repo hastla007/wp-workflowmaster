@@ -44,7 +44,7 @@ final class Builder {
 				'id_kind' => (string) ( $subject['id_kind'] ?? '' ),
 			),
 		);
-		$actor = $event['actor_user_id'] ?? null;
+		$actor    = $event['actor_user_id'] ?? null;
 		if ( is_int( $actor ) && $actor > 0 ) {
 			$envelope['actor_user_id'] = $actor;
 		}

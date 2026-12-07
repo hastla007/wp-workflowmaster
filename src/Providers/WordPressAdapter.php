@@ -60,7 +60,11 @@ final class WordPressAdapter extends CoreAdapter {
 			$this->emit(
 				array(
 					'type'          => self::USER_REGISTERED,
-					'subject'       => array( 'type' => 'user', 'id' => (string) $user_id, 'id_kind' => 'record' ),
+					'subject'       => array(
+						'type'    => 'user',
+						'id'      => (string) $user_id,
+						'id_kind' => 'record',
+					),
 					'data'          => array( 'role' => self::key( $roles[0] ?? '' ) ),
 					'actor_user_id' => self::current_actor(),
 					'discriminator' => 'once',
@@ -92,7 +96,11 @@ final class WordPressAdapter extends CoreAdapter {
 			$this->emit(
 				array(
 					'type'          => self::POST_PUBLISHED,
-					'subject'       => array( 'type' => 'post', 'id' => (string) (int) $post->ID, 'id_kind' => 'record' ),
+					'subject'       => array(
+						'type'    => 'post',
+						'id'      => (string) (int) $post->ID,
+						'id_kind' => 'record',
+					),
 					'data'          => array(
 						'post_type'       => self::key( $post->post_type ),
 						'author_user_id'  => (int) ( $post->post_author ?? 0 ),

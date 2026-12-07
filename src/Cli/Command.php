@@ -69,7 +69,13 @@ final class Command {
 	public function requeue( array $args ): void {
 		$id = (int) ( $args[0] ?? 0 );
 		if ( $id > 0 && Plugin::instance()->consumer()->requeue( $id ) ) {
-			\WorkflowCaptain\Audit::record( 'requeue', array( 'event' => $id, 'via' => 'wp-cli' ) );
+			\WorkflowCaptain\Audit::record(
+				'requeue',
+				array(
+					'event' => $id,
+					'via'   => 'wp-cli',
+				)
+			);
 			\WP_CLI::success( 'Requeued.' );
 			return;
 		}
@@ -88,7 +94,13 @@ final class Command {
 		$p = Plugin::instance();
 		$r = ( new \WorkflowCaptain\Consumer\Reconcile( $p->store(), $p->adapters(), $p->consumer() ) )->run( isset( $assoc['requeue'] ) );
 		if ( $r['requeued'] > 0 ) {
-			\WorkflowCaptain\Audit::record( 'requeue', array( 'events' => $r['requeued'], 'via' => 'wp-cli reconcile' ) );
+			\WorkflowCaptain\Audit::record(
+				'requeue',
+				array(
+					'events' => $r['requeued'],
+					'via'    => 'wp-cli reconcile',
+				)
+			);
 		}
 		\WP_CLI::line( sprintf( 'checked %d: %d still hold, %d changed at the provider, %d without adapter, %d errors, %d requeued', $r['checked'], $r['holds'], $r['changed'], $r['no_adapter'], $r['error'], $r['requeued'] ) );
 		if ( array() !== $r['changed_ids'] ) {
@@ -440,5 +452,4 @@ final class Command {
 		}
 		\WP_CLI::error( 'Unknown command. Use list, get, set, export, import, reset, undo or profile.' );
 	}
-
 }

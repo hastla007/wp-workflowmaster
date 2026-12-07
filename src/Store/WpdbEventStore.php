@@ -37,7 +37,7 @@ final class WpdbEventStore implements EventStore {
 	}
 
 	public function insert( array $envelope, string $state, string $now ): string {
-		$row = array(
+		$row      = array(
 			'event_id'        => $envelope['id'],
 			'blog_id'         => (int) $envelope['site']['blog_id'],
 			'idempotency_key' => $envelope['idempotency_key'],
@@ -67,7 +67,7 @@ final class WpdbEventStore implements EventStore {
 	}
 
 	public function claim_due( int $limit, string $now, string $owner, string $lease_until ): array {
-		$ids = $this->db->get_col(
+		$ids     = $this->db->get_col(
 			$this->db->prepare(
 				"SELECT id FROM {$this->t()}
 				WHERE ( state IN ('received','retry_wait') AND next_attempt_at <= %s )
@@ -103,7 +103,7 @@ final class WpdbEventStore implements EventStore {
 	}
 
 	public function finish( int $id, string $owner, array $change, string $now ): bool {
-		$set  = array(
+		$set = array(
 			'state'       => $change['state'],
 			'lease_owner' => null,
 			'lease_until' => null,
@@ -125,7 +125,15 @@ final class WpdbEventStore implements EventStore {
 				$set['actor_user_id'] = null;
 			}
 		}
-		$updated = $this->db->update( $this->t(), $set, array( 'id' => $id, 'lease_owner' => $owner, 'state' => self::PROCESSING ) );
+		$updated = $this->db->update(
+			$this->t(),
+			$set,
+			array(
+				'id'          => $id,
+				'lease_owner' => $owner,
+				'state'       => self::PROCESSING,
+			)
+		);
 		return 1 === (int) $updated;
 	}
 
@@ -224,7 +232,7 @@ final class WpdbEventStore implements EventStore {
 		$skip  = max( 0, $offset );
 		$last  = 0;
 		// The LIKE conditions only narrow the rows; UserRef::find() decides (exact, also for paging).
-		$like  = UserRef::like_patterns( $user_id );
+		$like = UserRef::like_patterns( $user_id );
 		do {
 			$rows = $this->db->get_results(
 				$this->db->prepare(
@@ -282,7 +290,11 @@ final class WpdbEventStore implements EventStore {
 				}
 				$this->db->update(
 					$this->t(),
-					array( 'envelope' => self::encode( $envelope ), 'actor_user_id' => null, 'updated_at' => $now ),
+					array(
+						'envelope'      => self::encode( $envelope ),
+						'actor_user_id' => null,
+						'updated_at'    => $now,
+					),
 					array( 'id' => $row['id'] )
 				);
 				++$count;
@@ -324,7 +336,11 @@ final class WpdbEventStore implements EventStore {
 				}
 				$this->db->update(
 					$this->t(),
-					array( 'envelope' => self::encode( self::minimized( $env ) ), 'actor_user_id' => null, 'updated_at' => $now ),
+					array(
+						'envelope'      => self::encode( self::minimized( $env ) ),
+						'actor_user_id' => null,
+						'updated_at'    => $now,
+					),
 					array( 'id' => $row['id'] )
 				);
 				++$count;

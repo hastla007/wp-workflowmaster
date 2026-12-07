@@ -22,7 +22,12 @@ require_once __DIR__ . '/src/Migrator.php';
 require_once __DIR__ . '/src/Scheduler.php';
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $workflow_captain_blog_id ) {
+	foreach ( get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	) as $workflow_captain_blog_id ) {
 		switch_to_blog( (int) $workflow_captain_blog_id );
 		try {
 			\WorkflowCaptain\Install::uninstall_site();
