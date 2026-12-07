@@ -77,6 +77,32 @@ check( 'SET-WC-02 add-on section: heading and one form per settings group of the
 check( 'SET-WC-02 add-on section: controls named after the add-on option, value from it, label and help escaped', str_contains( $wfc_h_section, 'name="addon_opts[brand]" value="Acme &quot;Co&quot;"' ) && str_contains( $wfc_h_section, 'Brand &lt;name&gt;' ) && str_contains( $wfc_h_section, 'aria-describedby="wfc-addon-addon_opts-brand-help"' ) && str_contains( $wfc_h_section, 'name="addon_opts[on]" value="1" checked' ) );
 check( 'SET-WC-02 add-on section: a render callback draws its own control', str_contains( $wfc_h_section, '<select id="wfc-addon-addon_other-own" name="addon_other[own]"><option>picked</option></select>' ) );
 check( 'SET-WC-02 add-on section: the core stores nothing (no register_setting, no update_option in the class)', ! preg_match( '/\b(register_setting|update_option|add_option)\s*\(\s*[\'"$]/', $wfc_h_src ) && array( 'brand' => 'Acme "Co"', 'on' => 1 ) === $GLOBALS['wfc_test_options']['addon_opts'] );
+// E2E 7.12.2026 (Workflow Captain Pro with license): a value the add-on refused on save gave no message at all, because
+// the page printed only the messages of the core and WordPress drops "Settings saved." once any message exists.
+if ( ! function_exists( 'add_settings_error' ) ) {
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['wfc_test_settings_errors'][] = array( 'setting' => $setting, 'code' => $code, 'message' => $message, 'type' => $type ); }
+}
+if ( ! function_exists( 'get_settings_errors' ) ) {
+	function get_settings_errors( $setting = '' ) { return array_values( array_filter( $GLOBALS['wfc_test_settings_errors'] ?? array(), static fn( $e ) => '' === $setting || $setting === $e['setting'] ) ); }
+}
+if ( ! function_exists( 'settings_errors' ) ) {
+	function settings_errors( $setting = '' ) {
+		foreach ( get_settings_errors( $setting ) as $e ) {
+			echo '<div id="setting-error-' . esc_attr( $e['code'] ) . '" class="notice notice-' . esc_attr( $e['type'] ) . ' settings-error"><p><strong>' . esc_html( $e['message'] ) . '</strong></p></div>';
+		}
+	}
+}
+$wfc_h_errs_saved                     = $GLOBALS['wfc_test_settings_errors'] ?? array();
+$GLOBALS['wfc_test_settings_errors'] = array();
+check( 'SET-WC-02 add-on messages: nothing printed while the add-on reported nothing', '' === SettingsExtras::errors_html( 'messages' ) );
+add_settings_error( 'addon_opts', 'addon-refused', 'Brand <kept>: the old value stays.', 'error' );
+add_settings_error( 'addon_other', 'addon-other', 'Other group message.', 'error' );
+add_settings_error( 'some_other_plugin', 'foreign', 'Not ours.', 'error' );
+$wfc_h_errs = SettingsExtras::errors_html( 'messages' );
+check( 'SET-WC-02 add-on messages: what the add-on reported for its options on this tab is shown (once each, escaped), others are not', 1 === substr_count( $wfc_h_errs, 'Brand &lt;kept&gt;: the old value stays.' ) && 1 === substr_count( $wfc_h_errs, 'Other group message.' ) && ! str_contains( $wfc_h_errs, 'Not ours.' ) );
+check( 'SET-WC-02 add-on messages: only on the tab that has the add-on fields', '' === SettingsExtras::errors_html( 'execution' ) );
+check( 'SET-WC-02 settings page: prints the add-on messages with its own, before the tab content', str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/src/Admin/SettingsPage.php' ), "settings_errors( 'general' );\n\t\t// Messages of an add-on about its own fields at the end of this tab (SET-WC-02), e.g. a value it refused.\n\t\techo SettingsExtras::errors_html( \$tab );" ) );
+$GLOBALS['wfc_test_settings_errors'] = $wfc_h_errs_saved;
 unset( $GLOBALS['wfc_test_filters']['workflow_captain_settings_fields_v1'], $GLOBALS['wfc_test_options']['addon_opts'], $GLOBALS['wfc_test_options']['addon_other'] );
 add_filter( 'workflow_captain_settings_fields_v1', static fn( $f, $t ) => 'broken' );
 check( 'SET-WC-02 add-on fields: a filter result that is no list gives no fields', array() === SettingsExtras::fields( 'general' ) );
