@@ -9,7 +9,8 @@
  * and optionally sources (origin of events and actions), timezone and locale (schedule preview), focusNode (jump from
  * a run step to its node), conditions ({maxDepth, maxRules} of Engine\Conditions), violations (node ID => codes the
  * server reported at the last check; their sentences come as i18n "violation:<code>") and selectNode (node to select
- * after "Show in editor" in the notice of the last check; links with data-wfc-select are handled without a reload).
+ * after "Show in editor" in the notice of the last check; links with data-wfc-select are handled without a reload) and
+ * noAction (node ID => {action, text}: text for an action node whose action is not available, contract 0.5.0).
  */
 ( function () {
 	'use strict';
@@ -576,7 +577,9 @@
 					add( 'schedule', this.t( 'nextNone', 'No dates: the schedule is incomplete.' ) );
 				}
 			} else if ( 'action' === n.type && ! this.config.actions.some( ( x ) => x.key === n.action ) ) {
-				add( 'action', this.t( 'problemAction', 'Action not available: the provider is missing or not active.' ) );
+				// Text of an add-on for this node and action (workflow_captain_action_unavailable_text_v1, contract 0.5.0).
+				const own = ( this.config.noAction || {} )[ n.id ];
+				add( 'action', own && own.action === ( n.action || '' ) && 'string' === typeof own.text && own.text ? own.text : this.t( 'problemAction', 'Action not available: the provider is missing or not active.' ) );
 			} else if ( 'condition' === n.type ) {
 				const texts = {
 					'condition:invalid_group': this.t( 'problemGroup', 'A group is empty or has no operator.' ),

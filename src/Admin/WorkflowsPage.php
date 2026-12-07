@@ -141,6 +141,9 @@ final class WorkflowsPage {
 			'timezone'   => \WorkflowCaptain\Settings::timezone(),
 			'locale'     => str_replace( '_', '-', get_user_locale() ),
 			'focusNode'  => 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $node ) ? $node : null,
+			// Text per action node whose action is not available, from workflow_captain_action_unavailable_text_v1.
+			'noAction'   => self::unavailable_actions( $this->plugin->engine()->store()->get_workflow( absint( wp_unslash( $_GET['edit'] ) ) ), array_column( $actions, 'key' ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+
 			// Limits of conditions, so the form offers "+ Gruppe" only as deep as the engine allows (condition:too_deep).
 			'conditions' => array(
 		'maxDepth' => \WorkflowCaptain\Engine\Conditions::MAX_DEPTH,
@@ -343,6 +346,40 @@ final class WorkflowsPage {
 		return array() === $out ? new \stdClass() : $out;
 	}
 
+	/**
+	 * Text for each action node of the draft whose action is not registered, for the editor (contract 0.5.0): node ID
+	 * => {action, text}. The editor uses the text only while the node keeps that action; an empty object when none.
+	 *
+	 * @param array<string,mixed>|null $workflow  The workflow (draft graph), or null.
+	 * @param string[]                 $available Keys of the registered actions.
+	 * @return array<string,array{action:string,text:string}>|\stdClass
+	 */
+	public static function unavailable_actions( ?array $workflow, array $available ) {
+		$out   = array();
+		$graph = is_array( $workflow['draft'] ?? null ) ? $workflow['draft'] : array();
+		foreach ( (array) ( $graph['nodes'] ?? array() ) as $n ) {
+			if ( ! is_array( $n ) || 'action' !== ( $n['type'] ?? '' ) || ! is_string( $n['id'] ?? null ) || 1 !== preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $n['id'] ) ) {
+				continue;
+			}
+			$type = is_string( $n['action'] ?? null ) ? $n['action'] : '';
+			if ( in_array( $type, $available, true ) ) {
+				continue;
+			}
+			$out[ $n['id'] ] = array(
+				'action' => $type,
+				'text'   => ViolationTexts::action_unavailable(
+					$type,
+					array(
+						'where'       => 'editor',
+						'workflow_id' => (int) ( $workflow['id'] ?? 0 ),
+						'node_id'     => $n['id'],
+					)
+				),
+			);
+		}
+		return array() === $out ? new \stdClass() : $out;
+	}
+
 	/** Readable sentence for a code that blocks saving, importing or publishing (final review P5-2); null when unknown. */
 	public static function violation_text( string $code ): ?string {
 		return ViolationTexts::text( $code );
@@ -383,6 +420,17 @@ final class WorkflowsPage {
 				$name = '' === $kind ? $node : $kind . ( '' === $what ? '' : ' ' . $what );
 				/* translators: 1: node ID, 2: kind of node, e.g. "Action notify.admin" */
 				$line .= '<strong>' . esc_html( is_array( $n ) ? sprintf( __( 'Node “%1$s” (%2$s):', 'workflow-captain' ), $node, $name ) : sprintf( /* translators: %s: node ID */ __( 'Node “%s”:', 'workflow-captain' ), $node ) ) . '</strong> ';
+				if ( 'unknown_action' === ViolationTexts::rule( $code ) ) {
+					// An add-on may say what the action needs (contract 0.5.0).
+					$text = ViolationTexts::action_unavailable(
+						is_array( $n ) ? (string) ( $n['action'] ?? '' ) : '',
+						array(
+							'where'       => 'notice',
+							'workflow_id' => $workflow_id,
+							'node_id'     => $node,
+						)
+					);
+				}
 			}
 			$line .= null === $text ? '<code>' . esc_html( $code ) . '</code>' : esc_html( $text ) . ' <code>' . esc_html( ViolationTexts::rule( $code ) ) . '</code>';
 			if ( null !== $node && $workflow_id > 0 && is_array( $graph ) && null !== Graph::node( $graph, $node ) ) {
@@ -1068,7 +1116,7 @@ final class WorkflowsPage {
 		$meta[ __( 'Started', 'workflow-captain' ) ]  = Time::html( $run['created_at'] );
 		$meta[ in_array( $run['state'], EngineStore::RUN_OPEN, true ) ? __( 'Last modified', 'workflow-captain' ) : __( 'Ended', 'workflow-captain' ) ] = Time::html( $run['updated_at'] );
 		if ( '' !== (string) $run['last_error'] ) {
-			$meta[ __( 'Reason', 'workflow-captain' ) ] = self::reason_html( $run['last_error'] );
+			$meta[ __( 'Reason', 'workflow-captain' ) ] = self::reason_html( $run['last_error'], self::reason_context( $run, $version, self::error_node( $store->steps_for_run( $run['id'] ), (string) $run['last_error'] ) ) );
 		}
 		if ( self::held_by_pause( $run, $wf ) ) {
 			$meta[ __( 'Held', 'workflow-captain' ) ] = esc_html__( 'Held: the workflow is paused. Its open steps continue when the workflow is resumed.', 'workflow-captain' );
@@ -1123,7 +1171,7 @@ final class WorkflowsPage {
 					)
 				)
 			) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $row['node'] ) ) . ')</span></a>' : '';
-			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . self::reason_html( $row['error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html(), skip_text() and reason_html() escape.
+			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . self::reason_html( $row['error'], self::reason_context( $run, $version, (string) $row['node'] ) ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html(), skip_text() and reason_html() escape.
 			if ( in_array( $step['state'], array( EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED ), true ) && current_user_can( 'retry_workflow_runs' ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="workflow_captain_run"><input type="hidden" name="run" value="' . (int) $run['id'] . '"><input type="hidden" name="step" value="' . (int) $step['id'] . '">';
 				wp_nonce_field( 'workflow_captain_run_' . (int) $run['id'] );
@@ -1333,8 +1381,11 @@ final class WorkflowsPage {
 	/**
 	 * Reason of a run or error of a step in words, with the code kept as extra information (final review P5-5): codes
 	 * like mail_failed were only shown raw. Unknown codes are shown as code only; empty gives an empty string.
+	 *
+	 * @param array<string,mixed> $context For action_unavailable (contract 0.5.0): action_type, workflow_id, run_id and
+	 *                                     node_id, handed to workflow_captain_action_unavailable_text_v1 (where "run").
 	 */
-	public static function reason_html( ?string $code ): string {
+	public static function reason_html( ?string $code, array $context = array() ): string {
 		$code = (string) $code;
 		if ( '' === $code ) {
 			return '';
@@ -1367,8 +1418,44 @@ final class WorkflowsPage {
 				$texts[ $code ] = $permanent_text;
 			}
 		}
+		if ( 'action_unavailable' === $code ) {
+			// An add-on may say what the action needs (contract 0.5.0).
+			$texts[ $code ] = ViolationTexts::action_unavailable( (string) ( $context['action_type'] ?? '' ), array( 'where' => 'run' ) + $context, $texts[ $code ] );
+		}
 		$text = $texts[ $code ] ?? ( str_starts_with( $code, 'exception:' ) ? __( 'Unexpected error in the action.', 'workflow-captain' ) : '' );
 		return ( '' === $text ? '' : esc_html( $text ) . ' ' ) . '<code>' . esc_html( $code ) . '</code>';
+	}
+
+	/**
+	 * Context of a reason in the run view for reason_html(): workflow, run, node and, when the node is an action of the
+	 * run's version, its action type (contract 0.5.0).
+	 *
+	 * @param array<string,mixed>      $run     The run.
+	 * @param array<string,mixed>|null $version Its published version, or null.
+	 */
+	public static function reason_context( array $run, ?array $version, string $node ): array {
+		$n = '' !== $node && is_array( $version['graph'] ?? null ) ? Graph::node( $version['graph'], $node ) : null;
+		return array(
+			'action_type' => is_array( $n ) && 'action' === ( $n['type'] ?? '' ) && is_string( $n['action'] ?? null ) ? $n['action'] : '',
+			'workflow_id' => (int) ( $run['workflow_id'] ?? 0 ),
+			'run_id'      => (int) ( $run['id'] ?? 0 ),
+			'node_id'     => $node,
+		);
+	}
+
+	/**
+	 * Node of the last step whose error is $code, '' when none.
+	 *
+	 * @param array<int,array<string,mixed>> $steps From EngineStore::steps_for_run().
+	 */
+	public static function error_node( array $steps, string $code ): string {
+		$node = '';
+		foreach ( $steps as $step ) {
+			if ( '' !== $code && $code === (string) ( $step['last_error'] ?? '' ) ) {
+				$node = (string) ( $step['node_id'] ?? '' );
+			}
+		}
+		return $node;
 	}
 
 	/**

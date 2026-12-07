@@ -602,6 +602,26 @@ function check( label, ok ) {
 	check( 'P5 N1 a link to a node that is gone is followed as a normal link', ( await page3.evaluate( () => location.search ) ).includes( 'select=gone' ) );
 	fs.unlinkSync( file3 );
 
+	// Contract 0.5.0: an add-on's text for a node whose action is not available (workflow_captain_action_unavailable_text_v1),
+	// used only while the node keeps that action; other unavailable nodes keep the core's text. Shown as text, never as HTML.
+	const page4 = await browser.newPage();
+	page4.on( 'pageerror', ( e ) => errors.push( e.message ) );
+	const config4 = Object.assign( {}, config, { focusNode: null, violations: {}, i18n: { problemAction: 'Core: not available.' }, noAction: { hook: { action: 'webhook.send', text: 'Needs <b>Pro</b>.' }, other: { action: 'something.else', text: 'Wrong action.' } } } );
+	const graph4 = {
+		nodes: [ { id: 't', type: 'trigger', event: 'pass.ticket.checked_in' }, { id: 'hook', type: 'action', action: 'webhook.send', config: {} }, { id: 'other', type: 'action', action: 'n8n.send', config: {} }, { id: 'e', type: 'end' } ],
+		edges: [ { from: 't', to: 'hook' }, { from: 'hook', to: 'other' }, { from: 'other', to: 'e' } ],
+	};
+	const file4 = path.join( os.tmpdir(), 'wfc-builder-test4-' + process.pid + '.html' );
+	fs.writeFileSync( file4, html.replace( JSON.stringify( graph ), JSON.stringify( graph4 ) ).replace( JSON.stringify( config ), JSON.stringify( config4 ) ) );
+	await page4.goto( 'file://' + file4 );
+	const labels4 = await page4.evaluate( () => ( {
+		hook: document.querySelector( '.wfc-node[data-id="hook"]' ).getAttribute( 'aria-label' ),
+		other: document.querySelector( '.wfc-node[data-id="other"]' ).getAttribute( 'aria-label' ),
+		bold: document.querySelectorAll( '.wfc-node b, .wfc-linear b' ).length,
+	} ) );
+	check( 'contract 0.5.0: the text of the add-on for an unavailable action, as text; another action keeps the core text', labels4.hook.includes( 'Needs <b>Pro</b>.' ) && ! labels4.hook.includes( 'Core: not available.' ) && labels4.other.includes( 'Core: not available.' ) && ! labels4.other.includes( 'Wrong action.' ) && 0 === labels4.bold );
+	fs.unlinkSync( file4 );
+
 	check( 'no JavaScript errors', 0 === errors.length );
 	if ( errors.length ) {
 		console.log( errors );
