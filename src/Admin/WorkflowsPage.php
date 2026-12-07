@@ -110,10 +110,10 @@ final class WorkflowsPage {
 		$events = $this->available_events();
 		$dry    = isset( $_GET['dryrun'] ) ? get_transient( 'workflow_captain_dryrun_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		$path   = is_array( $dry ) ? array_column( $dry['result']['path'], 'node' ) : array();
-		$fields = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json' ), true );
+		$fields = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file (plugin data or PHP's temp file of the upload), not a URL.
 		// Fields of enabled own connectors, from their manifests, in the same format (WF-CONNECTOR-10).
 		$fields = array_merge( is_array( $fields ) ? $fields : array(), $this->plugin->connectors()->builder_fields(), \WorkflowCaptain\Engine\InboundTriggers::builder_fields() );
-		$mails  = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/core-mails.json' ), true );
+		$mails  = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/core-mails.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file (plugin data or PHP's temp file of the upload), not a URL.
 		// Jump from a run step to its node (docs/UI-ENTWUERFE.md, section 5); node IDs as Graph allows them.
 		$node   = isset( $_GET['node'] ) ? (string) wp_unslash( $_GET['node'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
 		$select = isset( $_GET['select'] ) ? (string) wp_unslash( $_GET['select'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
@@ -343,7 +343,7 @@ final class WorkflowsPage {
 	 * @param array<int,mixed> $codes
 	 * @param array|null       $graph Draft of the workflow, for the kind of each node.
 	 */
-	public static function violation_notice( array $codes, ?array $graph, int $workflow_id, string $do ): string {
+	public static function violation_notice( array $codes, ?array $graph, int $workflow_id, string $do ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.doFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$heads = array(
 			'save'   => __( 'Saved as draft. It cannot be published until these points are fixed:', 'workflow-captain' ),
 			'import' => $workflow_id > 0 ? __( 'Imported as draft. It cannot be published until these points are fixed:', 'workflow-captain' ) : __( 'The file could not be imported:', 'workflow-captain' ),
@@ -408,8 +408,8 @@ final class WorkflowsPage {
 			$event   = 'woocommerce.order.paid';
 			$subject = __( 'Order {{subject.id}} paid', 'workflow-captain' );
 			$message = __( 'Order {{subject.id}} of {{data.total_minor|money}} was paid on {{occurred_at|date}} via {{data.payment_method}}.', 'workflow-captain' );
-		} elseif ( in_array( 'wordpress.user.registered', $events, true ) ) {
-			$event   = 'wordpress.user.registered';
+		} elseif ( in_array( 'wordpress.user.registered', $events, true ) ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- the product slug and event type id "wordpress", not the brand name.
+			$event   = 'wordpress.user.registered'; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- the product slug and event type id "wordpress", not the brand name.
 			$subject = __( 'New user {{subject.id}}', 'workflow-captain' );
 			$message = __( 'User {{subject.id}} registered on {{occurred_at|date}}.', 'workflow-captain' );
 		} else {
@@ -616,7 +616,7 @@ final class WorkflowsPage {
 		}
 		$json = '';
 		if ( ! empty( $_FILES['file']['tmp_name'] ) && is_uploaded_file( $_FILES['file']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- read only, size-limited, decoded and validated.
-			$json = (string) file_get_contents( $_FILES['file']['tmp_name'], false, null, 0, \WorkflowCaptain\Engine\Transfer::MAX_BYTES + 1 ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$json = (string) file_get_contents( $_FILES['file']['tmp_name'], false, null, 0, \WorkflowCaptain\Engine\Transfer::MAX_BYTES + 1 ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- PHP's temp file of this upload (is_uploaded_file above), a local file, not a URL.
 		}
 		$result = \WorkflowCaptain\Engine\Transfer::import( $json, $this->plugin->workflows() );
 		set_transient(

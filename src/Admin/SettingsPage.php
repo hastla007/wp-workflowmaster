@@ -765,10 +765,10 @@ final class SettingsPage {
 	public function handle_import(): void {
 		self::guard( 'workflow_captain_settings_import' );
 		$key = 'workflow_captain_settings_import_' . get_current_user_id();
-		if ( isset( $_POST['confirm'] ) ) {
+		if ( isset( $_POST['confirm'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
 			$preview = get_transient( $key );
 			delete_transient( $key );
-			if ( isset( $_POST['discard'] ) ) {
+			if ( isset( $_POST['discard'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
 				add_settings_error( Settings::OPTION, 'wfc-import', __( 'Import discarded. Nothing was changed.', 'workflow-captain' ), 'info' );
 			} elseif ( ! is_array( $preview ) || ! isset( $preview['values'] ) ) {
 				// The preview lives 15 minutes; "Übernehmen" after that must not read as a discard by the operator.
@@ -779,7 +779,7 @@ final class SettingsPage {
 				add_settings_error( Settings::OPTION, 'wfc-import', sprintf( _n( '%d setting applied. You can undo this for 30 days, until the next import or reset.', '%d settings applied. You can undo this for 30 days, until the next import or reset.', count( $changed ), 'workflow-captain' ), count( $changed ) ), 'success' );
 			}
 		} else {
-			$text   = self::uploaded_text( $_FILES['settings_file'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only PHP's temp file of this upload is read (is_uploaded_file), its content is checked by parse().
+			$text   = self::uploaded_text( $_FILES['settings_file'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only PHP's temp file of this upload is read (is_uploaded_file), its content is checked by parse(). Nonce checked by guard() (check_admin_referer) at the start of this handler.
 			$parsed = \WorkflowCaptain\SettingsTransfer::parse( $text );
 			if ( array() !== $parsed['errors'] ) {
 				$messages = array();
@@ -841,7 +841,7 @@ final class SettingsPage {
 	/** Resets one tab or all settings on the server, with a backup for undo (SET-WC-23). */
 	public function handle_reset(): void {
 		self::guard( 'workflow_captain_settings_reset' );
-		$tab     = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';
+		$tab     = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
 		$tab     = in_array( $tab, self::RESET_TABS, true ) ? $tab : '';
 		$changed = \WorkflowCaptain\SettingsTransfer::apply( \WorkflowCaptain\SettingsTransfer::reset_values( '' === $tab ? null : $tab ), 'reset' );
 		/* translators: %d: number of changed settings */
@@ -933,8 +933,8 @@ final class SettingsPage {
 	/** Applies the values of a country profile the operator selected (SET-WC-17). */
 	public function handle_profile(): void {
 		self::guard( 'workflow_captain_settings_profile' );
-		$profile = isset( $_POST['profile'] ) ? strtoupper( sanitize_key( wp_unslash( $_POST['profile'] ) ) ) : '';
-		$keys    = isset( $_POST['keys'] ) && is_array( $_POST['keys'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['keys'] ) ) : array();
+		$profile = isset( $_POST['profile'] ) ? strtoupper( sanitize_key( wp_unslash( $_POST['profile'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
+		$keys    = isset( $_POST['keys'] ) && is_array( $_POST['keys'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['keys'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
 		if ( array() === $keys ) {
 			add_settings_error( Settings::OPTION, 'wfc-profile', __( 'No value selected. Nothing was changed.', 'workflow-captain' ), 'info' );
 		} else {

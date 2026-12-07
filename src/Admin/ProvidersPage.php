@@ -112,7 +112,7 @@ final class ProvidersPage {
 	}
 
 	private function render_test( string $type ): void {
-		$fields = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json' ), true );
+		$fields = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file of the plugin, not a URL.
 		$types  = is_array( $fields[ $type ] ?? null ) ? $fields[ $type ] : array();
 		$report = self::test_event( $type, $types, $this->plugin->engine()->store(), $this->plugin->engine()->actions() );
 		/* translators: %s: event type */
