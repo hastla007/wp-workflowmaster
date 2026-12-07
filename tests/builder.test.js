@@ -99,6 +99,15 @@ function check( label, ok ) {
 	const file = path.join( os.tmpdir(), 'wfc-builder-test-' + process.pid + '.html' );
 	fs.writeFileSync( file, html );
 	await page.goto( 'file://' + file );
+	// Screen reader protocol F7: the live region is in the page before its first message, which comes a moment later.
+	check( 'F7 the live region exists at page load and is still empty then', await page.$eval( '[aria-live]', ( x ) => '' === x.textContent ) );
+	// announce() empties the region and fills it a moment later: read the final text.
+	const liveText = async ( p ) => {
+		const pg = p || page;
+		await pg.waitForTimeout( 150 );
+		await pg.waitForFunction( () => '' !== document.querySelector( '[aria-live]' ).textContent, null, { timeout: 3000 } ).catch( () => {} );
+		return pg.$eval( '[aria-live]', ( x ) => x.textContent );
+	};
 	const graphNow = async () => JSON.parse( await page.$eval( '#wfc-graph', ( t ) => t.value ) );
 	const nodeX = async ( id ) => ( await graphNow() ).nodes.find( ( n ) => id === n.id ).x;
 	const focused = () => page.evaluate( () => {
@@ -116,7 +125,7 @@ function check( label, ok ) {
 	const tipT = await page.$eval( '.wfc-node[data-id="t"] title', ( x ) => x.textContent );
 	check( 'node tooltip names the contract version and the ID', tipT.includes( 'Contract 1.0' ) && tipT.includes( 'ID: t' ) );
 	check( 'node from the run is marked and selected', 1 === ( await page.$$( '.wfc-node.is-focus.is-selected[data-id="mail"]' ) ).length );
-	check( 'jump to the node is announced in the live region', ( await page.$eval( '[aria-live]', ( x ) => x.textContent ) ).includes( 'Node from the run highlighted' ) );
+	check( 'jump to the node is announced in the live region', ( await liveText() ).includes( 'Node from the run highlighted' ) );
 	check( 'inspector names origin, plugin and contract version', ( await page.$eval( '.wfc-origin', ( x ) => x.textContent ) ).includes( 'Origin: Workflow Captain 0.2.0, Contract 1.0' ) && 1 === ( await page.$$( '.wfc-focus-note' ) ).length );
 	check( 'linear view marks the step from the run', 'step' === await page.$eval( '.wfc-linear li.is-focus', ( x ) => x.getAttribute( 'aria-current' ) ) );
 
@@ -292,7 +301,7 @@ function check( label, ok ) {
 	check( 'language version: changing the locale renames the version', '["de_DE"]' === JSON.stringify( Object.keys( await versionsNow() ) ) );
 	await page.fill( '.wfc-version-locale', 'deutsch' );
 	await page.press( '.wfc-version-locale', 'Tab' );
-	check( 'language version: an invalid locale is marked and announced, the version keeps its key', 'true' === await page.$eval( '.wfc-version-locale', ( x ) => x.getAttribute( 'aria-invalid' ) ) && '["de_DE"]' === JSON.stringify( Object.keys( await versionsNow() ) ) && 'Ungültige Sprache.' === await page.$eval( '[aria-live]', ( x ) => x.textContent ) );
+	check( 'language version: an invalid locale is marked and announced, the version keeps its key', 'true' === await page.$eval( '.wfc-version-locale', ( x ) => x.getAttribute( 'aria-invalid' ) ) && '["de_DE"]' === JSON.stringify( Object.keys( await versionsNow() ) ) && 'Ungültige Sprache.' === await liveText() );
 	await page.fill( '.wfc-version-message', 'Hallo {{subject.id}}' );
 	await page.press( '.wfc-version-message', 'Tab' );
 	await page.waitForTimeout( 50 );
@@ -317,7 +326,7 @@ function check( label, ok ) {
 	check( 'schedule preview lists three Wednesdays at 08:00 in the site time zone', 3 === next.length && next.every( ( [ , text ] ) => text.startsWith( 'Mi' ) && text.endsWith( '08:00' ) ) );
 	check( 'schedule preview has machine-readable times and a label', next.every( ( [ iso ] ) => /^\d{4}-\d\d-\d\dT0[67]:00:00Z$/.test( iso ) ) && 'wfc-next-label' === await page.$eval( '.wfc-next', ( x ) => x.getAttribute( 'aria-labelledby' ) ) );
 	check( 'schedule form names the last fired time with a link to the runs', '2026-11-16T06:30:00Z' === await page.$eval( '.wfc-last-fired time', ( x ) => x.getAttribute( 'datetime' ) ) && ( await page.$eval( '.wfc-last-fired', ( x ) => x.textContent ) ).startsWith( 'Last triggered: Mo., 16.11.2026, 07:30' ) && 1 === ( await page.$$( '.wfc-last-fired a[href*="workflow=3"]' ) ).length );
-	check( 'schedule change announces the next due time', ( await page.$eval( '[aria-live]', ( x ) => x.textContent ) ).startsWith( 'Next date:' ) );
+	check( 'schedule change announces the next due time', ( await liveText() ).startsWith( 'Next date:' ) );
 	check( 'schedule trigger summarises the schedule on the node', 'weekly Wednesday 08:00' === await page.$eval( '.wfc-node[data-id="t"] .wfc-node-sub', ( x ) => x.textContent ) );
 	await page.selectOption( '.wfc-schedule-frequency', 'monthly' );
 	sched = ( await graphNow() ).nodes.find( ( n ) => 't' === n.id ).schedule;
@@ -342,7 +351,7 @@ function check( label, ok ) {
 	await page.dragAndDrop( 'button[data-type="action"]', '.wfc-canvas', { targetPosition: { x: 522, y: 263 } } );
 	const dropped = ( await graphNow() ).nodes.find( ( n ) => 'action1' === n.id );
 	check( 'dragging "+ Action" onto the canvas adds the node where it was dropped, without hiding another', !! dropped && spot[ 0 ] === dropped.x && spot[ 1 ] === dropped.y && 230 === dropped.y );
-	check( 'dropped node has the focus and is announced', 'g#action1' === await focused() && ( await page.$eval( '[aria-live]', ( x ) => x.textContent ) ).startsWith( 'Node added' ) );
+	check( 'dropped node has the focus and is announced', 'g#action1' === await focused() && ( await liveText() ).startsWith( 'Node added' ) );
 	await page.keyboard.press( 'ArrowDown' );
 	check( 'dropped node moves with the arrow keys', 240 === ( await graphNow() ).nodes.find( ( n ) => 'action1' === n.id ).y );
 	await page.keyboard.press( 'Delete' );
@@ -360,7 +369,54 @@ function check( label, ok ) {
 	await page.focus( 'button[data-type="delay"]' );
 	await page.keyboard.press( 'Enter' );
 	check( 'focus: after adding from the palette the new node has the focus', 'g#delay1' === await focused() );
-	check( 'live region survives the rebuild and announces the new node', await live.evaluate( ( n ) => n.isConnected && n.textContent.includes( 'Delay' ) ) );
+	check( 'live region survives the rebuild and announces the new node', await live.evaluate( ( n ) => n.isConnected ) && ( await liveText() ).includes( 'Delay' ) );
+	// F7: the same message twice in a row is a change both times (emptied, then filled).
+	const liveSteps = await page.evaluate( () => new Promise( ( resolve ) => {
+		const region = document.querySelector( '[aria-live]' );
+		const seen = [];
+		const watch = new MutationObserver( () => seen.push( region.textContent ) );
+		watch.observe( region, { childList: true, characterData: true, subtree: true } );
+		const b = window.workflowCaptainBuilderInstance;
+		b.announce( 'Same.' );
+		setTimeout( () => b.announce( 'Same.' ), 200 );
+		setTimeout( () => {
+			watch.disconnect();
+			resolve( seen );
+		}, 450 );
+	} ) );
+	check( 'F7 the same message twice is said twice (' + JSON.stringify( liveSteps ) + ')', 2 === liveSteps.filter( ( x ) => 'Same.' === x ).length && 'Same.' === liveSteps[ liveSteps.length - 1 ] );
+	// F8: the key help says how to pass the keys on in browse mode / Quick Nav.
+	check( 'F8 the key help names the focus mode of NVDA and Quick Nav of VoiceOver', ( await page.$eval( '#wfc-node-keys', ( x ) => x.textContent ) ).includes( 'NVDA+Space' ) && ( await page.$eval( '#wfc-node-keys', ( x ) => x.textContent ) ).includes( 'Quick Nav' ) && ( await page.$eval( '#wfc-node-keys', ( x ) => x.textContent ) ).includes( 'Escape cancels' ) );
+	// F5: the connect mode is shown on the node it starts from and in a bar, and Escape, Enter on the same node or the
+	// cancel button end it with a message.
+	const connectState = () => page.evaluate( () => ( {
+		source: Array.from( document.querySelectorAll( '.wfc-node.is-connect-source' ) ).map( ( g ) => g.getAttribute( 'data-id' ) ),
+		name: document.querySelector( '.wfc-node[data-id="mail"]' ).getAttribute( 'aria-label' ),
+		bar: document.querySelector( '.wfc-connect-state' ) ? document.querySelector( '.wfc-connect-state' ).textContent : null,
+		mode: window.workflowCaptainBuilderInstance.connectFrom,
+	} ) );
+	const edgesBefore = JSON.stringify( ( await graphNow() ).edges );
+	await page.focus( '.wfc-node[data-id="mail"]' );
+	await page.keyboard.press( 'c' );
+	let cs = await connectState();
+	check( 'F5 after C the node is marked as the start, in its name too, and a bar names it', 'mail' === cs.mode && '["mail"]' === JSON.stringify( cs.source ) && cs.name.includes( 'start of the connection' ) && null !== cs.bar && cs.bar.includes( 'Connecting from “Nachricht an Betreiber”' ) && 'g#mail' === await focused() && ( await liveText() ).startsWith( 'Choose a target.' ) );
+	await page.keyboard.press( 'Escape' );
+	cs = await connectState();
+	check( 'F5 Escape cancels: no mark, no bar, focus stays on the node, announced', null === cs.mode && 0 === cs.source.length && null === cs.bar && ! cs.name.includes( 'start of the connection' ) && 'g#mail' === await focused() && 'Connecting cancelled.' === await liveText() );
+	await page.keyboard.press( 'c' );
+	await page.keyboard.press( 'Enter' );
+	cs = await connectState();
+	check( 'F5 Enter on the same node cancels with a message instead of keeping the mode', null === cs.mode && null === cs.bar && 'g#mail' === await focused() && 'Connecting cancelled.' === await liveText() );
+	await page.keyboard.press( 'c' );
+	await page.click( '.wfc-connect-cancel' );
+	cs = await connectState();
+	check( 'F5 the cancel button in the bar ends the mode too', null === cs.mode && null === cs.bar && edgesBefore === JSON.stringify( ( await graphNow() ).edges ) );
+	await page.focus( '.wfc-node[data-id="mail"]' );
+	await page.keyboard.press( 'Enter' );
+	check( 'F6 Enter on a node moves the focus to the first field of the inspector', await page.evaluate( () => document.activeElement === document.querySelector( '.wfc-inspector select, .wfc-inspector input:not([type="hidden"])' ) && document.activeElement.closest( '.wfc-inspector' ) && 'Nachricht an Betreiber' === document.querySelector( '.wfc-inspector h3' ).textContent ) );
+	await page.focus( '.wfc-node[data-id="e"]' );
+	await page.keyboard.press( 'Enter' );
+	check( 'F6 Enter on a node without fields moves the focus to the inspector heading', 'h3.' === await focused() );
 	await page.focus( '.wfc-node[data-id="mail"]' );
 	await page.keyboard.press( 'Enter' );
 	await page.focus( '.wfc-inspector input[type="text"]' );
@@ -512,7 +568,7 @@ function check( label, ok ) {
 	const page3 = await browser.newPage();
 	page3.on( 'pageerror', ( e ) => errors.push( e.message ) );
 	const config3 = Object.assign( {}, config2, { selectNode: null } );
-	const notice = '<div class="notice"><a id="go" data-wfc-select="mail" href="?page=wfc&edit=3&select=mail">Show in editor<span class="screen-reader-text"> (node mail)</span></a> <a id="gone" data-wfc-select="gone" href="?page=wfc&edit=3&select=gone">Show in editor</a></div>';
+	const notice = '<div class="notice" id="wfc-check-notice" tabindex="-1" data-wfc-focus><a id="go" data-wfc-select="mail" href="?page=wfc&edit=3&select=mail">Show in editor<span class="screen-reader-text"> (node mail)</span></a> <a id="gone" data-wfc-select="gone" href="?page=wfc&edit=3&select=gone">Show in editor</a></div>';
 	const file3 = path.join( os.tmpdir(), 'wfc-builder-test3-' + process.pid + '.html' );
 	fs.writeFileSync( file3, html.replace( '<body>', '<body>' + notice ).replace( JSON.stringify( graph ), JSON.stringify( graph2 ) ).replace( JSON.stringify( config ), JSON.stringify( config3 ) ) );
 	await page3.goto( 'file://' + file3 + '?page=wfc&edit=3' );
@@ -520,6 +576,8 @@ function check( label, ok ) {
 		window.wfcMarker = 1;
 	} );
 	check( 'P5 N1 without "select" no node is selected', 0 === ( await page3.$$( '.wfc-node.is-selected' ) ).length );
+	await page3.waitForFunction( () => document.activeElement && 'wfc-check-notice' === document.activeElement.id, null, { timeout: 2000 } ).catch( () => {} );
+	check( 'F1 the notice of the last check gets the focus after the load', await page3.evaluate( () => 'wfc-check-notice' === document.activeElement.id ) );
 	await page3.click( '#go' );
 	const after = await page3.evaluate( () => ( {
 		marker: window.wfcMarker,
