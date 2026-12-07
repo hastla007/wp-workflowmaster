@@ -115,6 +115,9 @@ phase_setup() {
 	wpn option update woocommerce_onboarding_profile '{"skipped":true}' --format=json >/dev/null 2>&1
 	wpn rewrite structure '/%postname%/' >/dev/null 2>&1
 	wpn plugin activate woocommerce wp-license workflow-captain 2>&1 | grep -E 'Error|Fatal' || true
+	# WP-CLI 3.0 loads `wp plugin` in the admin context: WooCommerce would redirect to its setup wizard and end the next
+	# WP-CLI process silently (exit 0). Clear the redirect after every activation.
+	wpn transient delete _wc_activation_redirect >/dev/null 2>&1 || true
 	key=$(wpn wplc signing-key --field=public_key 2>/dev/null | tail -1)
 	echo "<?php define( 'WORKFLOW_CAPTAIN_PRO_LICENSE_PUBLIC_KEYS', '$key' );" > "$ROOT/logs/n8n-keys.php"
 	wpn plugin activate workflow-captain-pro 2>&1 | grep -E 'Error|Fatal' || true

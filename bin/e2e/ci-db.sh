@@ -62,6 +62,9 @@ install() {
 	wp core install --url="$E2E_URL" --title="Workflow Captain CI" --admin_user=admin --admin_password=admin-e2e-pass --admin_email=admin@example.test --skip-email >/dev/null || return 1
 	wp option update timezone_string Europe/Berlin >/dev/null
 	wp plugin install woocommerce --version="$WC_VERSION" --activate >/dev/null || return 1
+	# WP-CLI 3.0 loads `wp plugin` in the admin context: WooCommerce would redirect to its setup wizard and end the next
+	# WP-CLI process silently (exit 0). Clear the redirect after every activation.
+	wp transient delete _wc_activation_redirect >/dev/null 2>&1 || true
 	wp option update woocommerce_currency EUR >/dev/null
 	wp option update woocommerce_default_country 'DE:BE' >/dev/null
 	wp option update woocommerce_onboarding_profile '{"skipped":true}' --format=json >/dev/null
