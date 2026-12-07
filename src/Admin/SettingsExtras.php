@@ -180,12 +180,12 @@ final class SettingsExtras {
 	}
 
 	/** Output of a WordPress function that prints (settings_fields, submit_button); empty where it does not exist. */
-	private static function capture( string $fn, ...$args ): string {
-		if ( ! function_exists( $fn ) ) {
+	private static function capture( string $function_name, ...$args ): string {
+		if ( ! function_exists( $function_name ) ) {
 			return '';
 		}
 		ob_start();
-		$fn( ...$args );
+		$function_name( ...$args );
 		return (string) ob_get_clean();
 	}
 

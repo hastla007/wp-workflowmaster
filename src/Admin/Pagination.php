@@ -21,7 +21,13 @@ final class Pagination {
 		$per_page = max( 1, $per_page );
 		$pages    = max( 1, (int) ceil( max( 0, $total ) / $per_page ) );
 		$paged    = min( max( 1, $paged ), $pages );
-		return array( 'total' => max( 0, $total ), 'per_page' => $per_page, 'pages' => $pages, 'paged' => $paged, 'offset' => ( $paged - 1 ) * $per_page );
+		return array(
+			'total'    => max( 0, $total ),
+			'per_page' => $per_page,
+			'pages'    => $pages,
+			'paged'    => $paged,
+			'offset'   => ( $paged - 1 ) * $per_page,
+		);
 	}
 
 	/** The requested page from the query string (`paged`, as in WP_List_Table). */
@@ -41,13 +47,13 @@ final class Pagination {
 		$url   = static fn( int $page ): string => esc_url( add_query_arg( $args + ( $page > 1 ? array( 'paged' => $page ) : array() ), admin_url( 'admin.php' ) ) );
 		$pages = $state['pages'];
 		$paged = $state['paged'];
-		$link  = static function ( string $class, int $page, string $sr, string $sign, bool $active ) use ( $url ): string {
+		$link  = static function ( string $css_class, int $page, string $sr, string $sign, bool $active ) use ( $url ): string {
 			if ( ! $active ) {
 				return '<span class="tablenav-pages-navspan button disabled" aria-hidden="true">' . $sign . '</span>';
 			}
-			return '<a class="' . $class . ' button" href="' . $url( $page ) . '"><span class="screen-reader-text">' . esc_html( $sr ) . '</span><span aria-hidden="true">' . $sign . '</span></a>';
+			return '<a class="' . $css_class . ' button" href="' . $url( $page ) . '"><span class="screen-reader-text">' . esc_html( $sr ) . '</span><span aria-hidden="true">' . $sign . '</span></a>';
 		};
-		$out  = '<nav class="tablenav bottom" aria-label="' . esc_attr( $label ) . '"><div class="tablenav-pages' . ( $pages <= 1 ? ' one-page' : '' ) . '">';
+		$out   = '<nav class="tablenav bottom" aria-label="' . esc_attr( $label ) . '"><div class="tablenav-pages' . ( $pages <= 1 ? ' one-page' : '' ) . '">';
 		/* translators: %s: number of entries */
 		$out .= '<span class="displaying-num">' . esc_html( sprintf( _n( '%s entry', '%s entries', $state['total'], 'workflow-captain' ), number_format_i18n( $state['total'] ) ) ) . '</span>';
 		$out .= '<span class="pagination-links">';

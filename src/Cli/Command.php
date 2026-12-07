@@ -33,7 +33,7 @@ final class Command {
 	public function status(): void {
 		$report = Plugin::instance()->diagnostics();
 		\WP_CLI::line( 'Plugin ' . WORKFLOW_CAPTAIN_VERSION . ', schema ' . (string) get_option( Install::DB_OPTION ) . ' (expected ' . WORKFLOW_CAPTAIN_DB_VERSION . '), adapter interface ' . WORKFLOW_CAPTAIN_CONTRACT_VERSION );
-		\WP_CLI::line( 'Adapters: ' . ( implode( ', ', $report['adapters']['registered'] ) ?: 'none' ) );
+		\WP_CLI::line( 'Adapters: ' . ( implode( ', ', $report['adapters']['registered'] ) ?: 'none' ) ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- an empty list prints "none".
 		foreach ( array( 'events', 'runs' ) as $group ) {
 			$parts = array();
 			foreach ( $report[ $group ] as $state => $count ) {
@@ -69,7 +69,13 @@ final class Command {
 	public function requeue( array $args ): void {
 		$id = (int) ( $args[0] ?? 0 );
 		if ( $id > 0 && Plugin::instance()->consumer()->requeue( $id ) ) {
-			\WorkflowCaptain\Audit::record( 'requeue', array( 'event' => $id, 'via' => 'wp-cli' ) );
+			\WorkflowCaptain\Audit::record(
+				'requeue',
+				array(
+					'event' => $id,
+					'via'   => 'wp-cli',
+				)
+			);
 			\WP_CLI::success( 'Requeued.' );
 			return;
 		}
@@ -88,7 +94,13 @@ final class Command {
 		$p = Plugin::instance();
 		$r = ( new \WorkflowCaptain\Consumer\Reconcile( $p->store(), $p->adapters(), $p->consumer() ) )->run( isset( $assoc['requeue'] ) );
 		if ( $r['requeued'] > 0 ) {
-			\WorkflowCaptain\Audit::record( 'requeue', array( 'events' => $r['requeued'], 'via' => 'wp-cli reconcile' ) );
+			\WorkflowCaptain\Audit::record(
+				'requeue',
+				array(
+					'events' => $r['requeued'],
+					'via'    => 'wp-cli reconcile',
+				)
+			);
 		}
 		\WP_CLI::line( sprintf( 'checked %d: %d still hold, %d changed at the provider, %d without adapter, %d errors, %d requeued', $r['checked'], $r['holds'], $r['changed'], $r['no_adapter'], $r['error'], $r['requeued'] ) );
 		if ( array() !== $r['changed_ids'] ) {
@@ -167,7 +179,7 @@ final class Command {
 		if ( ! is_readable( $file ) ) {
 			\WP_CLI::error( 'File not readable.' );
 		}
-		$result = \WorkflowCaptain\Engine\Transfer::import( (string) file_get_contents( $file ), Plugin::instance()->workflows() );
+		$result = \WorkflowCaptain\Engine\Transfer::import( (string) file_get_contents( $file ), Plugin::instance()->workflows() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file named by the operator on the command line, not a URL.
 		if ( ! $result['ok'] ) {
 			\WP_CLI::error( implode( ', ', $result['violations'] ) );
 		}
@@ -440,5 +452,4 @@ final class Command {
 		}
 		\WP_CLI::error( 'Unknown command. Use list, get, set, export, import, reset, undo or profile.' );
 	}
-
 }

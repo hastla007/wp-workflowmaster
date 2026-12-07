@@ -153,8 +153,8 @@ final class Formatter {
 				return $out;
 			}
 		}
-		list( $lang )   = self::parts( $locale );
-		$swiss          = self::swiss( $locale );
+		list( $lang )    = self::parts( $locale );
+		$swiss           = self::swiss( $locale );
 		list( , $group ) = self::separators( $locale );
 		// Amounts in Swiss French have a decimal point, unlike plain numbers there (CLDR, as ext-intl writes them).
 		$number = $swiss ? number_format( $major, $exp, '.', $group ) : self::number( $major, $exp, $locale );

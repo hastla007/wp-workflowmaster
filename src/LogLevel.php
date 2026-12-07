@@ -48,7 +48,7 @@ final class LogLevel {
 	 * @param mixed $old Old value (update) or option name (add).
 	 * @param mixed $new New value.
 	 */
-	public static function changed( $old, $new ): void {
+	public static function changed( $old, $new ): void { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.newFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$was = is_array( $old ) ? (int) ( $old['log_level'] ?? 0 ) : 0;
 		$is  = is_array( $new ) ? (int) ( $new['log_level'] ?? 0 ) : 0;
 		if ( self::DETAILED === $is && self::DETAILED !== $was ) {

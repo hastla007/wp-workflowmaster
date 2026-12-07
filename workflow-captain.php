@@ -38,11 +38,11 @@ define( 'WORKFLOW_CAPTAIN_PATH', plugin_dir_path( __FILE__ ) );
 
 // Own PSR-4 autoloader: the plugin needs no Composer at runtime.
 spl_autoload_register(
-	static function ( string $class ): void {
-		if ( ! str_starts_with( $class, 'WorkflowCaptain\\' ) ) {
+	static function ( string $class_name ): void {
+		if ( ! str_starts_with( $class_name, 'WorkflowCaptain\\' ) ) {
 			return;
 		}
-		$file = WORKFLOW_CAPTAIN_PATH . 'src/' . str_replace( '\\', '/', substr( $class, 16 ) ) . '.php';
+		$file = WORKFLOW_CAPTAIN_PATH . 'src/' . str_replace( '\\', '/', substr( $class_name, 16 ) ) . '.php';
 		if ( is_readable( $file ) ) {
 			require_once $file;
 		}

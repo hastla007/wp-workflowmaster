@@ -156,7 +156,7 @@ final class ForeignRuns {
 		}
 		// R-17.3: the user of the source site never crosses; the workflow ID of the source site means nothing here.
 		unset( $envelope['actor_user_id'], $envelope['caused_by_workflow_id'] );
-		$anchor = $store->ensure_anchor( $origin, $name, $now );
+		$anchor                   = $store->ensure_anchor( $origin, $name, $now );
 		list( $run_id, $created ) = $store->create_run(
 			array(
 				'workflow_id'   => $anchor,
@@ -171,7 +171,11 @@ final class ForeignRuns {
 			$now
 		);
 		$store->ensure_step( $run_id, $first, self::step_key( $key, $first ), $now, $now );
-		return array( 'run_id' => $run_id, 'created' => $created, 'anchor' => $anchor );
+		return array(
+			'run_id'  => $run_id,
+			'created' => $created,
+			'anchor'  => $anchor,
+		);
 	}
 
 	/**
@@ -181,7 +185,10 @@ final class ForeignRuns {
 	 */
 	public static function find( EngineStore $store, string $key ): ?array {
 		$run = $store->foreign_run( $key );
-		return null === $run ? null : array( 'run' => $run, 'steps' => $store->steps_for_run( (int) $run['id'] ) );
+		return null === $run ? null : array(
+			'run'   => $run,
+			'steps' => $store->steps_for_run( (int) $run['id'] ),
+		);
 	}
 
 	/**

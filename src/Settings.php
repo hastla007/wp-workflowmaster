@@ -182,6 +182,11 @@ final class Settings {
 	 */
 	public static function retention( $days, $group ): int {
 		$settings = self::get();
-		return array( 'finished' => $settings['retention_finished'], 'stuck' => $settings['retention_stuck'], 'runs' => $settings['retention_runs'], 'tags_notes' => $settings['retention_tags_notes'] )[ $group ] ?? (int) $days;
+		return array(
+			'finished'   => $settings['retention_finished'],
+			'stuck'      => $settings['retention_stuck'],
+			'runs'       => $settings['retention_runs'],
+			'tags_notes' => $settings['retention_tags_notes'],
+		)[ $group ] ?? (int) $days;
 	}
 }

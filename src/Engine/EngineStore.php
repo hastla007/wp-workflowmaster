@@ -18,8 +18,8 @@ defined( 'ABSPATH' ) || exit;
 interface EngineStore {
 
 	// Workflow states.
-	const WF_DRAFT  = 'draft';
-	const WF_ACTIVE = 'active';
+	const WF_DRAFT    = 'draft';
+	const WF_ACTIVE   = 'active';
 	const WF_PAUSED   = 'paused';
 	const WF_ARCHIVED = 'archived';
 	/** Anchor of runs whose definition lives outside this site (ForeignRuns, network workflows R-17): never edited here. */

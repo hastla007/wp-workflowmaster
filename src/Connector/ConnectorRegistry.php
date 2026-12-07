@@ -62,7 +62,7 @@ final class ConnectorRegistry {
 	 * Registers a connector. True when it is accepted (it may still be off until the operator enables it).
 	 */
 	public function add( array $manifest, Adapter $adapter ): bool {
-		$key        = is_string( $manifest['key'] ?? null ) && '' !== $manifest['key'] ? substr( $manifest['key'], 0, 40 ) : '?';
+		$key = is_string( $manifest['key'] ?? null ) && '' !== $manifest['key'] ? substr( $manifest['key'], 0, 40 ) : '?';
 		if ( isset( $this->connectors[ $key ] ) ) {
 			return $this->refuse( $key, self::DUPLICATE, $manifest );
 		}
@@ -255,7 +255,7 @@ final class ConnectorRegistry {
 	private function refuse( string $key, string $reason, array $manifest, array $violations = array() ): bool {
 		$text = static fn( $value, int $max ) => is_string( $value ) ? mb_substr( $value, 0, $max ) : '';
 		// A second registration of an accepted key is shown beside it, never instead of it.
-		$key  = isset( $this->connectors[ $key ] ) ? $key . ' (2)' : $key;
+		$key                   = isset( $this->connectors[ $key ] ) ? $key . ' (2)' : $key;
 		$this->refused[ $key ] = array(
 			'reason'           => $reason,
 			'violations'       => array_slice( $violations, 0, 20 ),

@@ -22,7 +22,13 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 
 	public function emails_with_capability( string $capability ): array {
 		$emails = array();
-		foreach ( get_users( array( 'capability' => $capability, 'fields' => array( 'user_email' ), 'number' => 50 ) ) as $user ) {
+		foreach ( get_users(
+			array(
+				'capability' => $capability,
+				'fields'     => array( 'user_email' ),
+				'number'     => 50,
+			)
+		) as $user ) {
 			if ( is_email( $user->user_email ) ) {
 				$emails[] = (string) $user->user_email;
 			}
@@ -32,7 +38,13 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 
 	public function emails_with_role( string $role ): array {
 		$emails = array();
-		foreach ( get_users( array( 'role' => $role, 'fields' => array( 'user_email' ), 'number' => 50 ) ) as $user ) {
+		foreach ( get_users(
+			array(
+				'role'   => $role,
+				'fields' => array( 'user_email' ),
+				'number' => 50,
+			)
+		) as $user ) {
 			if ( is_email( $user->user_email ) ) {
 				$emails[] = (string) $user->user_email;
 			}
@@ -100,7 +112,7 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 	}
 
 	public function unsubscribe_line( string $url, string $locale ): string {
-		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && $locale !== determine_locale() && switch_to_locale( $locale );
+		$switched = '' !== $locale && function_exists( 'switch_to_locale' ) && determine_locale() !== $locale && switch_to_locale( $locale );
 		try {
 			/* translators: %s: unsubscribe link */
 			return sprintf( __( 'To stop receiving these messages: %s', 'workflow-captain' ), $url );
@@ -127,9 +139,9 @@ final class WpDirectory implements MessageFooter, Directory, SiteMembers, Market
 		// same sendmail binary mail() would use, which keeps the header on one line (round 2, P2). SMTP is unchanged.
 		$raw = static function ( $phpmailer ): void {
 			$path = (string) ini_get( 'sendmail_path' );
-			if ( 'mail' === $phpmailer->Mailer && '' !== $path && 'Windows' !== PHP_OS_FAMILY ) {
-				$phpmailer->Mailer   = 'sendmail';
-				$phpmailer->Sendmail = $path;
+			if ( 'mail' === $phpmailer->Mailer && '' !== $path && 'Windows' !== PHP_OS_FAMILY ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property names.
+				$phpmailer->Mailer   = 'sendmail'; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property names.
+				$phpmailer->Sendmail = $path; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property names.
 			}
 		};
 		add_action( 'phpmailer_init', $raw, PHP_INT_MAX );

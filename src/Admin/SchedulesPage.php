@@ -29,12 +29,20 @@ final class SchedulesPage {
 
 	/** Readable rule of a schedule, e.g. "wöchentlich, Montag, 07:30". */
 	public static function describe( array $schedule ): string {
-		$freq = array(
+		$freq  = array(
 			'daily'   => __( 'daily', 'workflow-captain' ),
 			'weekly'  => __( 'weekly', 'workflow-captain' ),
 			'monthly' => __( 'monthly', 'workflow-captain' ),
 		);
-		$days = array( 1 => __( 'Monday', 'workflow-captain' ), __( 'Tuesday', 'workflow-captain' ), __( 'Wednesday', 'workflow-captain' ), __( 'Thursday', 'workflow-captain' ), __( 'Friday', 'workflow-captain' ), __( 'Saturday', 'workflow-captain' ), __( 'Sunday', 'workflow-captain' ) );
+		$days  = array(
+			1 => __( 'Monday', 'workflow-captain' ),
+			__( 'Tuesday', 'workflow-captain' ),
+			__( 'Wednesday', 'workflow-captain' ),
+			__( 'Thursday', 'workflow-captain' ),
+			__( 'Friday', 'workflow-captain' ),
+			__( 'Saturday', 'workflow-captain' ),
+			__( 'Sunday', 'workflow-captain' ),
+		);
 		$parts = array( $freq[ $schedule['frequency'] ?? '' ] ?? '?' );
 		if ( 'weekly' === ( $schedule['frequency'] ?? '' ) ) {
 			$parts[] = $days[ (int) ( $schedule['weekday'] ?? 0 ) ] ?? '?';

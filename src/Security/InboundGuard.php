@@ -79,7 +79,11 @@ final class InboundGuard {
 		if ( ! in_array( (string) ( $h['trigger'] ?? '' ), (array) ( $c['triggers'] ?? array() ), true ) ) {
 			return self::deny( 'trigger_not_allowed', 403 );
 		}
-		return array( 'ok' => true, 'reason' => '', 'status' => 202 );
+		return array(
+			'ok'     => true,
+			'reason' => '',
+			'status' => 202,
+		);
 	}
 
 	/** A failed timestamp or signature check: counted apart from the quota of the sender, 429 past the limit. */
@@ -92,7 +96,11 @@ final class InboundGuard {
 	}
 
 	private static function deny( string $reason, int $status ): array {
-		return array( 'ok' => false, 'reason' => $reason, 'status' => $status );
+		return array(
+			'ok'     => false,
+			'reason' => $reason,
+			'status' => $status,
+		);
 	}
 
 	/**
@@ -113,10 +121,24 @@ final class InboundGuard {
 		// An expired entry may be taken again; the condition on the value keeps a fresh entry of a parallel request.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND CAST(option_value AS SIGNED) < %d", $timeout, $now ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic replay check, no cache by design.
 		$errors = $wpdb->suppress_errors( true );
-		$added  = $wpdb->insert( $wpdb->options, array( 'option_name' => $timeout, 'option_value' => (string) ( $now + $ttl ), 'autoload' => 'off' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the unique option_name makes this the atomic test.
+		$added  = $wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the unique option_name makes this the atomic test.
+			$wpdb->options,
+			array(
+				'option_name'  => $timeout,
+				'option_value' => (string) ( $now + $ttl ),
+				'autoload'     => 'off',
+			)
+		);
 		if ( false !== $added ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s", '_transient_' . $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- value row of an expired entry.
-			$wpdb->insert( $wpdb->options, array( 'option_name' => '_transient_' . $name, 'option_value' => '1', 'autoload' => 'off' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- value row, so WordPress' cleanup of expired transients finds the pair.
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- value row, so WordPress' cleanup of expired transients finds the pair.
+				$wpdb->options,
+				array(
+					'option_name'  => '_transient_' . $name,
+					'option_value' => '1',
+					'autoload'     => 'off',
+				)
+			);
 		}
 		$wpdb->suppress_errors( $errors );
 		return false !== $added;
