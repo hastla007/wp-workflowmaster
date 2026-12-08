@@ -225,7 +225,7 @@ define( "WORKFLOW_CAPTAIN_DB_VERSION", "4" );
 define( "HOUR_IN_SECONDS", 3600 ); define( "MINUTE_IN_SECONDS", 60 );
 spl_autoload_register( static function ( $c ) { $f = ' . var_export( dirname( __DIR__ ) . '/src/', true ) . ' . str_replace( "\\\\", "/", substr( $c, 16 ) ) . ".php"; if ( str_starts_with( $c, "WorkflowCaptain\\\\" ) && is_readable( $f ) ) { require_once $f; } } );
 $GLOBALS["log"] = array(); $GLOBALS["blog"] = 1; $GLOBALS["network"] = array( "workflow-captain/workflow-captain.php" => 1 );
-final class Stub_Db { public $prefix = "wp_"; public function get_charset_collate() { return ""; } }
+final class Stub_Db { public $prefix = "wp_"; public $options = "wp_options"; public function get_charset_collate() { return ""; } public function suppress_errors( $s = true ) { return false; } public function insert( $t, $d ) { $GLOBALS["log"][] = "insert:" . $d["option_name"] . "@" . $GLOBALS["blog"]; return 1; } public function prepare( $q, ...$a ) { return $q; } public function get_var( $q ) { return null; } public function query( $q ) { return 0; } }
 final class Stub_Role { public function has_cap( $c ) { return false; } public function add_cap( $c ) { $GLOBALS["log"][] = "cap:" . $c; } }
 $wpdb = new Stub_Db();
 function is_multisite() { return true; }
@@ -272,7 +272,8 @@ define( "WORKFLOW_CAPTAIN_DB_VERSION", "4" );
 spl_autoload_register( static function ( $c ) { $f = ' . var_export( dirname( __DIR__ ) . '/src/', true ) . ' . str_replace( "\\\\", "/", substr( $c, 16 ) ) . ".php"; if ( str_starts_with( $c, "WorkflowCaptain\\\\" ) && is_readable( $f ) ) { require_once $f; } } );
 $GLOBALS["opt"] = array( "workflow_captain_db_version" => "3", "workflow_captain_upgrade_lock" => (string) ( time() - 700 ) );
 $GLOBALS["cli"] = array();
-final class Stub_Db { public $prefix = "wp_"; public function get_charset_collate() { return ""; } }
+// Options table of the upgrade lock (AtomicOption, WF-AUD-K-05): INSERT fails on an existing name, UPDATE compares.
+final class Stub_Db { public $prefix = "wp_"; public $options = "wp_options"; public function get_charset_collate() { return ""; } public function suppress_errors( $s = true ) { return false; } public function insert( $t, $d ) { if ( isset( $GLOBALS["opt"][ $d["option_name"] ] ) ) { return false; } $GLOBALS["opt"][ $d["option_name"] ] = $d["option_value"]; return 1; } public function prepare( $q, ...$a ) { return array( $q, $a ); } public function get_var( $p ) { return $GLOBALS["opt"][ $p[1][0] ] ?? null; } public function query( $p ) { list( $v, $n, $e ) = $p[1]; if ( ( $GLOBALS["opt"][ $n ] ?? null ) !== $e ) { return 0; } $GLOBALS["opt"][ $n ] = $v; return 1; } }
 final class WP_CLI { public static function line( $m ) { $GLOBALS["cli"][] = "line:" . $m; } public static function warning( $m ) { $GLOBALS["cli"][] = "warning:" . $m; } public static function success( $m ) { $GLOBALS["cli"][] = "success:" . $m; } public static function error( $m ) { $GLOBALS["cli"][] = "error:" . $m; throw new RuntimeException( $m ); } }
 $wpdb = new Stub_Db();
 function get_option( $o, $d = false ) { return $GLOBALS["opt"][ $o ] ?? $d; }

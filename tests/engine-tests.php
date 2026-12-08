@@ -794,6 +794,28 @@ check( 'WF-CORE-07 downgrade: newer stored schema is left alone', 'newer' === $r
 check( 'WF-CORE-07 current schema: nothing runs', 'current' === $r['state'] && array() === $l );
 [ $r, $o, $l ] = migrator_case( array( $db => '4' ), $steps, 1000, function () { throw new \RuntimeException( 'disk full' ); } );
 check( 'WF-CORE-07 a failed upgrade keeps the old version and frees the lock for the next request', 'exception' === $r['state'] && '4' === $o[ $db ] && ! isset( $o[ $lock ] ) );
+// WF-AUD-K-05: two requests find the same stale lock; only the one whose compare and set succeeds takes it over.
+$wfc_k05_case = static function ( array $opts, callable $get, int $now ): array {
+	$m = new \WorkflowCaptain\Migrator(
+		array(
+			'get'    => $get,
+			'add'    => function ( $n, $v ) use ( &$opts ) { if ( isset( $opts[ $n ] ) ) { return false; } $opts[ $n ] = $v; return true; },
+			'swap'   => function ( $n, $e, $v ) use ( &$opts ) { if ( ( $opts[ $n ] ?? null ) !== $e ) { return false; } $opts[ $n ] = $v; return true; },
+			'update' => function ( $n, $v ) use ( &$opts ) { $opts[ $n ] = $v; return true; },
+			'delete' => function ( $n ) use ( &$opts ) { unset( $opts[ $n ] ); return true; },
+		),
+		function () use ( &$opts ) { $opts['schema_ran'] = true; },
+		array(),
+		$now
+	);
+	return array( $m->run( '6' ), $opts );
+};
+$wfc_k05_now = 100 + \WorkflowCaptain\Migrator::STALE_SECONDS;
+[ $wfc_k05_r, $wfc_k05_o ] = $wfc_k05_case( array( $db => '5', $lock => '100' ), static fn( $n, $d = false ) => $n === $lock ? '100' : $d, $wfc_k05_now );
+check( 'K-05 a stale lock is taken over with compare and set', 'done' === $wfc_k05_r['state'] && $wfc_k05_r['resumed'] && isset( $wfc_k05_o['schema_ran'] ) );
+// The other request took the stale lock between this request's read ('100') and its compare and set.
+[ $wfc_k05_r, $wfc_k05_o ] = $wfc_k05_case( array( $db => '5', $lock => (string) ( $wfc_k05_now + 1 ) ), static fn( $n, $d = false ) => $n === $lock ? '100' : $d, $wfc_k05_now + 2 );
+check( 'K-05 the slower of two requests on the same stale lock reports busy and leaves the winner\'s lock', 'busy' === $wfc_k05_r['state'] && (string) ( $wfc_k05_now + 1 ) === $wfc_k05_o[ $lock ] && ! isset( $wfc_k05_o['schema_ran'] ) );
 check( 'WF-CORE-07 pending steps are sorted and bounded', array( 5, 6 ) === \WorkflowCaptain\Migrator::pending_steps( 4, 6, array( 7, 6, 2, 5 ) ) );
 check( 'WF-CORE-07 lock state for diagnostics', 'free' === \WorkflowCaptain\Migrator::lock_state( false, 1000 ) && 'held' === \WorkflowCaptain\Migrator::lock_state( '900', 1000 ) && 'stale' === \WorkflowCaptain\Migrator::lock_state( '1', 1000 ) );
 preg_match( "/define\\( 'WORKFLOW_CAPTAIN_DB_VERSION', '([0-9]+)' \\)/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), $wfc_dbv6 );

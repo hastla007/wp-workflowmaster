@@ -189,8 +189,11 @@ final class Install {
 	public static function upgrade(): array {
 		$result = ( new Migrator(
 			array(
-				'get'    => static fn( $name, $fallback = false ) => get_option( $name, $fallback ),
-				'add'    => static fn( $name, $value ) => add_option( $name, $value, '', in_array( $name, self::AUTOLOADED, true ) ),
+				// The lock straight from the table: a cached "does not exist" would make a held lock look stale.
+				'get'    => static fn( $name, $fallback = false ) => Migrator::LOCK_OPTION === $name ? ( AtomicOption::read( $name ) ?? $fallback ) : get_option( $name, $fallback ),
+				// Only the lock is added; add_option() would overwrite a parallel lock (WF-AUD-K-05).
+				'add'    => static fn( $name, $value ) => AtomicOption::add( $name, (string) $value ),
+				'swap'   => static fn( $name, $expected, $value ) => AtomicOption::swap( $name, (string) $expected, (string) $value ),
 				'update' => static fn( $name, $value ) => update_option( $name, $value, in_array( $name, self::AUTOLOADED, true ) ),
 				'delete' => static fn( $name ) => delete_option( $name ),
 			),
