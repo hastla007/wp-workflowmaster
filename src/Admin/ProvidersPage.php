@@ -38,13 +38,15 @@ final class ProvidersPage {
 		$counts   = $events->count_by_product();
 		$products = array_unique( array_merge( $adapters->products(), array_keys( $adapters->refused() ), array_keys( $counts ) ) );
 		sort( $products );
-		$rows = array();
+		// One GROUP BY for every trigger instead of one query with full graphs per event type (WF-AUD-O-06).
+		$by_trigger = $engine->active_counts_by_trigger();
+		$rows       = array();
 		foreach ( $products as $product ) {
 			$adapter = $adapters->get( $product );
 			$types   = null === $adapter ? array() : $adapter->types();
 			$active  = array();
 			foreach ( $types as $type ) {
-				$n = count( $engine->active_versions_for_trigger( $type ) );
+				$n = (int) ( $by_trigger[ $type ] ?? 0 );
 				if ( $n > 0 ) {
 					$active[ $type ] = $n;
 				}
@@ -73,13 +75,13 @@ final class ProvidersPage {
 			'integer'  => 1,
 			'number'   => 1,
 			'boolean'  => false,
-			'string'   => 'beispiel',
+			'string'   => 'sample',
 			'currency' => 'EUR',
 			'datetime' => gmdate( 'Y-m-d\TH:i:s\Z' ),
 		);
 		$data   = array();
 		foreach ( $types as $field => $kind ) {
-			$data[ $field ] = $values[ $kind ] ?? 'beispiel';
+			$data[ $field ] = $values[ $kind ] ?? 'sample';
 		}
 		return array(
 			'type'    => $type,
@@ -123,8 +125,9 @@ final class ProvidersPage {
 		}
 		echo '<ul>';
 		foreach ( $report as $r ) {
-			/* translators: 1: workflow number, 2: outcome code, 3: number of steps */
-			echo '<li>' . esc_html( sprintf( __( 'Workflow %1$d: %2$s after %3$d steps', 'workflow-captain' ), $r['workflow_id'], $r['outcome'], $r['steps'] ) ) . '</li>';
+			// The outcome in words with the code (WF-AUD-O-18), not the code alone.
+			/* translators: 1: workflow number, 2: outcome in words with its code, 3: number of steps */
+			echo '<li>' . sprintf( esc_html__( 'Workflow %1$d: %2$s after %3$d steps', 'workflow-captain' ), (int) $r['workflow_id'], WorkflowsPage::dry_outcome_html( $r['outcome'] ), (int) $r['steps'] ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- format escaped, dry_outcome_html() escapes.
 		}
 		echo '</ul></div>';
 	}

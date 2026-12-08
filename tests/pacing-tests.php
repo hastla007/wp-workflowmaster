@@ -111,7 +111,7 @@ $wfc_s1->take_send_slot( '2026-11-20', 17, 2 );
 check( 'SET-WC-08 old counters are purged, and the eraser removes a user\'s counters', 1 === $wfc_s1->purge_send_counts( '2026-11-21' ) && 2 === $wfc_s1->erase_send_counts( 17 ) && 1 === (int) $wfc_pdo1->query( "SELECT COUNT(*) FROM wp_workflow_captain_sends" )->fetchColumn() );
 unset( $wfc_s1, $wfc_s2, $wfc_pdo1, $wfc_pdo2 );
 @unlink( $wfc_file );
-check( 'SET-WC-08 the counter table is created by the schema and removed with the other tables', str_contains( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Install.php' ), "CREATE TABLE {\$t( 'sends' )}" ) && in_array( 'sends', WpdbEngineStore::TABLES, true ) && str_contains( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), "define( 'WORKFLOW_CAPTAIN_DB_VERSION', '5' )" ) );
+check( 'SET-WC-08 the counter table is created by the schema and removed with the other tables', str_contains( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Install.php' ), "CREATE TABLE {\$t( 'sends' )}" ) && in_array( 'sends', WpdbEngineStore::TABLES, true ) && 1 === preg_match( "/define\( 'WORKFLOW_CAPTAIN_DB_VERSION', '([0-9]+)' \)/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), $wfc_m ) && (int) $wfc_m[1] >= 5 );
 check( 'SET-WC-08 privacy: the eraser and a deleted user clear the counters, the daily maintenance purges old days', 3 === substr_count( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Privacy/Privacy.php' ), '_send_counts(' ) );
 
 // Settings: register, form, export/import.

@@ -229,7 +229,7 @@ final class Command {
 	 * Prints the support diagnostics as JSON (no personal data, no secrets).
 	 */
 	public function diagnostics(): void {
-		\WP_CLI::line( (string) wp_json_encode( Plugin::instance()->diagnostics(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+		\WP_CLI::line( (string) wp_json_encode( Plugin::instance()->diagnostics( true ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 	}
 
 	/**

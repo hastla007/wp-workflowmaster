@@ -191,6 +191,10 @@ final class Consumer {
 		$envelope = $row['envelope'];
 		$attempts = (int) $row['attempts'] + 1;
 		$finish   = function ( string $state, array $extra = array() ) use ( $row, $owner, $attempts ): void {
+			if ( ! empty( $extra['minimize'] ) ) {
+				// The claimed envelope: finish() minimises it without reading the row again (WF-AUD-O-11).
+				$extra['envelope'] = $row['envelope'];
+			}
 			$this->store->finish(
 				(int) $row['id'],
 				$owner,

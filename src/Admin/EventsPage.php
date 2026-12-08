@@ -93,23 +93,11 @@ final class EventsPage {
 				'product'        => $product,
 			)
 		);
-		$counts  = $store->count_by_state();
-		if ( '' !== $corr || '' !== $product ) {
-			// Counts of the filtered list, so the numbers match what a click shows.
-			foreach ( array_keys( $counts ) as $key ) {
-				$counts[ $key ] = $store->count(
-					array_filter(
-						array(
-							'state'          => $key,
-							'correlation_id' => $corr,
-							'product'        => $product,
-						)
-					)
-				);
-			}
-		}
-		$pages = Pagination::state( $store->count( $filter ), self::PER_PAGE, Pagination::requested() );
-		$rows  = $store->find( $filter, self::PER_PAGE, $pages['offset'] );
+		// One GROUP BY for the links and the page count, with the same product and correlation filter, so the numbers
+		// match what a click shows (WF-AUD-O-08; before: one COUNT per state).
+		$counts = $store->count_by_state( $filter );
+		$pages  = Pagination::state( '' === $state ? (int) array_sum( $counts ) : (int) ( $counts[ $state ] ?? 0 ), self::PER_PAGE, Pagination::requested() );
+		$rows   = $store->find( $filter, self::PER_PAGE, $pages['offset'] );
 
 		echo '<div class="wrap"><h1>' . esc_html__( 'Events', 'workflow-captain' ) . '</h1>';
 		if ( isset( $_GET['requeued'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
@@ -221,7 +209,7 @@ final class EventsPage {
 			if ( $bulk ) {
 				echo '<input type="checkbox" form="wfc-bulk" name="events[]" value="' . (int) $row['id'] . '" aria-label="' . esc_attr( sprintf( /* translators: %d: event number */ __( 'Select event %d', 'workflow-captain' ), (int) $row['id'] ) ) . '"> ';
 			}
-			echo (int) $row['id'] . '</td><td><code>' . esc_html( $row['type'] ) . '</code></td><td>' . esc_html( $row['subject_type'] . ' ' . $row['subject_id'] ) . '</td><td>' . Time::html( (string) ( $row['envelope']['occurred_at'] ?? $row['created_at'] ) ) . '</td><td>' . esc_html( self::state_label( $row['state'] ) ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . esc_html( (string) $row['last_error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() escapes.
+			echo (int) $row['id'] . '</td><td><code>' . esc_html( $row['type'] ) . '</code></td><td>' . esc_html( $row['subject_type'] . ' ' . $row['subject_id'] ) . '</td><td>' . Time::html( (string) ( $row['envelope']['occurred_at'] ?? $row['created_at'] ) ) . '</td><td>' . esc_html( self::state_label( $row['state'] ) ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . self::error_html( $row['last_error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() and error_html() escape.
 			if ( in_array( $row['state'], array( EventStore::DEAD_LETTER, EventStore::PAUSED ), true ) && current_user_can( 'retry_workflow_runs' ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 				echo '<input type="hidden" name="action" value="workflow_captain_requeue"><input type="hidden" name="event" value="' . (int) $row['id'] . '">';
@@ -250,6 +238,33 @@ final class EventsPage {
 	public static function correlation_param(): string {
 		$value = isset( $_GET['correlation'] ) ? sanitize_key( wp_unslash( $_GET['correlation'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter only.
 		return 1 === preg_match( \WorkflowCaptain\Envelope\Validator::UUID4, $value ) ? $value : '';
+	}
+
+	/**
+	 * Last error of an event in words with the next step, the code in brackets (WF-AUD-O-10, like
+	 * WorkflowsPage::reason_html()). Codes of the workflow engine (run_insert_failed, mail_failed, …) come from
+	 * reason_html(); unknown codes are shown as code only; empty gives an empty string.
+	 */
+	public static function error_html( ?string $code ): string {
+		$code = (string) $code;
+		if ( '' === $code ) {
+			return '';
+		}
+		$texts = array(
+			'schema'                => __( 'The stored event does not match the event schema. It is not processed; ask the provider of the add-on.', 'workflow-captain' ),
+			'chain_depth'           => __( 'Workflows triggered each other too often in a row (loop protection). Check which workflows trigger each other.', 'workflow-captain' ),
+			'adapter_unregistered'  => __( 'No adapter for this product is registered (add-on missing, inactive or unlicensed). Activate it, then queue the event again.', 'workflow-captain' ),
+			'connector_not_enabled' => __( 'The connector is switched off. Approve it under Custom connectors, then queue the event again.', 'workflow-captain' ),
+			'unknown_type'          => __( 'The adapter does not know this event type; the event was stored but starts nothing.', 'workflow-captain' ),
+			'reread_mismatch'       => __( 'The current data at the provider no longer matches the event, so it was discarded. Nothing to do.', 'workflow-captain' ),
+		);
+		if ( isset( $texts[ $code ] ) ) {
+			return esc_html( $texts[ $code ] ) . ' (<code>' . esc_html( $code ) . '</code>)';
+		}
+		$reason = WorkflowsPage::reason_html( $code );
+		$plain  = '<code>' . esc_html( $code ) . '</code>';
+		// reason_html() ends with the code; here it stands in brackets after the words.
+		return $reason === $plain ? $plain : substr( $reason, 0, -strlen( $plain ) ) . '(' . $plain . ')';
 	}
 
 	public static function state_label( string $state ): string {

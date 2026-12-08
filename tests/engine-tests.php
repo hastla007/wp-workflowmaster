@@ -783,7 +783,8 @@ check( 'WF-CORE-07 current schema: nothing runs', 'current' === $r['state'] && a
 check( 'WF-CORE-07 a failed upgrade keeps the old version and frees the lock for the next request', 'exception' === $r['state'] && '4' === $o[ $db ] && ! isset( $o[ $lock ] ) );
 check( 'WF-CORE-07 pending steps are sorted and bounded', array( 5, 6 ) === \WorkflowCaptain\Migrator::pending_steps( 4, 6, array( 7, 6, 2, 5 ) ) );
 check( 'WF-CORE-07 lock state for diagnostics', 'free' === \WorkflowCaptain\Migrator::lock_state( false, 1000 ) && 'held' === \WorkflowCaptain\Migrator::lock_state( '900', 1000 ) && 'stale' === \WorkflowCaptain\Migrator::lock_state( '1', 1000 ) );
-check( 'WF-CORE-07 the shipped data steps lead at most to the current schema version', array() === array_filter( array_keys( Install::migrations() ), fn( $v ) => (int) $v > (int) WORKFLOW_CAPTAIN_DB_VERSION ) );
+preg_match( "/define\\( 'WORKFLOW_CAPTAIN_DB_VERSION', '([0-9]+)' \\)/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), $wfc_dbv6 );
+check( 'WF-CORE-07 the shipped data steps lead at most to the current schema version', isset( $wfc_dbv6[1] ) && array() === array_filter( array_keys( Install::migrations() ), fn( $v ) => (int) $v > (int) $wfc_dbv6[1] ) );
 
 // ----- Site Health ---------------------------------------------------------------------------------------------
 
@@ -1339,7 +1340,7 @@ check( 'WF-INT-01 action catalog: every documented pause reason exists in the en
 $e   = engine_site();
 publish( $e, sample_graph() );
 $smp = \WorkflowCaptain\Admin\ProvidersPage::sample_event( 'pass.ticket.checked_in', array( 'checkin_source' => 'string', 'device_id' => 'integer', 'reentry' => 'boolean' ) );
-check( 'WF-INT-14 sample event: values per data type, no personal data', 'beispiel' === $smp['data']['checkin_source'] && 1 === $smp['data']['device_id'] && false === $smp['data']['reentry'] );
+check( 'WF-INT-14 sample event: values per data type, no personal data', 'sample' === $smp['data']['checkin_source'] && 1 === $smp['data']['device_id'] && false === $smp['data']['reentry'] );
 $rep = \WorkflowCaptain\Admin\ProvidersPage::test_event( 'pass.ticket.checked_in', array( 'checkin_source' => 'string' ), $e->store, $e->actions );
 check( 'WF-INT-14 test event: every active workflow of the type runs as a test run, nothing executed', 1 === count( $rep ) && 0 === count( $e->store->find_runs( array(), 10, 0 ) ) && 0 === count( $e->dir->mails ?? array() ) );
 

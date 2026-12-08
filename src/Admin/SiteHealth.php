@@ -115,27 +115,59 @@ final class SiteHealth {
 		);
 	}
 
-	/** Debug information: the environment part of the diagnostics only (versions, schema, cron, counts). */
+	/**
+	 * Debug information: the environment part of the diagnostics only (versions, schema, cron, counts). Labels and
+	 * yes/no in the language of the admin (WF-AUD-O-23); the copied report ("debug") keeps keys and raw values.
+	 */
 	public function debug( array $info ): array {
-		$d      = $this->plugin->diagnostics();
+		$info['workflow-captain'] = array(
+			'label'  => __( 'Workflow Captain', 'workflow-captain' ),
+			'fields' => self::debug_fields( $this->plugin->diagnostics() ),
+		);
+		return $info;
+	}
+
+	/**
+	 * Fields of the debug information from the diagnostics.
+	 *
+	 * @return array<string,array{label:string,value:string,debug:string}>
+	 */
+	public static function debug_fields( array $d ): array {
+		$labels = array(
+			'plugin'            => __( 'Version', 'workflow-captain' ),
+			'schema'            => __( 'Database schema', 'workflow-captain' ),
+			'schema_expected'   => __( 'Expected database schema', 'workflow-captain' ),
+			'schema_state'      => __( 'State of the database schema', 'workflow-captain' ),
+			'upgrade_lock'      => __( 'Database update', 'workflow-captain' ),
+			'adapter_interface' => __( 'Contract version', 'workflow-captain' ),
+			'wordpress'         => __( 'WordPress version', 'workflow-captain' ),
+			'php'               => __( 'PHP version', 'workflow-captain' ),
+			'database'          => __( 'Database server', 'workflow-captain' ),
+			'multisite'         => __( 'Multisite', 'workflow-captain' ),
+			'wp_cron_disabled'  => __( 'WP-Cron disabled', 'workflow-captain' ),
+			'next_worker_run'   => __( 'Next worker run', 'workflow-captain' ),
+			'scheduler'         => __( 'Worker scheduling', 'workflow-captain' ),
+			'secret_key_own'    => __( 'Custom secret key', 'workflow-captain' ),
+			'emergency_pause'   => __( 'Emergency pause', 'workflow-captain' ),
+		);
 		$fields = array();
-		foreach ( $d['environment'] as $key => $value ) {
+		foreach ( (array) ( $d['environment'] ?? array() ) as $key => $value ) {
 			if ( 'rejected_envelopes' === $key ) {
 				continue;
 			}
+			$raw            = is_bool( $value ) ? ( $value ? 'yes' : 'no' ) : (string) ( is_scalar( $value ) ? $value : wp_json_encode( $value ) );
 			$fields[ $key ] = array(
-				'label' => $key,
-				'value' => is_bool( $value ) ? ( $value ? 'yes' : 'no' ) : (string) ( is_scalar( $value ) ? $value : wp_json_encode( $value ) ),
+				'label' => $labels[ $key ] ?? (string) $key,
+				'value' => is_bool( $value ) ? ( $value ? __( 'yes', 'workflow-captain' ) : __( 'no', 'workflow-captain' ) ) : $raw,
+				'debug' => $raw,
 			);
 		}
-		$fields['adapters']       = array(
-			'label' => 'adapters',
-			'value' => implode( ', ', $d['adapters']['registered'] ),
+		$adapters           = implode( ', ', (array) ( $d['adapters']['registered'] ?? array() ) );
+		$fields['adapters'] = array(
+			'label' => __( 'Adapters', 'workflow-captain' ),
+			'value' => $adapters,
+			'debug' => $adapters,
 		);
-		$info['workflow-captain'] = array(
-			'label'  => __( 'Workflow Captain', 'workflow-captain' ),
-			'fields' => $fields,
-		);
-		return $info;
+		return $fields;
 	}
 }

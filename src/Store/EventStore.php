@@ -32,6 +32,9 @@ interface EventStore {
 	const DUPLICATE = 'duplicate';
 	const FAILED    = 'failed';
 
+	/** Rows per DELETE of the retention clean-up (WF-AUD-O-12). */
+	const BATCH = 500;
+
 	/**
 	 * Stores a validated envelope. Exactly one write (R-7.6).
 	 *
@@ -51,7 +54,10 @@ interface EventStore {
 	/**
 	 * Ends the processing of a claimed row. Only the worker holding the lease may do this.
 	 *
-	 * @param array{state:string,attempts?:int,next_attempt_at?:?string,last_error?:?string,minimize?:bool} $change
+	 * With "minimize" the stored envelope loses actor and data (R-12.4). The caller passes the claimed envelope as
+	 * "envelope", so the row is not read again (WF-AUD-O-11); without it the store reads the row.
+	 *
+	 * @param array{state:string,attempts?:int,next_attempt_at?:?string,last_error?:?string,minimize?:bool,envelope?:array} $change
 	 */
 	public function finish( int $id, string $owner, array $change, string $now ): bool;
 
@@ -79,8 +85,14 @@ interface EventStore {
 	 */
 	public function count( array $filter ): int;
 
-	/** @return array<string,int> Count per state. */
-	public function count_by_state(): array;
+	/**
+	 * Count per state, every state present (0 when none), in one query (WF-AUD-O-08). The filter narrows like find()
+	 * by product and correlation; a state in the filter is ignored.
+	 *
+	 * @param array{product?:string,correlation_id?:string} $filter
+	 * @return array<string,int>
+	 */
+	public function count_by_state( array $filter = array() ): array;
 
 	/** @return array<string,array<string,int>> Count per product and state. */
 	public function count_by_product(): array;
@@ -106,7 +118,10 @@ interface EventStore {
 	 */
 	public function anonymize_subject( string $product, string $subject_type, string $subject_id, string $data_field, string $now ): int;
 
-	/** Deletes rows in the given states last updated before $before (R-12.4). Returns the count. */
+	/**
+	 * Deletes rows in the given states last updated before $before (R-12.4), in batches of BATCH rows so one call never
+	 * holds a long lock (WF-AUD-O-12). Returns the count.
+	 */
 	public function delete_older( array $states, string $before ): int;
 
 	/** Remembers that a command created or changed this object (R-7.12, way 2). */
