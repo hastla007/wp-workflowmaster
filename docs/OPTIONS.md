@@ -8,7 +8,7 @@ Autoloaded sind nur die fünf kleinen Optionen, die jede Anfrage liest, auch im 
 
 | Option | Inhalt | Standard | Geschrieben von | Gelöscht bei Deinstallation (nur mit `delete_data_on_uninstall`, SET-WC-05) |
 |---|---|---|---|---|
-| `workflow_captain_db_version` | Version des Datenbankschemas | Version des Plugins | `Install::create_tables()` | ja |
+| `workflow_captain_db_version` | Version des Datenbankschemas (ganze Zahl, steigt mit jeder Schemaänderung, unabhängig von der Plugin-Version) | `WORKFLOW_CAPTAIN_DB_VERSION` (derzeit `5`, `workflow-captain.php`) | `Install::create_tables()`, `Migrator` (nach jedem fertigen Schritt) | ja |
 | `workflow_captain_settings` | Batchgröße, Parallelität, Nachholgrenze, Aufbewahrungsfristen, Ruhezeit und Tagesgrenze der Nachrichten, tägliche Hinweis-Mail | Register (`SettingsRegistry`, unten) | Einstellungsseite (`manage_workflow_captain`) | ja |
 | `workflow_captain_emergency_pause` | Notfallpause: aktiv, seit, von Benutzer | aus | Übersicht, `wp workflow-captain pause` | ja |
 | `workflow_captain_adapters` | Produkte, deren Adapter zuletzt angemeldet waren (für das Pausieren bei Wegfall, C-15) | leer | `Plugin::register_adapters()` | ja |
@@ -74,7 +74,7 @@ Kurzlebige Transients je Benutzer (60 bis 300 Sekunden): `workflow_captain_notic
 
 Transients von `InboundGuard` (nur wenn ein Add-on eingehende Aufrufe annimmt): `workflow_captain_in_{md5}` (gesehene Nonce, 600 Sekunden; ohne persistenten Objekt-Cache als Transient-Zeilenpaar mit einem atomaren INSERT angelegt) und `workflow_captain_rl_{md5}` (Zähler je Verbindung und Minute für das Kontingent und für Fehlversuche, 60 Sekunden). Sie enthalten keine Werte der Anfrage. Die Deinstallation löscht sie mit den übrigen Transients `workflow_captain_*`, dazu die früheren Namen `wfc_in_*` und `wfc_rl_*`.
 
-Capabilities bei Aktivierung für Administratoren: `manage_workflow_captain`, `edit_workflows`, `activate_workflows`, `view_workflow_logs`, `retry_workflow_runs`. Andere Rollen bekommen Rechte nur über „Einstellungen → Rollen & Rechte“. Die Deinstallation entfernt die Rechte von allen Rollen.
+Capabilities bei Aktivierung für Administratoren (`Install::CAPS`): `manage_workflow_captain`, `edit_workflows`, `activate_workflows`, `view_workflow_logs`, `retry_workflow_runs`, `manage_workflow_integrations` (eigene Connectoren freigeben). Andere Rollen bekommen Rechte nur über „Einstellungen → Rollen & Rechte“. Die Deinstallation entfernt die Rechte von allen Rollen.
 
 ## Tabellen (je Website unter `{prefix}workflow_captain_`)
 

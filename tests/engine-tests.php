@@ -1333,7 +1333,42 @@ foreach ( $acat['actions'] as $row ) {
 $core_keys = array_column( array_filter( $acat['actions'], fn( $r ) => 'workflow-captain' === $r['owner'] ), 'key' );
 check( 'WF-INT-01 action catalog: every core action listed with capability and idempotency as in the code', $ok && 5 === count( $core_keys ) );
 $engine_code = (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Engine/Engine.php' );
-check( 'WF-INT-01 action catalog: every documented pause reason exists in the engine', array() === array_filter( $acat['pause_reasons'], fn( $r ) => ! str_contains( $engine_code, "'" . $r . "'" ) ) );
+// Fixed reason codes of the core per run state (WF-AUD-L-05): read from the code, compared with the catalog both ways.
+$reason_codes = static function ( string $state_const ) use ( $engine_code ): array {
+	$codes = array();
+	foreach ( explode( "\n", $engine_code ) as $line ) {
+		// stop()/run_state() with this run state and a literal code; the literal pause of an action that is not network-safe.
+		if ( str_contains( $line, 'EngineStore::' . $state_const . ',' ) || ( 'RUN_PAUSED' === $state_const && str_contains( $line, 'instanceof NetworkSafe ?' ) ) ) {
+			preg_match_all( "/'([a-z_]+)'/", $line, $m );
+			$codes = array_merge( $codes, $m[1] );
+		}
+	}
+	if ( 'RUN_PAUSED' === $state_const ) {
+		// ForeignRuns: the code without resolver and the code of a failing gate; network_check() of the core actions.
+		preg_match_all( "/(?:const [A-Z_]+ = |return )'([a-z_]+)'/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Engine/ForeignRuns.php' ), $m );
+		$codes = array_merge( $codes, $m[1] );
+		foreach ( glob( WORKFLOW_CAPTAIN_PATH . 'src/Engine/Actions/*.php' ) as $file ) {
+			if ( preg_match( '/function network_check\(.*?\n\t}/s', (string) file_get_contents( $file ), $body ) ) {
+				preg_match_all( "/'([a-z_]+)'/", $body[0], $m );
+				$codes = array_merge( $codes, $m[1] );
+			}
+		}
+	} else {
+		$codes[] = \WorkflowCaptain\Engine\Workflows::ARCHIVED_WHILE_PAUSED; // Runs held when a paused workflow is archived.
+	}
+	$codes = array_values( array_unique( $codes ) );
+	sort( $codes );
+	return $codes;
+};
+$sorted = static function ( array $list ): array {
+	sort( $list );
+	return $list;
+};
+$paused_codes   = $reason_codes( 'RUN_PAUSED' );
+$required_codes = $reason_codes( 'RUN_ACTION_REQUIRED' );
+check( 'WF-INT-01 action catalog: pause reasons are exactly the fixed codes of a paused run in the code (both directions)', $sorted( $acat['pause_reasons'] ) === $paused_codes && in_array( 'foreign_unavailable', $paused_codes, true ) && in_array( 'user_not_member', $paused_codes, true ) );
+check( 'WF-INT-01 action catalog: action_required reasons are exactly the fixed codes of a run that needs a decision (both directions)', $sorted( $acat['action_required_reasons'] ) === $required_codes && in_array( 'overdue', $required_codes, true ) && in_array( 'unclear_outcome', $required_codes, true ) );
+check( 'WF-INT-01 action catalog: no reason is listed for both states', array() === array_intersect( $acat['pause_reasons'], $acat['action_required_reasons'] ) );
 
 // ----- WF-INT-14: test event per provider (test run without side effects)
 $e   = engine_site();

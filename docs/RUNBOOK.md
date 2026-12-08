@@ -1,6 +1,6 @@
 # Runbook: Betrieb und Wiederherstellung
 
-Stand: Plugin 0.2.x. Aufgabe WF-CORE-10. Für Betreiber und Support.
+Stand: Plugin 0.3.0 (zuletzt nachgezogen am 08.12.2026). Aufgabe WF-CORE-10. Für Betreiber und Support.
 
 ## Lagebild in einer Minute
 
@@ -58,7 +58,7 @@ Geprüft auf einer echten Installation (mysqldump, Einspielen in eine Kopie, Wor
 
 ## Protokoll der Eingriffe
 
-Einstellungen → Status zeigt die letzten 50 Einträge (Option `workflow_captain_audit`): Rechte, Notfallpause, Einstellungen, Freigabe eigener Connectoren, erneut eingereihte Ereignisse (Admin, `requeue`, `reconcile --requeue`), abgebrochene Läufe, fortgesetzte Schritte, Veröffentlichen/Archivieren/Wiederherstellen/Pausieren/Fortsetzen von Workflows und wiederholte Datenbank-Aktualisierungen. Gespeichert werden Benutzer-ID, Zeit und Nummern, nie Inhalte von Ereignissen.
+Einstellungen → Status zeigt die aufbewahrten Einträge, 25 je Seite (Option `workflow_captain_audit`; aufbewahrt werden die letzten 50, einstellbar 10–500 mit `audit_keep` im Reiter „Datenschutz & Aufbewahrung“): Rechte, Notfallpause, Einstellungen, Freigabe eigener Connectoren, erneut eingereihte Ereignisse (Admin, `requeue`, `reconcile --requeue`), abgebrochene Läufe, fortgesetzte Schritte, Veröffentlichen/Archivieren/Wiederherstellen/Pausieren/Fortsetzen von Workflows und wiederholte Datenbank-Aktualisierungen. Gespeichert werden Benutzer-ID, Zeit und Nummern, nie Inhalte von Ereignissen.
 
 ## Grenzen, die man kennen muss
 
