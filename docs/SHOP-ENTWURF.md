@@ -59,6 +59,17 @@ Hinweise zu den Rechten:
 - Die lokale Kopie von wp-license (`ec9220d`) hat in `catalogs/workflow-captain-pro.json` nur sechs Schlüssel; die Spezifikation nennt den Stand `f0c8a41` mit allen neun. Im Shop muss eine wp-license-Version mit dem neueren Katalog laufen, sonst fehlen `workflow.custom_connectors`, `workflow.multisite_network` und `workflow.branding` als Bezeichnungen (die Lizenz bekommt sie trotzdem, die Katalog-CSV nimmt jeden gültigen Schlüssel an).
 - `workflow.branding` ist vorgemerkt (E-S8). Ob es beim Start schon in den Tarifen steht oder erst mit der Funktion: **Entscheidung offen**. Ein Recht ohne gebaute Funktion schaltet nichts frei.
 
+## Entscheidungen der Inhaberin vom 08.12.2026 („alles wie empfohlen“, über die Koordination)
+
+- **Shop:** zuerst auf einer Staging-Kopie des Shops anlegen (Abschnitt 5 und Skript aus Abschnitt 7), live erst zusammen mit dem Release von Workflow Captain Pro.
+- **Staging:** eigene HTTPS-Subdomain mit Let's-Encrypt-Zertifikat; dort auch der Update-Download-Lauf gegen den echten Shop (`bin/e2e/https-update.sh`, siehe [`E2E-RESULTS.md`](E2E-RESULTS.md)).
+- **Support:** zum Start nur „Standard, Antwort in 2 Werktagen“; Priority erst bei gesicherter Kapazität. Folge für den Tarif Agency, der laut wp-license `support_level: priority` trägt: siehe offene Frage unten.
+- **Geld-zurück-Garantie:** der Vorschlag „14 Tage Geld zurück, Verlängerungen ausgenommen“ gilt; der Wortlaut bleibt **Entwurf bis zur Rechtsprüfung** ([`RECHTSPRUEFUNG.md`](RECHTSPRUEFUNG.md)).
+- **Rechts- und Steuertexte** (Widerruf, Checkout-Hinweise, Steuer nach Abschnitt 6) bleiben Entwurf bis zur externen Prüfung.
+- **n8n Cloud:** die Inhaberin legt das Testkonto selbst an; Zugangsdaten nur über Umgebungsvariablen beim Lauf, nie im Repository oder Chat (Checkliste in [`n8n/README.md`](n8n/README.md)).
+
+Punkte aus diesem Entwurf, zu denen bisher **keine Empfehlung** formuliert war (die Entscheidung „wie empfohlen“ deckt sie deshalb nicht ab; Empfehlungen sind der Koordination zur Bestätigung geschickt): Freigabe der einzelnen Rechte zum Verkauf, `workflow.branding` zum Start, Tarifwechsel, Einführungsrabatt, Texte der Produktseite, SKUs, Support-Stufe des Tarifs Agency.
+
 ## 3. Verlängerung, Ende und Erstattung (Verhalten von wp-license, Stand Code)
 
 So verhält sich der Lizenzserver heute (wp-license `docs/RENEWALS.md`, „implemented, not yet verified in a shop“); nichts davon ist für dieses Produkt eigens einzustellen:
