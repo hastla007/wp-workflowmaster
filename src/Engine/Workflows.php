@@ -28,6 +28,9 @@ final class Workflows {
 	/** @var callable():array<string,?string>|null Contract version per registered provider (WF-CORE-02). */
 	private $contracts;
 
+	/** Set by the plugin: the engine's extension point for runs from another site (WF-AUD-K-07). */
+	private ?ForeignRuns $foreign = null;
+
 	public function __construct( private EngineStore $store, private ActionRegistry $actions, private Directory $directory, private Clock $clock, ?callable $available_types = null, ?callable $contracts = null ) {
 		$this->available_types = $available_types;
 		$this->contracts       = $contracts;
@@ -193,10 +196,35 @@ final class Workflows {
 		return null !== $wf && EngineStore::WF_NETWORK === $wf['status'];
 	}
 
+	/**
+	 * Extension point for runs from another site (the engine's ForeignRuns): cancelling or resuming such a run here is
+	 * reported to its observer, so the parent run of the network learns it (R-17.6, WF-AUD-K-07).
+	 */
+	public function set_foreign( ForeignRuns $foreign ): void {
+		$this->foreign = $foreign;
+	}
+
 	/** Cancels a run: waiting steps do not run; finished actions are not undone (konzept 15.3). */
 	public function cancel_run( int $run_id ): bool {
+		$run = $this->store->get_run( $run_id );
+		if ( null !== $run && ForeignRuns::is_foreign( $run ) ) {
+			// A run of the network: only while open, and the parent run hears it (R-17.6).
+			$ok = ForeignRuns::cancel( $this->store, (string) $run['event_key'], $this->clock->mysql() );
+			if ( $ok ) {
+				$this->observe( $run_id, EngineStore::RUN_CANCELLED, 'cancelled' );
+			}
+			return $ok;
+		}
 		$this->store->cancel_steps( $run_id, $this->clock->mysql() );
 		return $this->store->set_run_state( $run_id, EngineStore::RUN_CANCELLED, 'cancelled', $this->clock->mysql() );
+	}
+
+	/** Reports the new state of a run from another site to the observer of ForeignRuns (R-17.6). */
+	private function observe( int $run_id, string $state, ?string $reason ): void {
+		$run = $this->store->get_run( $run_id );
+		if ( null !== $this->foreign && null !== $run && ForeignRuns::is_foreign( $run ) ) {
+			$this->foreign->observe( $run, $state, $reason );
+		}
 	}
 
 	/**
@@ -215,6 +243,10 @@ final class Workflows {
 		if ( ! $this->store->requeue_step( $step_id, $confirmed, $now, $keep ? (string) $step['due_at'] : null ) ) {
 			return false;
 		}
-		return $this->store->set_run_state( (int) $step['run_id'], EngineStore::RUN_RUNNING, null, $this->clock->mysql() );
+		$ok = $this->store->set_run_state( (int) $step['run_id'], EngineStore::RUN_RUNNING, null, $this->clock->mysql() );
+		if ( $ok ) {
+			$this->observe( (int) $step['run_id'], EngineStore::RUN_RUNNING, null );
+		}
+		return $ok;
 	}
 }

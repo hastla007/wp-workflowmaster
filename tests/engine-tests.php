@@ -1530,6 +1530,21 @@ $dst->dir->members = array( 1, 17 );
 ForeignRuns::resume( $dst->store, $k3, $dst->clock->mysql() );
 drain( $dst );
 check( 'R-17.4 notify.user: a member of the target site gets the message', $sent_before + 1 === count( $dst->dir->sent ) && 'person@example.com' === end( $dst->dir->sent )[0] );
+// WF-AUD-K-07: "Resume" and "Cancel run" in the run list of the target site reach the parent run through the observer.
+$k07_key = hash( 'sha256', 'network-run-k07|target-3' );
+$k07_q   = ForeignRuns::enqueue( $dst->store, $g2, $source_env, array( 'workflow_id' => 13 ) + $wrapper, $k07_key, 'network:13', 'Netzwerk: B', $dst->clock->mysql() );
+drain( $dst ); // test.write is not network-safe: the step pauses.
+$dst->workflows->set_foreign( $dst->engine->foreign() );
+$seen      = array();
+$k07_step  = $dst->store->steps_for_run( $k07_q['run_id'] )[0];
+$k07_cont  = $dst->workflows->continue_step( (int) $k07_step['id'], false );
+check( 'K-07 resuming a paused network run in the run list is reported to the observer', EngineStore::STEP_PAUSED === $k07_step['state'] && $k07_cont && array( 'running' ) === $seen );
+drain( $dst );
+$seen     = array();
+$k07_ok   = $dst->workflows->cancel_run( $k07_q['run_id'] );
+check( 'K-07 cancelling a network run in the run list is reported to the observer (R-17.6)', $k07_ok && array( 'cancelled:cancelled' ) === $seen && EngineStore::RUN_CANCELLED === $dst->store->get_run( $k07_q['run_id'] )['state'] );
+$seen = array();
+check( 'K-07 a finished network run cannot be cancelled and reports nothing', ! $dst->workflows->cancel_run( $q['run_id'] ) && array() === $seen && EngineStore::RUN_SUCCEEDED === $dst->store->get_run( $q['run_id'] )['state'] );
 check( 'network_safe in the action catalog matches the classes', array() === array_filter( $acat['actions'], fn( $r ) => 'workflow-captain' === $r['owner'] && ( $e->actions->get( $r['key'] ) instanceof \WorkflowCaptain\Engine\NetworkSafe ) !== ( true === ( $r['network_safe'] ?? null ) ) ) );
 
 // R-17.7: an event caused by a step on the target site continues the chain of the source site.

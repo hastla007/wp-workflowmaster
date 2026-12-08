@@ -268,8 +268,11 @@ final class Plugin {
 	}
 
 	public function workflows(): \WorkflowCaptain\Engine\Workflows {
-		$engine = $this->engine();
-		return new \WorkflowCaptain\Engine\Workflows( $engine->store(), $engine->actions(), new \WorkflowCaptain\Engine\WpDirectory(), new Clock(), array( $this, 'available_event_types' ), array( $this, 'provider_contracts' ) );
+		$engine    = $this->engine();
+		$workflows = new \WorkflowCaptain\Engine\Workflows( $engine->store(), $engine->actions(), new \WorkflowCaptain\Engine\WpDirectory(), new Clock(), array( $this, 'available_event_types' ), array( $this, 'provider_contracts' ) );
+		// Cancel and resume of a network run in the run list reach the parent run (R-17.6, WF-AUD-K-07).
+		$workflows->set_foreign( $engine->foreign() );
+		return $workflows;
 	}
 
 	/** @return array<string,?string> Contract version per registered provider (WF-CORE-02). */
