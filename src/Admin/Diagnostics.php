@@ -29,16 +29,14 @@ final class Diagnostics {
 	 * @param array<string,mixed> $environment Versions and cron state from WordPress (see Plugin::diagnostics()).
 	 */
 	public static function report( EventStore $events, EngineStore $engine, AdapterRegistry $adapters, array $environment ): array {
-		$runs = array();
+		// One GROUP BY per table instead of a query per state, reason or workflow (WF-AUD-O-05).
+		$by_state = $engine->count_runs_by_state( array() );
+		$runs     = array();
 		foreach ( array( EngineStore::RUN_RUNNING, EngineStore::RUN_WAITING, EngineStore::RUN_ACTION_REQUIRED, EngineStore::RUN_PAUSED, EngineStore::RUN_SUCCEEDED, EngineStore::RUN_STOPPED, EngineStore::RUN_FAILED, EngineStore::RUN_CANCELLED ) as $state ) {
-			$runs[ $state ] = $engine->count_runs( array( 'state' => $state ) );
+			$runs[ $state ] = (int) ( $by_state[ $state ] ?? 0 );
 		}
-		$reasons = array();
-		foreach ( $engine->find_runs( array( 'state' => EngineStore::RUN_ACTION_REQUIRED ), 200, 0 ) as $run ) {
-			$reason             = (string) $run['last_error'];
-			$reasons[ $reason ] = ( $reasons[ $reason ] ?? 0 ) + 1;
-		}
-		$workflows = $engine->list_workflows( 1000, 0 );
+		$reasons   = $engine->count_runs_by_error( EngineStore::RUN_ACTION_REQUIRED );
+		$workflows = $engine->count_workflows_by_status();
 		return array(
 			'generated_at'            => gmdate( 'Y-m-d\TH:i:s\Z' ),
 			'environment'             => $environment,
@@ -52,9 +50,9 @@ final class Diagnostics {
 			'stuck'                   => self::stuck( $engine ),
 			'consistency'             => array_map( 'count', $engine->consistency() ),
 			'workflows'               => array(
-				'total'  => $engine->count_workflows(),
-				'active' => count( array_filter( $workflows, static fn( $w ) => EngineStore::WF_ACTIVE === $w['status'] ) ),
-				'paused' => count( array_filter( $workflows, static fn( $w ) => EngineStore::WF_PAUSED === $w['status'] ) ),
+				'total'  => (int) array_sum( $workflows ),
+				'active' => (int) ( $workflows[ EngineStore::WF_ACTIVE ] ?? 0 ),
+				'paused' => (int) ( $workflows[ EngineStore::WF_PAUSED ] ?? 0 ),
 			),
 		);
 	}

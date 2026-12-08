@@ -23,6 +23,10 @@ final class WorkflowsPage {
 	const PER_PAGE       = 50;
 	const ERROR_DAYS     = 30;
 
+	/** Filter of the run list for the runs that need a decision (overview card, WF-AUD-O-19): these states together. */
+	const STATE_DECISION  = 'decision';
+	const DECISION_STATES = array( EngineStore::RUN_ACTION_REQUIRED, EngineStore::RUN_PAUSED );
+
 	public function __construct( private Plugin $plugin ) {}
 
 	public function register(): void {
@@ -877,7 +881,6 @@ final class WorkflowsPage {
 		}
 		$summary = $store->workflow_run_summary( array_column( $rows, 'id' ), self::error_since( time() ) );
 		foreach ( $rows as $wf ) {
-			$version = null === $wf['published_version_id'] ? null : $store->get_version( $wf['published_version_id'] );
 			$trigger = Graph::trigger( $wf['draft'] );
 			$export  = wp_nonce_url(
 				add_query_arg(
@@ -889,7 +892,7 @@ final class WorkflowsPage {
 				),
 				'workflow_captain_export_' . $wf['id']
 			);
-			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'] ) ) ) . '">' . esc_html( $wf['name'] ) . '</a> <span class="row-actions"><a href="' . esc_url( $export ) . '">' . esc_html__( 'Export', 'workflow-captain' ) . '</a></span></td><td>' . esc_html( self::status_label( $wf['status'] ) ) . '</td><td><code>' . esc_html( (string) ( $trigger['event'] ?? '–' ) ) . '</code></td><td>' . esc_html( null === $version ? '–' : (string) $version['version'] ) . '</td>' . self::summary_cells( (int) $wf['id'], $summary[ (int) $wf['id'] ] ?? null ) . '</tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- summary_cells() escapes.
+			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'] ) ) ) . '">' . esc_html( $wf['name'] ) . '</a> <span class="row-actions"><a href="' . esc_url( $export ) . '">' . esc_html__( 'Export', 'workflow-captain' ) . '</a></span></td><td>' . esc_html( self::status_label( $wf['status'] ) ) . '</td><td><code>' . esc_html( (string) ( $trigger['event'] ?? '–' ) ) . '</code></td><td>' . esc_html( null === ( $wf['published_version'] ?? null ) ? '–' : (string) $wf['published_version'] ) . '</td>' . self::summary_cells( (int) $wf['id'], $summary[ (int) $wf['id'] ] ?? null ) . '</tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- summary_cells() escapes.
 		}
 		echo '</tbody></table>';
 		echo Pagination::render( $pages, array( 'page' => self::SLUG_WORKFLOWS ), __( 'Workflow list pages', 'workflow-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
@@ -915,18 +918,11 @@ final class WorkflowsPage {
 		echo '<p><label for="wfc-sample">' . esc_html__( 'Sample event (JSON, at least "data")', 'workflow-captain' ) . '</label><br><textarea id="wfc-sample" name="sample" rows="5" class="large-text code">' . esc_textarea( (string) wp_json_encode( $sample, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</textarea></p>';
 		echo '<p><button class="button" name="do" value="dryrun">' . esc_html__( 'Start test run', 'workflow-captain' ) . '</button></p>';
 		if ( is_array( $dry ) ) {
-			echo '<p><strong>' . esc_html( sprintf( /* translators: %s: outcome code */ __( 'Result: %s', 'workflow-captain' ), $dry['result']['outcome'] ) ) . '</strong></p><ol>';
+			// The outcome and every detail in words, the code kept beside it (WF-AUD-O-18).
+			echo '<p><strong>' . sprintf( /* translators: %s: outcome of the test run in words, with its code */ esc_html__( 'Result: %s', 'workflow-captain' ), self::dry_outcome_html( (string) $dry['result']['outcome'] ) ) . '</strong></p><ol>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- dry_outcome_html() escapes.
 			foreach ( $dry['result']['path'] as $entry ) {
-				$detail = array();
-				foreach ( array( 'outcome', 'action', 'wait' ) as $key ) {
-					if ( isset( $entry[ $key ] ) ) {
-						$detail[] = $key . ': ' . $entry[ $key ];
-					}
-				}
-				foreach ( (array) ( $entry['would'] ?? array() ) as $field => $text ) {
-					$detail[] = $field . ' → ' . $text;
-				}
-				echo '<li><code>' . esc_html( $entry['node'] ) . '</code> (' . esc_html( $entry['type'] ) . ')' . ( $detail ? ' – ' . esc_html( implode( '; ', $detail ) ) : '' ) . '</li>';
+				$detail = self::dry_entry_details( (array) $entry );
+				echo '<li><code>' . esc_html( (string) $entry['node'] ) . '</code> (' . esc_html( self::node_type_label( (string) $entry['type'] ) ) . ')' . ( $detail ? ' – ' . esc_html( implode( '; ', $detail ) ) : '' ) . '</li>';
 			}
 			echo '</ol>';
 		}
@@ -1036,7 +1032,7 @@ final class WorkflowsPage {
 		}
 		$states   = array( EngineStore::RUN_RUNNING, EngineStore::RUN_WAITING, EngineStore::RUN_ACTION_REQUIRED, EngineStore::RUN_PAUSED, EngineStore::RUN_FAILED, EngineStore::RUN_SUCCEEDED, EngineStore::RUN_STOPPED, EngineStore::RUN_CANCELLED );
 		$state    = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
-		$state    = in_array( $state, $states, true ) ? $state : '';
+		$state    = in_array( $state, $states, true ) || self::STATE_DECISION === $state ? $state : '';
 		$corr     = EventsPage::correlation_param();
 		$workflow = isset( $_GET['workflow'] ) ? absint( wp_unslash( $_GET['workflow'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
 		$period   = isset( $_GET['period'] ) ? sanitize_key( wp_unslash( $_GET['period'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
@@ -1049,8 +1045,12 @@ final class WorkflowsPage {
 				'workflow_id'    => $workflow,
 			)
 		) + $range['filter'];
-		$filter   = $base + array_filter( array( 'state' => $state ) );
-		$pages    = Pagination::state( $store->count_runs( $filter ), self::PER_PAGE, Pagination::requested() );
+		$filter   = $base + ( self::STATE_DECISION === $state ? array( 'states' => self::DECISION_STATES ) : array_filter( array( 'state' => $state ) ) );
+		// One GROUP BY for the links and the page count instead of a COUNT per state (WF-AUD-O-08).
+		$counts   = $store->count_runs_by_state( $base );
+		$decision = (int) array_sum( array_intersect_key( $counts, array_flip( self::DECISION_STATES ) ) );
+		$total    = '' === $state ? (int) array_sum( $counts ) : ( self::STATE_DECISION === $state ? $decision : (int) ( $counts[ $state ] ?? 0 ) );
+		$pages    = Pagination::state( $total, self::PER_PAGE, Pagination::requested() );
 		$args     = array(
 			'page'        => self::SLUG_RUNS,
 			'correlation' => $corr,
@@ -1083,10 +1083,12 @@ final class WorkflowsPage {
 			}
 			echo '<a href="' . esc_url( self::url( self::SLUG_RUNS, array_filter( array( 'state' => $state ) ) ) ) . '">' . esc_html__( 'Remove filter', 'workflow-captain' ) . '</a></p></div>';
 		}
-		$links = array( '<a href="' . esc_url( add_query_arg( array_filter( $args ), admin_url( 'admin.php' ) ) ) . '"' . ( '' === $state ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html__( 'All', 'workflow-captain' ) . ' (' . (int) $store->count_runs( $base ) . ')</a>' );
+		$links = array( '<a href="' . esc_url( add_query_arg( array_filter( $args ), admin_url( 'admin.php' ) ) ) . '"' . ( '' === $state ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html__( 'All', 'workflow-captain' ) . ' (' . (int) array_sum( $counts ) . ')</a>' );
 		foreach ( $states as $key ) {
-			$links[] = '<a href="' . esc_url( add_query_arg( array_filter( $args + array( 'state' => $key ) ), admin_url( 'admin.php' ) ) ) . '"' . ( $state === $key ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( self::run_label( $key ) ) . ' (' . (int) $store->count_runs( $base + array( 'state' => $key ) ) . ')</a>';
+			$links[] = '<a href="' . esc_url( add_query_arg( array_filter( $args + array( 'state' => $key ) ), admin_url( 'admin.php' ) ) ) . '"' . ( $state === $key ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( self::run_label( $key ) ) . ' (' . (int) ( $counts[ $key ] ?? 0 ) . ')</a>';
 		}
+		// The target of the overview card: action_required and paused together, the same number as on the card.
+		$links[] = '<a href="' . esc_url( add_query_arg( array_filter( $args + array( 'state' => self::STATE_DECISION ) ), admin_url( 'admin.php' ) ) ) . '"' . ( self::STATE_DECISION === $state ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html__( 'Need a decision', 'workflow-captain' ) . ' (' . $decision . ')</a>';
 		echo '<ul class="subsubsub"><li>' . implode( ' | </li><li>', $links ) . '</li></ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 		$this->render_period_form( $state, $corr, $workflow, $range['args'] );
 
@@ -1095,16 +1097,13 @@ final class WorkflowsPage {
 		if ( array() === $runs ) {
 			echo '<tr><td colspan="6">' . esc_html__( 'No runs.', 'workflow-captain' ) . '</td></tr>';
 		}
-		$names = array();
-		$wfs   = array();
+		// Name and status of all workflows of the page in one query, without their graphs (WF-AUD-O-17).
+		$wfs = $store->workflow_names( array_column( $runs, 'workflow_id' ) );
 		foreach ( $runs as $r ) {
-			if ( ! array_key_exists( $r['workflow_id'], $names ) ) {
-				$wfs[ $r['workflow_id'] ]   = $store->get_workflow( $r['workflow_id'] );
-				$names[ $r['workflow_id'] ] = $wfs[ $r['workflow_id'] ]['name'] ?? (string) $r['workflow_id'];
-			}
-			$label = self::run_label( $r['state'] ) . ( self::held_by_pause( $r, $wfs[ $r['workflow_id'] ] ) ? ' ' . __( '(held: the workflow is paused)', 'workflow-captain' ) : '' );
+			$wf    = $wfs[ $r['workflow_id'] ] ?? null;
+			$label = self::run_label( $r['state'] ) . ( self::held_by_pause( $r, $wf ) ? ' ' . __( '(held: the workflow is paused)', 'workflow-captain' ) : '' );
 			/* translators: %d: run number */
-			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $r['id'] ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'View run %d', 'workflow-captain' ), (int) $r['id'] ) ) . '">' . (int) $r['id'] . '</a></td><td>' . esc_html( (string) $names[ $r['workflow_id'] ] ) . '</td><td><code>' . esc_html( (string) ( $r['context']['type'] ?? '' ) ) . '</code> ' . esc_html( (string) ( $r['context']['subject']['id'] ?? '' ) ) . '</td><td>' . esc_html( $label ) . '</td><td>' . self::reason_html( $r['last_error'] ) . '</td><td>' . Time::html( $r['created_at'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() and reason_html() escape.
+			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $r['id'] ) ) ) . '" aria-label="' . esc_attr( sprintf( __( 'View run %d', 'workflow-captain' ), (int) $r['id'] ) ) . '">' . (int) $r['id'] . '</a></td><td>' . esc_html( (string) ( $wf['name'] ?? $r['workflow_id'] ) ) . '</td><td><code>' . esc_html( (string) ( $r['context']['type'] ?? '' ) ) . '</code> ' . esc_html( (string) ( $r['context']['subject']['id'] ?? '' ) ) . '</td><td>' . esc_html( $label ) . '</td><td>' . self::reason_html( $r['last_error'] ) . '</td><td>' . Time::html( $r['created_at'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Time::html() and reason_html() escape.
 		}
 		echo '</tbody></table>';
 		echo Pagination::render( $pages, $args + array( 'state' => $state ), __( 'Run list pages', 'workflow-captain' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Pagination::render().
@@ -1445,7 +1444,7 @@ final class WorkflowsPage {
 		return $labels[ $status ] ?? $status;
 	}
 
-	private static function run_label( string $state ): string {
+	public static function run_label( string $state ): string {
 		$labels = array(
 			EngineStore::RUN_RUNNING         => __( 'Running', 'workflow-captain' ),
 			EngineStore::RUN_SUCCEEDED       => __( 'Succeeded', 'workflow-captain' ),
@@ -1545,6 +1544,83 @@ final class WorkflowsPage {
 		}
 		$text = $texts[ $code ] ?? ( str_starts_with( $code, 'exception:' ) ? __( 'Unexpected error in the action.', 'workflow-captain' ) : '' );
 		return ( '' === $text ? '' : esc_html( $text ) . ' ' ) . '<code>' . esc_html( $code ) . '</code>';
+	}
+
+	/** Name of a node type in the language of the admin ("trigger", "condition", …); unknown types stay as they are. */
+	public static function node_type_label( string $type ): string {
+		$labels = array(
+			'trigger'   => __( 'Trigger', 'workflow-captain' ),
+			'action'    => __( 'Action', 'workflow-captain' ),
+			'condition' => __( 'If/else', 'workflow-captain' ),
+			'delay'     => __( 'Delay', 'workflow-captain' ),
+			'end'       => __( 'End', 'workflow-captain' ),
+		);
+		return $labels[ $type ] ?? $type;
+	}
+
+	/**
+	 * Outcome of a test run (DryRun::run(), also the test event of the provider page) in words with the code in
+	 * brackets (WF-AUD-O-18). Unknown codes are shown as code only.
+	 */
+	public static function dry_outcome_html( string $outcome ): string {
+		$texts = array(
+			'succeeded'               => __( 'The run reaches its end.', 'workflow-captain' ),
+			'stopped'                 => __( 'A condition stops the run.', 'workflow-captain' ),
+			'no_trigger'              => __( 'The flow has no trigger.', 'workflow-captain' ),
+			'node_missing'            => __( 'A connection leads to a step that does not exist.', 'workflow-captain' ),
+			'condition_field_missing' => __( 'A field used in the condition is missing in the event.', 'workflow-captain' ),
+			'action_unavailable'      => __( 'The action is no longer available (add-on or connector inactive).', 'workflow-captain' ),
+			/* translators: %d: maximum number of steps of a test run */
+			'too_long'                => sprintf( __( 'Stopped after %d steps: the flow is too long or contains a loop.', 'workflow-captain' ), \WorkflowCaptain\Engine\DryRun::MAX_STEPS ),
+		);
+		$text  = $texts[ $outcome ] ?? '';
+		return ( '' === $text ? '' : esc_html( $text ) . ' ' ) . '(<code>' . esc_html( $outcome ) . '</code>)';
+	}
+
+	/**
+	 * Details of one step of a test run as plain text lines: the result of a condition, the action, the wait and what
+	 * an action would write, with translated labels instead of the keys of DryRun (WF-AUD-O-18).
+	 *
+	 * @param array<string,mixed> $entry One entry of the path of DryRun::run().
+	 * @return string[]
+	 */
+	public static function dry_entry_details( array $entry ): array {
+		$detail = array();
+		if ( isset( $entry['outcome'] ) ) {
+			$results  = array(
+				'true'  => __( 'Condition met', 'workflow-captain' ),
+				'false' => __( 'Condition not met', 'workflow-captain' ),
+				'stop'  => __( 'A condition stops the run.', 'workflow-captain' ),
+				'error' => __( 'A field used in the condition is missing in the event.', 'workflow-captain' ),
+			);
+			$detail[] = $results[ (string) $entry['outcome'] ] ?? (string) $entry['outcome'];
+		}
+		if ( isset( $entry['action'] ) ) {
+			/* translators: %s: key of the action, e.g. core.notify.admin */
+			$detail[] = sprintf( __( 'Action: %s', 'workflow-captain' ), (string) $entry['action'] );
+		}
+		if ( isset( $entry['wait'] ) ) {
+			$units = array(
+				'minutes' => __( 'min', 'workflow-captain' ),
+				'hours'   => __( 'h', 'workflow-captain' ),
+				'days'    => __( 'day(s)', 'workflow-captain' ),
+				'weeks'   => __( 'week(s)', 'workflow-captain' ),
+			);
+			$parts = explode( ' ', (string) $entry['wait'], 2 );
+			$unit  = $parts[1] ?? '';
+			/* translators: %s: duration, e.g. "2 h" */
+			$detail[] = sprintf( __( 'Wait: %s', 'workflow-captain' ), trim( $parts[0] . ' ' . ( $units[ $unit ] ?? $unit ) ) );
+		}
+		$fields = array(
+			'subject' => __( 'Subject', 'workflow-captain' ),
+			'message' => __( 'Message', 'workflow-captain' ),
+			'text'    => __( 'Text', 'workflow-captain' ),
+			'tag'     => __( 'Tag', 'workflow-captain' ),
+		);
+		foreach ( (array) ( $entry['would'] ?? array() ) as $field => $text ) {
+			$detail[] = ( $fields[ (string) $field ] ?? (string) $field ) . ' → ' . (string) $text;
+		}
+		return $detail;
 	}
 
 	/**

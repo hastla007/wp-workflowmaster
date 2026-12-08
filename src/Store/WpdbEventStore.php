@@ -67,37 +67,43 @@ final class WpdbEventStore implements EventStore {
 	}
 
 	public function claim_due( int $limit, string $now, string $owner, string $lease_until ): array {
-		$ids     = $this->db->get_col(
+		// The candidates are read once with their content; a claimed row is not read again (WF-AUD-O-11).
+		$rows    = $this->db->get_results(
 			$this->db->prepare(
-				"SELECT id FROM {$this->t()}
+				"SELECT * FROM {$this->t()}
 				WHERE ( state IN ('received','retry_wait') AND next_attempt_at <= %s )
 				   OR ( state = 'processing' AND lease_until < %s )
 				ORDER BY id ASC LIMIT %d",
 				$now,
 				$now,
 				$limit
-			)
+			),
+			ARRAY_A
 		);
 		$claimed = array();
-		foreach ( (array) $ids as $id ) {
+		foreach ( (array) $rows as $raw ) {
 			$hit = $this->db->query(
 				$this->db->prepare(
 					"UPDATE {$this->t()} SET state = 'processing', lease_owner = %s, lease_until = %s, updated_at = %s
-					WHERE id = %d AND ( ( state IN ('received','retry_wait') AND next_attempt_at <= %s ) OR ( state = 'processing' AND lease_until < %s ) )",
+					WHERE id = %d AND updated_at = %s AND ( ( state IN ('received','retry_wait') AND next_attempt_at <= %s ) OR ( state = 'processing' AND lease_until < %s ) )",
 					$owner,
 					$lease_until,
 					$now,
-					(int) $id,
+					(int) $raw['id'],
+					(string) $raw['updated_at'],
 					$now,
 					$now
 				)
 			);
-			if ( 1 === (int) $hit ) {
-				$row = $this->get( (int) $id );
-				if ( null !== $row ) {
-					$claimed[] = $row;
-				}
+			if ( 1 !== (int) $hit ) {
+				continue; // Another worker took it, or the row changed (requeue, erasure) since it was read.
 			}
+			// The UPDATE changed only these columns; the rest is as read above (updated_at unchanged since).
+			$raw['state']       = self::PROCESSING;
+			$raw['lease_owner'] = $owner;
+			$raw['lease_until'] = $lease_until;
+			$raw['updated_at']  = $now;
+			$claimed[]          = self::hydrate( $raw );
 		}
 		return $claimed;
 	}
@@ -119,9 +125,10 @@ final class WpdbEventStore implements EventStore {
 			$set['last_error'] = null === $change['last_error'] ? null : substr( (string) $change['last_error'], 0, 191 );
 		}
 		if ( ! empty( $change['minimize'] ) ) {
-			$row = $this->get( $id );
-			if ( null !== $row ) {
-				$set['envelope']      = self::encode( self::minimized( $row['envelope'] ) );
+			// The worker hands in the envelope it claimed; only without it is the row read (WF-AUD-O-11).
+			$envelope = is_array( $change['envelope'] ?? null ) ? $change['envelope'] : ( $this->get( $id )['envelope'] ?? null );
+			if ( is_array( $envelope ) ) {
+				$set['envelope']      = self::encode( self::minimized( $envelope ) );
 				$set['actor_user_id'] = null;
 			}
 		}
@@ -208,10 +215,13 @@ final class WpdbEventStore implements EventStore {
 		return array( implode( ' AND ', $where ), $args );
 	}
 
-	public function count_by_state(): array {
-		$counts = array_fill_keys( self::STATES, 0 );
-		foreach ( (array) $this->db->get_results( "SELECT state, COUNT(*) AS n FROM {$this->t()} GROUP BY state", ARRAY_A ) as $row ) {
-			$counts[ $row['state'] ] = (int) $row['n'];
+	public function count_by_state( array $filter = array() ): array {
+		unset( $filter['state'] );
+		list( $where, $args ) = self::where( $filter );
+		$sql                  = "SELECT state, COUNT(*) AS n FROM {$this->t()} WHERE {$where} GROUP BY state";
+		$counts               = array_fill_keys( self::STATES, 0 );
+		foreach ( (array) $this->db->get_results( array() === $args ? $sql : $this->db->prepare( $sql, $args ), ARRAY_A ) as $row ) {
+			$counts[ (string) $row['state'] ] = (int) $row['n'];
 		}
 		return $counts;
 	}
@@ -354,10 +364,18 @@ final class WpdbEventStore implements EventStore {
 		if ( array() === $states ) {
 			return 0;
 		}
-		$in = implode( ',', array_fill( 0, count( $states ), '%s' ) );
-		return (int) $this->db->query(
-			$this->db->prepare( "DELETE FROM {$this->t()} WHERE state IN ($in) AND updated_at < %s", array_merge( $states, array( $before ) ) )
-		);
+		$in    = implode( ',', array_fill( 0, count( $states ), '%s' ) );
+		$total = 0;
+		// In batches (index state_updated, WF-AUD-O-12): read a batch of IDs, delete them, until none is left.
+		do {
+			$ids = array_map( 'intval', (array) $this->db->get_col( $this->db->prepare( "SELECT id FROM {$this->t()} WHERE state IN ($in) AND updated_at < %s ORDER BY id ASC LIMIT %d", array_merge( $states, array( $before, self::BATCH ) ) ) ) );
+			if ( array() === $ids ) {
+				break;
+			}
+			$list   = implode( ',', $ids );
+			$total += (int) $this->db->query( $this->db->prepare( "DELETE FROM {$this->t()} WHERE id IN ($list) AND state IN ($in) AND updated_at < %s", array_merge( $states, array( $before ) ) ) );
+		} while ( count( $ids ) === self::BATCH ); // phpcs:ignore Squiz.PHP.DisallowSizeFunctionsInLoops.Found -- size of the batch just read in the loop body.
+		return $total;
 	}
 
 	public function remember_cause( string $subject_type, string $subject_id, Causation $cause, string $expires ): void {

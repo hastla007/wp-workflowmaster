@@ -229,12 +229,53 @@ final class Install {
 
 	/**
 	 * Data steps by the schema version they lead to. Each must be idempotent and must not delete history. Versions 1 to
-	 * 5 changed only tables (dbDelta), so there is no data step yet; a later version adds e.g. 6 => [ self::class, 'to_6' ].
+	 * 5 changed only tables (dbDelta); version 6 adds the indexes of INDEXES_6.
 	 *
 	 * @return array<int,callable>
 	 */
 	public static function migrations(): array {
-		return array();
+		return array(
+			6 => array( self::class, 'to_6' ),
+		);
+	}
+
+	/**
+	 * Indexes of schema version 6, by table name without prefix (WF-AUD-O-12, -20, -21): the retention clean-up of
+	 * events by state and age, the run list and card "Runs · 30 days" by start time, export, erasure and retention of
+	 * tags and notes by object and age. The same keys stand in the CREATE TABLE statements of ensure_tables().
+	 */
+	const INDEXES_6 = array(
+		'events' => array( 'state_updated' => 'state,updated_at' ),
+		'runs'   => array( 'created' => 'created_at' ),
+		'tags'   => array(
+			'subj'    => 'subject_type,subject_id(64)',
+			'created' => 'created_at',
+		),
+		'notes'  => array(
+			'subj'    => 'subject_type,subject_id(64)',
+			'created' => 'created_at',
+		),
+	);
+
+	/**
+	 * Schema step 6: adds each index of INDEXES_6 that is still missing. dbDelta in ensure_tables() normally adds them
+	 * already; this step makes sure of it and is safe to repeat (it only adds, never drops, and skips missing tables).
+	 */
+	public static function to_6(): void {
+		global $wpdb;
+		foreach ( self::INDEXES_6 as $name => $keys ) {
+			$table = 'events' === $name ? WpdbEventStore::events_table( $wpdb ) : \WorkflowCaptain\Engine\WpdbEngineStore::table( $wpdb, $name );
+			if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- schema check of the plugin's own table during an upgrade.
+				continue;
+			}
+			foreach ( $keys as $key => $columns ) {
+				// Table, key and columns are the plugin's own constants, never input.
+				$found = $wpdb->get_var( $wpdb->prepare( "SHOW INDEX FROM {$table} WHERE Key_name = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table name.
+				if ( null === $found ) {
+					$wpdb->query( "ALTER TABLE {$table} ADD KEY {$key} ({$columns})" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- constants of the plugin, index of the upgrade.
+				}
+			}
+		}
 	}
 
 	/** Administrators get capabilities added by an update without reactivation (only missing ones are added). */
@@ -287,7 +328,8 @@ final class Install {
   KEY due (state,next_attempt_at),
   KEY actor (actor_user_id),
   KEY product_state (product,state),
-  KEY subject (subject_type,subject_id(64))
+  KEY subject (subject_type,subject_id(64)),
+  KEY state_updated (state,updated_at)
 ) {$charset};"
 		);
 		dbDelta(
@@ -353,7 +395,8 @@ final class Install {
   KEY serial (workflow_id,serial_key),
   KEY workflow_state (workflow_id,state),
   KEY actor (actor_user_id),
-  KEY state_updated (state,updated_at)
+  KEY state_updated (state,updated_at),
+  KEY created (created_at)
 ) {$charset};"
 		);
 		dbDelta(
@@ -388,7 +431,9 @@ final class Install {
   workflow_id bigint(20) unsigned NOT NULL,
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
-  UNIQUE KEY subject_tag (product,subject_type,subject_id(64),tag)
+  UNIQUE KEY subject_tag (product,subject_type,subject_id(64),tag),
+  KEY subj (subject_type,subject_id(64)),
+  KEY created (created_at)
 ) {$charset};"
 		);
 		// Daily limit per recipient (SET-WC-08): one row per calendar day of the site and user, kept a few days.
@@ -414,7 +459,9 @@ final class Install {
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY note_key (note_key),
-  KEY subject (product,subject_type,subject_id(64))
+  KEY subject (product,subject_type,subject_id(64)),
+  KEY subj (subject_type,subject_id(64)),
+  KEY created (created_at)
 ) {$charset};"
 		);
 	}

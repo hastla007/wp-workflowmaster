@@ -72,6 +72,9 @@ final class Plugin {
 
 	private string $schema = Install::SCHEMA_CURRENT;
 
+	/** Diagnostics of this request (WF-AUD-O-04): Site Health, overview and status tab read them several times. */
+	private ?array $diagnostics = null;
+
 	public static function instance(): Plugin {
 		if ( null === self::$instance ) {
 			self::$instance = new self();
@@ -431,7 +434,7 @@ final class Plugin {
 		}
 		if ( 1 === Settings::get()['notify_daily'] ) {
 			$config = Notifications::config();
-			$mail   = Notifications::digest( $this->diagnostics(), admin_url( 'admin.php?page=workflow-captain' ), $config['kinds'] );
+			$mail   = Notifications::digest( $this->diagnostics( true ), admin_url( 'admin.php?page=workflow-captain' ), $config['kinds'] );
 			if ( null !== $mail ) {
 				wp_mail( Notifications::recipients( $config, (string) get_option( 'admin_email' ) ), $mail['subject'], $mail['message'], Notifications::headers() );
 			}
@@ -454,9 +457,20 @@ final class Plugin {
 		return method_exists( $wpdb, 'db_version' ) ? (string) $wpdb->db_version() : '';
 	}
 
-	/** Support diagnostics (Admin\Diagnostics) with versions and cron state of this site. */
-	public function diagnostics(): array {
+	/**
+	 * Support diagnostics (Admin\Diagnostics) with versions and cron state of this site. Built once per request and
+	 * then reused (WF-AUD-O-04: Site Health asked for them once per check); $fresh builds them anew (download, WP-CLI).
+	 */
+	public function diagnostics( bool $fresh = false ): array {
+		if ( null === $this->diagnostics || $fresh ) {
+			$this->diagnostics = $this->build_diagnostics();
+		}
+		return $this->diagnostics;
+	}
+
+	private function build_diagnostics(): array {
 		global $wp_version;
+		$next = Scheduler::next_run();
 		return \WorkflowCaptain\Admin\Diagnostics::report(
 			$this->store(),
 			$this->engine()->store(),
@@ -473,7 +487,7 @@ final class Plugin {
 				'database'           => self::database_server(),
 				'multisite'          => is_multisite(),
 				'wp_cron_disabled'   => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
-				'next_worker_run'    => null !== Scheduler::next_run() ? gmdate( 'Y-m-d\TH:i:s\Z', (int) Scheduler::next_run() ) : null,
+				'next_worker_run'    => null !== $next ? gmdate( 'Y-m-d\TH:i:s\Z', (int) $next ) : null,
 				'scheduler'          => Scheduler::backend(),
 				'secret_key_own'     => \WorkflowCaptain\Security\Vault::own_key_configured(),
 				'emergency_pause'    => EmergencyPause::active(),
@@ -513,7 +527,7 @@ final class Plugin {
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="workflow-captain-diagnose.json"' );
-		echo wp_json_encode( $this->diagnostics(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON download.
+		echo wp_json_encode( $this->diagnostics( true ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON download.
 		exit;
 	}
 

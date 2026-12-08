@@ -108,7 +108,7 @@ final class ConnectorsPage {
 			echo '<p>' . esc_html__( 'No connector registered yet.', 'workflow-captain' ) . '</p></div>';
 			return;
 		}
-		echo '<table class="widefat striped" tabindex="0"><thead><tr><th scope="col">' . esc_html__( 'Name', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Key', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Version', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Contract version', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Status', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Reason', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Event types', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Actions', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Approval', 'workflow-captain' ) . '</th></tr></thead><tbody>';
+		echo '<table class="widefat striped" tabindex="0"><caption class="screen-reader-text">' . esc_html__( 'Registered connectors and their approval', 'workflow-captain' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Name', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Key', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Version', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Contract version', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Status', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Reason', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Event types', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Actions', 'workflow-captain' ) . '</th><th scope="col">' . esc_html__( 'Approval', 'workflow-captain' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$reason = null === $r['reason'] ? '–' : self::label( (string) $r['reason'] );
 			if ( array() !== $r['violations'] ) {
@@ -117,17 +117,23 @@ final class ConnectorsPage {
 			echo '<tr><td>' . esc_html( '' === $r['name'] ? '–' : $r['name'] ) . '</td><td><code>' . esc_html( $r['key'] ) . '</code></td><td>' . esc_html( '' === $r['version'] ? '–' : $r['version'] ) . '</td><td>' . esc_html( '' === $r['contract_version'] ? '–' : $r['contract_version'] ) . '</td><td>' . esc_html( self::label( (string) $r['status'] ) ) . '</td><td>' . esc_html( $reason ) . '</td><td>' . (int) $r['types'] . '</td><td>' . (int) $r['actions'] . '</td><td>';
 			$connector = $registry->get( (string) $r['key'] );
 			if ( null !== $connector ) {
-				$this->render_form( $connector->product(), $connector->manifest(), $registry );
+				$this->render_form( $connector->product(), $connector->manifest(), $registry, '' === $r['name'] ? (string) $r['key'] : (string) $r['name'] );
 			}
 			echo '</td></tr>';
 		}
 		echo '</tbody></table></div>';
 	}
 
-	private function render_form( string $key, array $manifest, ConnectorRegistry $registry ): void {
+	/**
+	 * Approval form of one connector. The checkbox and the button carry the connector's name in their accessible name
+	 * (WF-AUD-O-22, WCAG 2.4.6): every row has them, and "Save" alone does not say which row it saves.
+	 */
+	private function render_form( string $key, array $manifest, ConnectorRegistry $registry, string $name = '' ): void {
+		$name = '' === $name ? $key : $name;
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="workflow_captain_connector"><input type="hidden" name="connector" value="' . esc_attr( $key ) . '">';
 		wp_nonce_field( 'workflow_captain_connector_' . $key );
-		echo '<label><input type="checkbox" name="enabled" value="1"' . ( $registry->is_enabled( $key ) ? ' checked' : '' ) . '> ' . esc_html__( 'Approve connector', 'workflow-captain' ) . '</label>';
+		/* translators: %s: name of the connector */
+		echo '<label><input type="checkbox" name="enabled" value="1"' . ( $registry->is_enabled( $key ) ? ' checked' : '' ) . ' aria-label="' . esc_attr( sprintf( __( 'Approve connector %s', 'workflow-captain' ), $name ) ) . '"> ' . esc_html__( 'Approve connector', 'workflow-captain' ) . '</label>';
 		$personal = array();
 		foreach ( (array) $manifest['events'] as $type => $spec ) {
 			foreach ( (array) $spec['fields'] as $field => $def ) {
@@ -143,6 +149,7 @@ final class ConnectorsPage {
 			}
 			echo '</fieldset>';
 		}
-		echo '<p><button class="button button-small">' . esc_html__( 'Save', 'workflow-captain' ) . '</button></p></form>';
+		/* translators: %s: name of the connector */
+		echo '<p><button class="button button-small" aria-label="' . esc_attr( sprintf( __( 'Save approval of %s', 'workflow-captain' ), $name ) ) . '">' . esc_html__( 'Save', 'workflow-captain' ) . '</button></p></form>';
 	}
 }
