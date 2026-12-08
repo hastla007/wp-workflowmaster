@@ -174,10 +174,32 @@ function check( label, ok ) {
 
 	await page.focus( '.wfc-node[data-id="e"]' );
 	const before = await nodeX( 'e' );
+	const historyBefore = await page.evaluate( () => window.workflowCaptainBuilderInstance.history.length );
+	await page.evaluate( () => {
+		window.wfcNodeE = document.querySelector( '.wfc-node[data-id="e"]' );
+	} );
 	await page.keyboard.press( 'ArrowRight' );
-	check( 'arrow key moves the node by 10', before + 10 === await nodeX( 'e' ) );
+	await page.keyboard.press( 'ArrowRight' );
+	await page.keyboard.press( 'ArrowRight' );
+	const moving = await page.evaluate( () => {
+		const g = document.querySelector( '.wfc-node[data-id="e"]' );
+		const edge = document.querySelector( '.wfc-edge[data-to="e"]' );
+		return { same: g === window.wfcNodeE, transform: g.getAttribute( 'transform' ), edge: edge ? edge.getAttribute( 'd' ) : '', focus: document.activeElement === g };
+	} );
+	const yE = ( await graphNow() ).nodes.find( ( n ) => 'e' === n.id ).y;
+	check( 'O-13 arrow keys move the node at once without rebuilding it, the edge follows, the focus stays', moving.same && moving.transform === 'translate(' + ( before + 30 ) + ',' + yE + ')' && moving.edge.endsWith( ( before + 30 + 90 ) + ' ' + yE ) && moving.focus );
+	check( 'O-13 the field is written only once the keys rest', before === await nodeX( 'e' ) );
+	check( 'O-13 the new position is announced', 'Position: x ' + ( before + 30 ) + ', y ' + yE + '.' === await liveText() );
+	await page.waitForFunction( ( x ) => JSON.parse( document.getElementById( 'wfc-graph' ).value ).nodes.find( ( n ) => 'e' === n.id ).x === x, before + 30, { timeout: 3000 } ).catch( () => {} );
+	check( 'O-13 arrow key moves the node by 10 per press, written after the series', before + 30 === await nodeX( 'e' ) );
+	check( 'O-13 a series of presses is one step of the undo history, the focus stays on the node', historyBefore + 1 === await page.evaluate( () => window.workflowCaptainBuilderInstance.history.length ) && 'g#e' === await focused() );
 	await page.click( 'text=Undo' );
-	check( 'undo restores the position', before === await nodeX( 'e' ) );
+	check( 'undo restores the position of the whole series', before === await nodeX( 'e' ) );
+	check( 'O-15 undo is announced', 'Undone.' === await liveText() );
+	await page.focus( '.wfc-node[data-id="e"]' );
+	await page.keyboard.press( 'ArrowDown' );
+	await page.click( 'text=Undo' );
+	check( 'O-13 undo right after a press takes back the waiting move', before === await nodeX( 'e' ) && yE === ( await graphNow() ).nodes.find( ( n ) => 'e' === n.id ).y );
 
 	await page.click( '.wfc-node[data-id="mail"]' );
 	await page.fill( '.wfc-inspector input[type="text"]', 'Neuer Betreff' );
@@ -188,6 +210,21 @@ function check( label, ok ) {
 	await page.keyboard.press( 'Delete' );
 	g = await graphNow();
 	check( 'Delete removes node and its edges', ! g.nodes.some( ( n ) => 'end1' === n.id ) && ! g.edges.some( ( e ) => 'end1' === e.to ) );
+	check( 'O-15 deleting a node is announced with the way back', 'Node deleted: End. Undo (Ctrl+Z) restores it.' === await liveText() );
+	await page.keyboard.press( 'Control+z' );
+	check( 'O-15 Ctrl+Z in the builder brings the node and its edge back, announced', ( await graphNow() ).nodes.some( ( n ) => 'end1' === n.id ) && ( await graphNow() ).edges.some( ( e ) => 'end1' === e.to ) && 'Undone.' === await liveText() );
+	await page.keyboard.press( 'Control+y' );
+	check( 'O-15 Ctrl+Y redoes the deletion, announced', ! ( await graphNow() ).nodes.some( ( n ) => 'end1' === n.id ) && 'Redone.' === await liveText() );
+	await page.keyboard.press( 'Control+Shift+z' );
+	await page.keyboard.press( 'Control+z' );
+	await page.keyboard.press( 'Control+Shift+Z' );
+	check( 'O-15 Ctrl+Shift+Z redoes too', ! ( await graphNow() ).nodes.some( ( n ) => 'end1' === n.id ) );
+	await page.click( '.wfc-node[data-id="mail"]' );
+	const historyInField = await page.evaluate( () => window.workflowCaptainBuilderInstance.history.length );
+	await page.focus( '.wfc-inspector input[type="text"]' );
+	await page.keyboard.press( 'Control+z' );
+	check( 'O-15 Ctrl+Z in a text field of the inspector stays the undo of the field', historyInField === await page.evaluate( () => window.workflowCaptainBuilderInstance.history.length ) && ! ( await graphNow() ).nodes.some( ( n ) => 'end1' === n.id ) );
+	g = await graphNow();
 
 	const items = await page.$$eval( '.wfc-linear li', ( lis ) => lis.map( ( l ) => l.textContent ) );
 	// Condition form (WF-BUILDER-04)
@@ -353,6 +390,7 @@ function check( label, ok ) {
 	check( 'dragging "+ Action" onto the canvas adds the node where it was dropped, without hiding another', !! dropped && spot[ 0 ] === dropped.x && spot[ 1 ] === dropped.y && 230 === dropped.y );
 	check( 'dropped node has the focus and is announced', 'g#action1' === await focused() && ( await liveText() ).startsWith( 'Node added' ) );
 	await page.keyboard.press( 'ArrowDown' );
+	await page.waitForFunction( () => 240 === JSON.parse( document.getElementById( 'wfc-graph' ).value ).nodes.find( ( n ) => 'action1' === n.id ).y, null, { timeout: 3000 } ).catch( () => {} );
 	check( 'dropped node moves with the arrow keys', 240 === ( await graphNow() ).nodes.find( ( n ) => 'action1' === n.id ).y );
 	await page.keyboard.press( 'Delete' );
 
@@ -409,6 +447,11 @@ function check( label, ok ) {
 	check( 'F5 Enter on the same node cancels with a message instead of keeping the mode', null === cs.mode && null === cs.bar && 'g#mail' === await focused() && 'Connecting cancelled.' === await liveText() );
 	await page.keyboard.press( 'c' );
 	await page.click( '.wfc-connect-cancel' );
+	await page.focus( '.wfc-node[data-id="mail"]' );
+	for ( const combo of [ 'Control+c', 'Meta+c', 'Alt+c' ] ) {
+		await page.keyboard.press( combo );
+	}
+	check( 'O-14 C with Ctrl, Cmd or Alt (copy) does not start the connect mode', null === ( await connectState() ).mode && 0 === ( await page.$$( '.wfc-connect-state' ) ).length );
 	cs = await connectState();
 	check( 'F5 the cancel button in the bar ends the mode too', null === cs.mode && null === cs.bar && edgesBefore === JSON.stringify( ( await graphNow() ).edges ) );
 	await page.focus( '.wfc-node[data-id="mail"]' );
@@ -621,6 +664,98 @@ function check( label, ok ) {
 	} ) );
 	check( 'contract 0.5.0: the text of the add-on for an unavailable action, as text; another action keeps the core text', labels4.hook.includes( 'Needs <b>Pro</b>.' ) && ! labels4.hook.includes( 'Core: not available.' ) && labels4.other.includes( 'Core: not available.' ) && ! labels4.other.includes( 'Wrong action.' ) && 0 === labels4.bold );
 	fs.unlinkSync( file4 );
+
+	// WF-AUD-O-03, -07, -01: warning before leaving, the JSON field is read back, invalid JSON is never overwritten.
+	const formHtml = ( g, cfg, extra ) => html
+		.replace( '<textarea id="wfc-graph">' + JSON.stringify( graph ) + '</textarea>', '<form id="wfc-form" action="about:blank"><input id="wfc-name" name="name" value="Einlass">' + ( extra || '' ) + '<textarea id="wfc-graph" name="graph"' + ( extra ? ' aria-invalid="true" aria-describedby="wfc-graph-error"' : '' ) + '>' + g + '</textarea><button id="wfc-save" name="do" value="save">Save</button></form>' )
+		.replace( JSON.stringify( config ), JSON.stringify( cfg ) );
+	const config5 = Object.assign( {}, config, { focusNode: null, violations: {} } );
+	const file5 = path.join( os.tmpdir(), 'wfc-builder-test5-' + process.pid + '.html' );
+	const leaves = ( p ) => p.evaluate( () => {
+		const ev = new Event( 'beforeunload', { cancelable: true } );
+		window.dispatchEvent( ev );
+		return ! ev.defaultPrevented;
+	} );
+	fs.writeFileSync( file5, formHtml( JSON.stringify( graph ), config5 ) );
+	const page5 = await browser.newPage();
+	page5.on( 'pageerror', ( e ) => errors.push( e.message ) );
+	await page5.goto( 'file://' + file5 );
+	check( 'O-03 without changes the page is left without a question', await leaves( page5 ) );
+	await page5.click( '.wfc-node[data-id="mail"]' );
+	await page5.focus( '.wfc-node[data-id="mail"]' );
+	await page5.keyboard.press( 'ArrowLeft' );
+	check( 'O-03 a move, even before it is written, asks before leaving', ! await leaves( page5 ) );
+	await page5.close();
+	const page6 = await browser.newPage();
+	page6.on( 'pageerror', ( e ) => errors.push( e.message ) );
+	await page6.goto( 'file://' + file5 );
+	await page6.fill( '#wfc-name', 'Einlass neu' );
+	check( 'O-03 typing a new name asks before leaving', ! await leaves( page6 ) );
+	await page6.goto( 'file://' + file5 );
+	const xMail = await page6.evaluate( () => window.workflowCaptainBuilderInstance.node( 'mail' ).x );
+	await page6.focus( '.wfc-node[data-id="mail"]' );
+	await page6.keyboard.press( 'ArrowRight' );
+	const submitted = await page6.evaluate( () => {
+		const form = document.getElementById( 'wfc-form' );
+		form.addEventListener( 'submit', ( ev ) => ev.preventDefault() );
+		form.requestSubmit( document.getElementById( 'wfc-save' ) );
+		const ev = new Event( 'beforeunload', { cancelable: true } );
+		window.dispatchEvent( ev );
+		return { leaves: ! ev.defaultPrevented, x: JSON.parse( document.getElementById( 'wfc-graph' ).value ).nodes.find( ( n ) => 'mail' === n.id ).x };
+	} );
+	check( 'O-03 saving does not ask, and a waiting move is in the field before the form is sent', submitted.leaves && xMail + 10 === submitted.x );
+	const file6 = path.join( os.tmpdir(), 'wfc-builder-test6-' + process.pid + '.html' );
+	fs.writeFileSync( file6, formHtml( JSON.stringify( graph ), Object.assign( {}, config5, { unsaved: true } ) ) );
+	await page6.goto( 'file://' + file6 );
+	check( 'O-02 after a test run with changes (unsaved) leaving asks at once', ! await leaves( page6 ) );
+
+	// O-07: an edit of the JSON field is taken over, one step of the undo history; invalid JSON shows only the error.
+	await page6.goto( 'file://' + file5 );
+	const edited = JSON.parse( JSON.stringify( graph ) );
+	edited.nodes[ 1 ].config.subject = 'Von Hand';
+	edited.nodes.push( { id: 'tag', type: 'action', action: 'workflow.tag.set', config: { tag: 'vip' } } );
+	await page6.fill( '#wfc-graph', JSON.stringify( edited ) );
+	await page6.focus( '#wfc-name' );
+	check( 'O-07 a hand edit of the JSON field is shown in the builder and announced', 4 === ( await page6.$$( '.wfc-node' ) ).length && 'Von Hand' === await page6.$eval( '.wfc-node[data-id="mail"] .wfc-node-sub', ( x ) => x.textContent ) && ( await liveText( page6 ) ).startsWith( 'The flow from the field' ) && ! await leaves( page6 ) );
+	await page6.click( '.wfc-node[data-id="tag"]' );
+	await page6.click( 'text=Arrange' );
+	const kept = JSON.parse( await page6.$eval( '#wfc-graph', ( t ) => t.value ) );
+	check( 'O-07 the next builder action keeps the hand edit', 'Von Hand' === kept.nodes[ 1 ].config.subject && kept.nodes.some( ( n ) => 'tag' === n.id ) );
+	await page6.click( 'text=Undo' );
+	await page6.click( 'text=Undo' );
+	check( 'O-07 the hand edit is one step of the undo history', 3 === ( await page6.$$( '.wfc-node' ) ).length && 'Einlass' === await page6.$eval( '.wfc-node[data-id="mail"] .wfc-node-sub', ( x ) => x.textContent ) );
+	const broken = '{"nodes": [ {"id": "t", "type": "trigger"} ';
+	await page6.fill( '#wfc-graph', broken );
+	await page6.focus( '#wfc-name' );
+	const shown = await page6.evaluate( () => ( {
+		error: document.querySelector( '.wfc-json-error' ) ? document.querySelector( '.wfc-json-error' ).textContent : '',
+		canvas: document.querySelectorAll( '.wfc-canvas, .wfc-toolbar, .wfc-inspector' ).length,
+		invalid: document.getElementById( 'wfc-graph' ).getAttribute( 'aria-invalid' ),
+		described: document.getElementById( 'wfc-graph' ).getAttribute( 'aria-describedby' ),
+	} ) );
+	check( 'O-07 invalid JSON in the field: only the error, no canvas or buttons; the field is marked and points to it', shown.error.includes( 'does not contain valid JSON' ) && 0 === shown.canvas && 'true' === shown.invalid && 'wfc-builder-error' === shown.described && ( await liveText( page6 ) ).includes( 'does not contain valid JSON' ) );
+	await page6.waitForTimeout( 200 );
+	check( 'O-01/O-07 the invalid text stays as typed', broken === await page6.$eval( '#wfc-graph', ( t ) => t.value ) );
+	await page6.fill( '#wfc-graph', JSON.stringify( graph ) );
+	await page6.focus( '#wfc-name' );
+	check( 'O-07 corrected JSON brings the builder back and removes the mark', 3 === ( await page6.$$( '.wfc-node' ) ).length && null === await page6.$eval( '#wfc-graph', ( t ) => t.getAttribute( 'aria-invalid' ) ) && null === await page6.$eval( '#wfc-graph', ( t ) => t.getAttribute( 'aria-describedby' ) ) );
+
+	// O-01: after a save rejected as not JSON the page brings the text back with the server's error; the builder keeps it.
+	const file7 = path.join( os.tmpdir(), 'wfc-builder-test7-' + process.pid + '.html' );
+	fs.writeFileSync( file7, formHtml( broken, Object.assign( {}, config5, { unsaved: true } ), '<span id="wfc-graph-error" class="wfc-field-error">The flow is not valid JSON.</span>' ) );
+	await page6.goto( 'file://' + file7 );
+	await page6.waitForTimeout( 200 );
+	const rejected = await page6.evaluate( () => ( {
+		text: document.getElementById( 'wfc-graph' ).value,
+		described: document.getElementById( 'wfc-graph' ).getAttribute( 'aria-describedby' ),
+		canvas: document.querySelectorAll( '.wfc-canvas' ).length,
+	} ) );
+	check( 'O-01 a rejected text is shown as sent, not replaced by an empty flow; both errors are tied to the field', broken === rejected.text && 'wfc-graph-error wfc-builder-error' === rejected.described && 0 === rejected.canvas && ! await leaves( page6 ) );
+	await page6.fill( '#wfc-graph', JSON.stringify( graph ) );
+	await page6.focus( '#wfc-name' );
+	check( 'O-01 corrected, the error of the server goes as well', null === await page6.$( '#wfc-graph-error' ) && 3 === ( await page6.$$( '.wfc-node' ) ).length );
+	await page6.close();
+	[ file5, file6, file7 ].forEach( ( f ) => fs.unlinkSync( f ) );
 
 	check( 'no JavaScript errors', 0 === errors.length );
 	if ( errors.length ) {
