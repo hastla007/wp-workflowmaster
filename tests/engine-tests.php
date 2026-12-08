@@ -100,6 +100,19 @@ function steps_of( object $e ): array {
 	return array() === $run ? array() : $e->store->steps_for_run( $run['id'] );
 }
 
+/** Claims up to $limit due steps for another worker, one at a time as the engine does (claim_step, WF-AUD-O-16). */
+function claim_due( object $e, int $limit, string $owner ): array {
+	$now = $e->clock->mysql();
+	$out = array();
+	foreach ( $e->store->due_steps( $limit, $now ) as $due ) {
+		$step = $e->store->claim_step( $due['id'], $now, $owner, $e->clock->mysql( $e->clock->now() + 300 ) );
+		if ( null !== $step ) {
+			$out[] = $step;
+		}
+	}
+	return $out;
+}
+
 // ----- Graph validation (WF-BUILDER-06) -----------------------------------------------------------------------
 
 $e = engine_site();
@@ -323,7 +336,7 @@ $e = engine_site();
 publish( $e, sample_graph() );
 $e->consumer->capture( $e->adapter, checkin() );
 $e->consumer->process();
-$claimed = $e->store->claim_steps( 10, $e->clock->mysql(), 'dead-worker', $e->clock->mysql( $e->clock->now() + 300 ) );
+$claimed = claim_due( $e, 10, 'dead-worker' );
 check( 'WF-CORE-06 claimed step is not taken by another worker during the lease', 1 === count( $claimed ) && 0 === $e->engine->process() );
 $e->clock->advance( 301 );
 drain( $e );
@@ -524,7 +537,7 @@ for ( $i = 0; $i < 7; $i++ ) {
 	$e->consumer->capture( $e->adapter, checkin( str_pad( (string) $i, 32, 'b' ), 'k' . $i ) );
 }
 $e->consumer->process( 100 );
-$held = $e->store->claim_steps( 5, $e->clock->mysql(), 'other-worker', $e->clock->mysql( $e->clock->now() + 300 ) );
+$held = claim_due( $e, 5, 'other-worker' );
 check( 'WF-CORE-05 site limit: with 5 steps held elsewhere nothing more runs', 5 === count( $held ) && 0 === $e->engine->process( 25 ) );
 
 $e = engine_site();
@@ -596,7 +609,7 @@ $slow = new class( $e ) implements \WorkflowCaptain\Engine\Action {
 		$this->e->clock->advance( 280 );           // almost the whole lease
 		$this->beat = $c->heartbeat();
 		$this->e->clock->advance( 100 );           // past the original lease
-		$this->e->other = $this->e->store->claim_steps( 10, $this->e->clock->mysql(), 'intruder', $this->e->clock->mysql( $this->e->clock->now() + 300 ) );
+		$this->e->other = claim_due( $this->e, 10, 'intruder' );
 		return array();
 	}
 };
@@ -612,7 +625,7 @@ $e = engine_site();
 publish( $e, tag_graph() );
 $e->consumer->capture( $e->adapter, checkin() );
 $e->consumer->process();
-$e->store->claim_steps( 10, $e->clock->mysql(), 'dead', $e->clock->mysql( $e->clock->now() + 300 ) );
+claim_due( $e, 10, 'dead' );
 $e->clock->advance( 2 * DAY_IN_SECONDS );
 $stuck = \WorkflowCaptain\Admin\Diagnostics::stuck( $e->store, $e->clock->now() );
 check( 'WF-CORE-06 a lease expired for over a day is reported', 1 === $stuck['expired_leases'] );

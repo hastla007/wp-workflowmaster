@@ -748,6 +748,7 @@ require __DIR__ . '/final-settings-tests.php';
 require __DIR__ . '/recheck-minor-tests.php';
 require __DIR__ . '/screenreader-tests.php';
 require __DIR__ . '/contract-050-tests.php';
+require __DIR__ . '/engine-audit-tests.php';
 
 echo "\n{$passed} passed, {$failures} failed\n";
 exit( $failures > 0 ? 1 : 0 );
