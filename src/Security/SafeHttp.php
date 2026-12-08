@@ -94,8 +94,10 @@ final class SafeHttp {
 			}
 			$code = (int) ( $response['code'] ?? 0 );
 			if ( $code >= 300 && $code < 400 ) {
-				$location = (string) ( $response['headers']['location'] ?? '' );
-				if ( '' === $location ) {
+				$location = $response['headers']['location'] ?? '';
+				// Several Location headers arrive as an array (WF-AUD-K-09): which one counts is unclear, so none is
+				// followed; "(string)" made "Array" of it and followed "/Array".
+				if ( ! is_string( $location ) || '' === $location ) {
 					return self::fail( 'redirect:no_location' );
 				}
 				$next = self::absolute( $url, $location );
@@ -259,9 +261,11 @@ final class SafeHttp {
 		if ( is_wp_error( $response ) ) {
 			return array( 'error' => (string) $response->get_error_code() );
 		}
+		$location = wp_remote_retrieve_header( $response, 'location' );
 		return array(
 			'code'    => (int) wp_remote_retrieve_response_code( $response ),
-			'headers' => array( 'location' => (string) wp_remote_retrieve_header( $response, 'location' ) ),
+			// An array when the answer has several Location headers; request() follows none of them (WF-AUD-K-09).
+			'headers' => array( 'location' => is_array( $location ) ? array_values( array_map( 'strval', $location ) ) : (string) $location ),
 			'body'    => (string) wp_remote_retrieve_body( $response ),
 		);
 	}

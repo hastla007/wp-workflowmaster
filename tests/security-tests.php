@@ -211,6 +211,12 @@ $r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x' );
 check( 'SafeHttp: redirect to a private address is refused, nothing sent there', ! $r['ok'] && str_starts_with( $r['error'], 'redirect:' ) && 1 === count( $sent ) );
 $replies = array( array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ), array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ), array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ), array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ) );
 check( 'SafeHttp: at most 3 redirects', 'redirect:too_many' === $http->request( 'webhook', 'GET', 'https://hooks.example.com/x' )['error'] );
+// WF-AUD-K-09: several Location headers (an array from wp_remote_retrieve_header) are not followed, no "Array" URL.
+$sent    = array();
+$replies = array( array( 'code' => 302, 'headers' => array( 'location' => array( '/a', 'https://evil.example.com/b' ) ), 'body' => '' ) );
+$r       = $http->request( 'webhook', 'GET', 'https://hooks.example.com/x' );
+check( 'K-09 several Location headers: redirect:no_location, nothing followed', 'redirect:no_location' === $r['error'] && 1 === count( $sent ) );
+check( 'K-09 the WordPress transport passes several Location headers on as an array', str_contains( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Security/SafeHttp.php' ), "'location' => is_array( \$location ) ? array_values(" ) );
 $exc = array( 'allow_private' => true, 'host' => 'n8n', 'port' => 5678, 'cidr' => array( '172.18.0.0/16' ), 'allow_http' => true );
 check( 'SafeHttp n8n: local Docker target allowed with the exception of this connection', true === $http->allowed( 'n8n', 'http://n8n:5678/webhook/abc', $exc )['ok'] );
 check( 'SafeHttp n8n: without exception refused, HTTP needs allow_http', ! $http->allowed( 'n8n', 'https://n8n:5678/webhook/abc' )['ok'] && 'https_required' === $http->allowed( 'n8n', 'http://n8n:5678/webhook/abc', array( 'allow_private' => true, 'host' => 'n8n', 'port' => 5678, 'cidr' => array( '172.18.0.0/16' ) ) )['reason'] );
