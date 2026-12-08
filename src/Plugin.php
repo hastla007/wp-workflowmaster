@@ -121,7 +121,7 @@ final class Plugin {
 				}
 			);
 		}
-		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
+		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- the one-minute schedule of the queue worker is intended (only used without Action Scheduler).
 		add_action( 'init', array( self::class, 'schedule_events_on_init' ) );
 		add_action( 'init', array( $this, 'register_adapters' ), 20 );
 		add_action( 'init', array( $this, 'register_connectors' ), 20 );
@@ -158,10 +158,12 @@ final class Plugin {
 			// Header rows (run page, editor) wrap instead of widening the page.
 			// Links inside running text of a table cell are underlined, not told apart by colour only (WCAG 1.4.1, E2E third run).
 			// Text fields (name of the workflow) stay inside the page at 390 px: 100% wide plus the 1 px margin of wp-admin inputs (E2E).
+			// Codes and JSON in table cells (result of a step) break anywhere, so a long value does not widen the page (E2E 7.12.2026:
+			// run view at 1280 px with a paused approval step of an add-on, 115 px of horizontal page scroll).
 			add_action(
 				'admin_head',
 				static function (): void {
-					echo '<style>@media (max-width:782px){body[class*="workflow-captain"] .wrap table.widefat,body[class*="workflow-captain"] .wrap table.form-table{display:block;max-width:100%;overflow-x:auto;position:relative}}body[class*="workflow-captain"] .wfc-editor-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}body[class*="workflow-captain"] .wfc-run-state-bad{color:#b32d2e;font-weight:600}body[class*="workflow-captain"] .wrap label.wfc-confirm{display:inline-block;min-height:24px;line-height:24px}body[class*="workflow-captain"] .wrap a.wfc-text-link{text-decoration:underline}body[class*="workflow-captain"] .wrap input.regular-text{max-width:calc(100% - 2px)}</style>';
+					echo '<style>@media (max-width:782px){body[class*="workflow-captain"] .wrap table.widefat,body[class*="workflow-captain"] .wrap table.form-table{display:block;max-width:100%;overflow-x:auto;position:relative}}body[class*="workflow-captain"] .wfc-editor-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}body[class*="workflow-captain"] .wfc-run-state-bad{color:#b32d2e;font-weight:600}body[class*="workflow-captain"] .wrap label.wfc-confirm{display:inline-block;min-height:24px;line-height:24px}body[class*="workflow-captain"] .wrap a.wfc-text-link{text-decoration:underline}body[class*="workflow-captain"] .wrap input.regular-text{max-width:calc(100% - 2px)}body[class*="workflow-captain"] .wrap table.widefat td code{overflow-wrap:anywhere}</style>';
 				}
 			);
 			( new \WorkflowCaptain\Admin\HelpPage() )->register();
@@ -460,21 +462,21 @@ final class Plugin {
 			$this->engine()->store(),
 			$this->adapters,
 			array(
-				'plugin'            => WORKFLOW_CAPTAIN_VERSION,
-				'schema'            => (string) get_option( Install::DB_OPTION ),
-				'schema_expected'   => WORKFLOW_CAPTAIN_DB_VERSION,
-				'schema_state'      => $this->schema,
-				'upgrade_lock'      => Migrator::lock_state( get_option( Migrator::LOCK_OPTION, false ), time() ),
-				'adapter_interface' => WORKFLOW_CAPTAIN_CONTRACT_VERSION,
-				'wordpress'         => (string) $wp_version,
-				'php'               => PHP_VERSION,
-				'database'          => self::database_server(),
-				'multisite'         => is_multisite(),
-				'wp_cron_disabled'  => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
-				'next_worker_run'   => null !== Scheduler::next_run() ? gmdate( 'Y-m-d\TH:i:s\Z', (int) Scheduler::next_run() ) : null,
-				'scheduler'         => Scheduler::backend(),
-				'secret_key_own'    => \WorkflowCaptain\Security\Vault::own_key_configured(),
-				'emergency_pause'   => EmergencyPause::active(),
+				'plugin'             => WORKFLOW_CAPTAIN_VERSION,
+				'schema'             => (string) get_option( Install::DB_OPTION ),
+				'schema_expected'    => WORKFLOW_CAPTAIN_DB_VERSION,
+				'schema_state'       => $this->schema,
+				'upgrade_lock'       => Migrator::lock_state( get_option( Migrator::LOCK_OPTION, false ), time() ),
+				'adapter_interface'  => WORKFLOW_CAPTAIN_CONTRACT_VERSION,
+				'wordpress'          => (string) $wp_version,
+				'php'                => PHP_VERSION,
+				'database'           => self::database_server(),
+				'multisite'          => is_multisite(),
+				'wp_cron_disabled'   => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
+				'next_worker_run'    => null !== Scheduler::next_run() ? gmdate( 'Y-m-d\TH:i:s\Z', (int) Scheduler::next_run() ) : null,
+				'scheduler'          => Scheduler::backend(),
+				'secret_key_own'     => \WorkflowCaptain\Security\Vault::own_key_configured(),
+				'emergency_pause'    => EmergencyPause::active(),
 				'rejected_envelopes' => (array) get_option( self::REJECTED_OPTION, array() ),
 			)
 		);
@@ -487,7 +489,15 @@ final class Plugin {
 		check_admin_referer( 'workflow_captain_pause' );
 		$on = ! empty( $_POST['pause'] );
 		if ( $on && empty( $_POST['confirm'] ) ) {
-			wp_safe_redirect( add_query_arg( array( 'page' => 'workflow-captain', 'pause_confirm' => 1 ), admin_url( 'admin.php' ) ) );
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'page'          => 'workflow-captain',
+						'pause_confirm' => 1,
+					),
+					admin_url( 'admin.php' )
+				)
+			);
 			exit;
 		}
 		EmergencyPause::set( $on, get_current_user_id() );
@@ -534,7 +544,7 @@ final class Plugin {
 
 	/** Plans the worker queue (when $queue) and the daily maintenance. Activation and update call it directly. */
 	public static function schedule_events( bool $queue = true ): void {
-		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) );
+		add_filter( 'cron_schedules', array( self::class, 'cron_schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval.CronSchedulesInterval -- the one-minute schedule of the queue worker is intended (only used without Action Scheduler).
 		if ( $queue && ( did_action( 'init' ) || doing_action( 'init' ) || ! function_exists( 'as_schedule_recurring_action' ) ) ) {
 			Scheduler::ensure();
 		}

@@ -131,7 +131,7 @@ final class Workflows {
 		if ( array() !== $v ) {
 			return $v;
 		}
-		$trigger = Graph::trigger( $graph );
+		$trigger            = Graph::trigger( $graph );
 		$graph['providers'] = $this->provider_snapshot( $graph );
 		$this->store->add_version( $id, $graph, (string) $trigger['event'], $user_id, $this->clock->mysql() );
 		return array();

@@ -48,10 +48,10 @@ final class SuiteStatus {
 			'events'              => array_map( 'intval', (array) $counts ),
 			'last_correlation_id' => is_string( $last ) ? $last : null,
 			'links'               => array(
-				'workflows' => $link( 'workflow-captain-workflows' ),
-				'runs'      => $link( 'workflow-captain-runs' ),
-				'events'    => $link( 'workflow-captain-events', array( 'product' => $product ) ),
-				'providers' => $link( 'workflow-captain-providers' ),
+				'workflows'   => $link( 'workflow-captain-workflows' ),
+				'runs'        => $link( 'workflow-captain-runs' ),
+				'events'      => $link( 'workflow-captain-events', array( 'product' => $product ) ),
+				'providers'   => $link( 'workflow-captain-providers' ),
 				'correlation' => is_string( $last ) ? $link( 'workflow-captain-events', array( 'correlation' => $last ) ) : null,
 			),
 		);

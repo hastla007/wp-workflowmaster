@@ -48,10 +48,18 @@ final class SafeHttp {
 		if ( 'webhook' === $profile ) {
 			$exception = array();
 		} elseif ( 'n8n' !== $profile ) {
-			return array( 'ok' => false, 'reason' => 'unknown_profile', 'ips' => array() );
+			return array(
+				'ok'     => false,
+				'reason' => 'unknown_profile',
+				'ips'    => array(),
+			);
 		}
 		if ( 'https' !== $scheme && ! ( 'n8n' === $profile && 'http' === $scheme && ! empty( $exception['allow_http'] ) ) ) {
-			return array( 'ok' => false, 'reason' => 'https_required', 'ips' => array() );
+			return array(
+				'ok'     => false,
+				'reason' => 'https_required',
+				'ips'    => array(),
+			);
 		}
 		return $this->policy->check( $url, $exception );
 	}
@@ -108,7 +116,12 @@ final class SafeHttp {
 				}
 				continue;
 			}
-			return array( 'ok' => $code >= 200 && $code < 300, 'code' => $code, 'body' => substr( (string) ( $response['body'] ?? '' ), 0, self::MAX_BYTES ), 'error' => $code >= 200 && $code < 300 ? '' : 'http:' . $code );
+			return array(
+				'ok'    => $code >= 200 && $code < 300,
+				'code'  => $code,
+				'body'  => substr( (string) ( $response['body'] ?? '' ), 0, self::MAX_BYTES ),
+				'error' => $code >= 200 && $code < 300 ? '' : 'http:' . $code,
+			);
 		}
 		return self::fail( 'redirect:too_many' );
 	}
@@ -178,7 +191,12 @@ final class SafeHttp {
 	}
 
 	private static function fail( string $error ): array {
-		return array( 'ok' => false, 'code' => 0, 'body' => '', 'error' => $error );
+		return array(
+			'ok'    => false,
+			'code'  => 0,
+			'body'  => '',
+			'error' => $error,
+		);
 	}
 
 	/**
@@ -205,15 +223,15 @@ final class SafeHttp {
 	public static function wp_transport( string $url, array $args ): array {
 		$host  = (string) wp_parse_url( $url, PHP_URL_HOST );
 		$https = 'https' === strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
-		$port  = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?: ( $https ? 443 : 80 ) );
+		$port  = (int) ( wp_parse_url( $url, PHP_URL_PORT ) ?: ( $https ? 443 : 80 ) ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- no port, false or 0 in the URL all mean the default port.
 		if ( array() === (array) ( $args['pin'] ?? array() ) ) {
 			return array( 'error' => 'no_pin' );
 		}
 		if ( ! self::can_pin( $https ) ) {
 			return array( 'error' => 'no_curl' );
 		}
-		$pinned  = false;
-		$pin     = static function ( $handle ) use ( $host, $port, $args, &$pinned ): void {
+		$pinned = false;
+		$pin    = static function ( $handle ) use ( $host, $port, $args, &$pinned ): void {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- inside http_api_curl of the WordPress HTTP API: pins the IP that was checked (SSRF).
 			curl_setopt( $handle, CURLOPT_RESOLVE, array_map( static fn( $ip ) => $host . ':' . $port . ':' . ( str_contains( $ip, ':' ) ? '[' . $ip . ']' : $ip ), $args['pin'] ) );
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt -- inside http_api_curl: no proxy, the pinned IP is the checked one.

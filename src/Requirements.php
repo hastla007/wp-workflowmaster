@@ -37,7 +37,7 @@ final class Requirements {
 	 *
 	 * @param string $php       PHP version, e.g. PHP_VERSION.
 	 * @param string $wordpress WordPress version, e.g. get_bloginfo( 'version' ).
-	 * @return string[] "php" and/or "wordpress"; empty when the plugin may run.
+	 * @return string[] `php` and/or `wordpress`; empty when the plugin may run.
 	 */
 	public static function unmet( $php, $wordpress ) {
 		$unmet = array();
@@ -45,7 +45,7 @@ final class Requirements {
 			$unmet[] = 'php';
 		}
 		if ( version_compare( self::release( (string) $wordpress ), self::WORDPRESS, '<' ) ) {
-			$unmet[] = 'wordpress';
+			$unmet[] = 'wordpress'; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- the product slug and event type id "wordpress", not the brand name.
 		}
 		return $unmet;
 	}
@@ -88,12 +88,21 @@ final class Requirements {
 	public static function database( $info ) {
 		$server = self::parse_db_server( $info );
 		if ( null === $server ) {
-			return array( 'status' => 'good', 'code' => 'unknown' );
+			return array(
+				'status' => 'good',
+				'code'   => 'unknown',
+			);
 		}
 		$minimum = 'mariadb' === $server['type'] ? self::MARIADB : self::MYSQL;
 		return version_compare( $server['version'], $minimum, '<' )
-			? array( 'status' => 'recommended', 'code' => 'old_server' )
-			: array( 'status' => 'good', 'code' => 'ok' );
+			? array(
+				'status' => 'recommended',
+				'code'   => 'old_server',
+			)
+			: array(
+				'status' => 'good',
+				'code'   => 'ok',
+			);
 	}
 
 	/** Admin text for unmet hard requirements. */

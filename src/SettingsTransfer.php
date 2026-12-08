@@ -156,7 +156,11 @@ final class SettingsTransfer {
 	 * @return array{values:array<string,mixed>,errors:array<string,string>,ignored:string[]}
 	 */
 	public static function parse( $document ): array {
-		$result = array( 'values' => array(), 'errors' => array(), 'ignored' => array() );
+		$result = array(
+			'values'  => array(),
+			'errors'  => array(),
+			'ignored' => array(),
+		);
 		if ( is_string( $document ) ) {
 			$document = json_decode( $document, true );
 		}
@@ -378,7 +382,11 @@ final class SettingsTransfer {
 		}
 		$current = $current ?? self::current();
 		$set     = isset( $b['set'] ) && is_array( $b['set'] ) ? $b['set'] : null;
-		$plan    = array( 'revert' => array(), 'kept' => array(), 'locked' => array() );
+		$plan    = array(
+			'revert' => array(),
+			'kept'   => array(),
+			'locked' => array(),
+		);
 		foreach ( $b['values'] as $key => $value ) {
 			$key = (string) $key;
 			if ( ! array_key_exists( $key, $current ) || ( null !== $set && ! isset( $set[ $key ] ) ) ) {

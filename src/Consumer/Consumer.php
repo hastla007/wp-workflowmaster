@@ -89,7 +89,7 @@ final class Consumer {
 			if ( null === $cause && isset( $subject['type'], $subject['id'] ) ) {
 				$cause = $this->store->find_cause( (string) $subject['type'], (string) $subject['id'], $this->clock->mysql() );
 			}
-			$envelope = Builder::build(
+			$envelope   = Builder::build(
 				$event,
 				array(
 					'product'          => $adapter->product(),
@@ -191,7 +191,15 @@ final class Consumer {
 		$envelope = $row['envelope'];
 		$attempts = (int) $row['attempts'] + 1;
 		$finish   = function ( string $state, array $extra = array() ) use ( $row, $owner, $attempts ): void {
-			$this->store->finish( (int) $row['id'], $owner, array( 'state' => $state, 'attempts' => $attempts ) + $extra, $this->clock->mysql() );
+			$this->store->finish(
+				(int) $row['id'],
+				$owner,
+				array(
+					'state'    => $state,
+					'attempts' => $attempts,
+				) + $extra,
+				$this->clock->mysql()
+			);
 		};
 		try {
 			if ( ! Validator::is_valid( $envelope ) ) {
@@ -201,7 +209,13 @@ final class Consumer {
 			if ( (int) $envelope['chain_depth'] > self::max_depth() ) {
 				// Terminal states that are never requeued keep no actor and no data (R-12.4); dead_letter and paused
 				// keep both, because they can be requeued.
-				$finish( EventStore::LOOP_BLOCKED, array( 'last_error' => 'chain_depth', 'minimize' => true ) );
+				$finish(
+					EventStore::LOOP_BLOCKED,
+					array(
+						'last_error' => 'chain_depth',
+						'minimize'   => true,
+					)
+				);
 				return;
 			}
 			$adapter = $this->adapters->get( (string) $envelope['source']['product'] );
@@ -216,11 +230,23 @@ final class Consumer {
 			}
 			if ( ! in_array( $envelope['type'], $adapter->types(), true ) ) {
 				// Stored, but starts nothing (R-13.3).
-				$finish( EventStore::DONE, array( 'last_error' => 'unknown_type', 'minimize' => true ) );
+				$finish(
+					EventStore::DONE,
+					array(
+						'last_error' => 'unknown_type',
+						'minimize'   => true,
+					)
+				);
 				return;
 			}
 			if ( $adapter->needs_reread( (string) $envelope['type'] ) && ! $adapter->reread( $envelope ) ) {
-				$finish( EventStore::DISCARDED, array( 'last_error' => 'reread_mismatch', 'minimize' => true ) );
+				$finish(
+					EventStore::DISCARDED,
+					array(
+						'last_error' => 'reread_mismatch',
+						'minimize'   => true,
+					)
+				);
 				return;
 			}
 			if ( 'affiliate.affiliate.erased' === $envelope['type'] ) {
@@ -230,7 +256,13 @@ final class Consumer {
 			$exclude = isset( $envelope['caused_by_workflow_id'] ) ? (int) $envelope['caused_by_workflow_id'] : null;
 			$result  = $this->dispatcher->dispatch( $envelope, $exclude );
 			$this->announce_processed( $envelope, (int) $row['id'] );
-			$finish( EventStore::DONE, array( 'last_error' => null, 'minimize' => ! $result->waiting ) );
+			$finish(
+				EventStore::DONE,
+				array(
+					'last_error' => null,
+					'minimize'   => ! $result->waiting,
+				)
+			);
 		} catch ( PermanentFailure $e ) {
 			$finish( $e->pause ? EventStore::PAUSED : EventStore::DEAD_LETTER, array( 'last_error' => self::code( $e->reason ) ) );
 		} catch ( \Throwable $e ) {

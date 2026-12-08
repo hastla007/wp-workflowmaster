@@ -129,9 +129,19 @@ final class NotifyUser implements Action, NetworkSafe {
 	/** Editor fields; the kind of message is a required choice with "transaction" first (SET-WC-03). */
 	public function builder_fields(): array {
 		return array(
-			array( 'key' => 'subject', 'label' => __( 'Subject', 'workflow-captain' ) ),
-			array( 'key' => 'message', 'label' => __( 'Message', 'workflow-captain' ), 'type' => 'textarea' ),
-			array( 'key' => 'user_field', 'label' => __( 'User from (actor_user_id or data.…_user_id)', 'workflow-captain' ) ),
+			array(
+				'key'   => 'subject',
+				'label' => __( 'Subject', 'workflow-captain' ),
+			),
+			array(
+				'key'   => 'message',
+				'label' => __( 'Message', 'workflow-captain' ),
+				'type'  => 'textarea',
+			),
+			array(
+				'key'   => 'user_field',
+				'label' => __( 'User from (actor_user_id or data.…_user_id)', 'workflow-captain' ),
+			),
 			array(
 				'key'     => 'purpose',
 				'label'   => __( 'Kind of message', 'workflow-captain' ),
@@ -140,8 +150,14 @@ final class NotifyUser implements Action, NetworkSafe {
 				// Wording: legal review (RP-04).
 				'help'    => __( 'Promotional messages are sent only when another plugin (shop, newsletter, form) reports the recipient\'s consent; without it the step sends nothing and the run log says "no consent". Every promotional message carries an unsubscribe link.', 'workflow-captain' ),
 				'options' => array(
-					array( 'value' => self::PURPOSE_TRANSACTIONAL, 'label' => __( 'Transaction (about an order, booking or account)', 'workflow-captain' ) ),
-					array( 'value' => self::PURPOSE_PROMOTIONAL, 'label' => __( 'Promotional (only with consent, with unsubscribe link)', 'workflow-captain' ) ),
+					array(
+						'value' => self::PURPOSE_TRANSACTIONAL,
+						'label' => __( 'Transaction (about an order, booking or account)', 'workflow-captain' ),
+					),
+					array(
+						'value' => self::PURPOSE_PROMOTIONAL,
+						'label' => __( 'Promotional (only with consent, with unsubscribe link)', 'workflow-captain' ),
+					),
 				),
 			),
 			array(
@@ -186,13 +202,16 @@ final class NotifyUser implements Action, NetworkSafe {
 		$user_id = $this->recipient( $context );
 		$address = null === $user_id ? null : $this->directory->email_of( $user_id );
 		if ( null === $address ) {
-			return array( 'sent' => 0, 'skipped' => 'no_recipient' );
+			return array(
+				'sent'    => 0,
+				'skipped' => 'no_recipient',
+			);
 		}
 		// Language version and formats of the recipient's language (SET-WC-18/-32).
-		$lang = $this->directory instanceof UserLocale ? $this->directory : null;
+		$lang                               = $this->directory instanceof UserLocale ? $this->directory : null;
 		list( $subject, $message, $locale ) = self::pick_version( $context->config, $lang?->locale_of( (int) $user_id ), null === $lang ? Template::site_locale() : $lang->site_locale() );
-		$subject = str_replace( array( "\r", "\n" ), ' ', Template::render( $subject, $context->envelope, $locale ) );
-		$message = Template::render( $message, $context->envelope, $locale );
+		$subject                            = str_replace( array( "\r", "\n" ), ' ', Template::render( $subject, $context->envelope, $locale ) );
+		$message                            = Template::render( $message, $context->envelope, $locale );
 		// Footer of the site (SET-WC-10): contact details, legal notice; before an unsubscribe line.
 		$footer = $this->directory instanceof MessageFooter ? trim( $this->directory->footer() ) : '';
 		if ( '' !== $footer ) {
@@ -203,7 +222,10 @@ final class NotifyUser implements Action, NetworkSafe {
 		}
 		$skip = $this->admit( (int) $user_id );
 		if ( null !== $skip ) {
-			return array( 'sent' => 0, 'skipped' => $skip );
+			return array(
+				'sent'    => 0,
+				'skipped' => $skip,
+			);
 		}
 		if ( ! $this->directory->mail( $address, $subject, $message ) ) {
 			$this->pacing?->release( (int) $user_id );
@@ -238,22 +260,43 @@ final class NotifyUser implements Action, NetworkSafe {
 
 	private function promotional( int $user_id, string $address, string $subject, string $message, ActionContext $context, string $locale = '' ): array {
 		$m = $this->directory instanceof Marketing ? $this->directory : null;
-		if ( null === $m || ! $m->has_consent( $user_id, array( 'workflow_id' => $context->workflow_id, 'event' => (string) ( $context->envelope['type'] ?? '' ) ) ) ) {
-			return array( 'sent' => 0, 'skipped' => 'no_consent', 'purpose' => self::PURPOSE_PROMOTIONAL );
+		if ( null === $m || ! $m->has_consent(
+			$user_id,
+			array(
+				'workflow_id' => $context->workflow_id,
+				'event'       => (string) ( $context->envelope['type'] ?? '' ),
+			)
+		) ) {
+			return array(
+				'sent'    => 0,
+				'skipped' => 'no_consent',
+				'purpose' => self::PURPOSE_PROMOTIONAL,
+			);
 		}
 		if ( $m->unsubscribed( $user_id ) ) {
-			return array( 'sent' => 0, 'skipped' => 'unsubscribed', 'purpose' => self::PURPOSE_PROMOTIONAL );
+			return array(
+				'sent'    => 0,
+				'skipped' => 'unsubscribed',
+				'purpose' => self::PURPOSE_PROMOTIONAL,
+			);
 		}
 		$skip = $this->admit( $user_id );
 		if ( null !== $skip ) {
-			return array( 'sent' => 0, 'skipped' => $skip, 'purpose' => self::PURPOSE_PROMOTIONAL );
+			return array(
+				'sent'    => 0,
+				'skipped' => $skip,
+				'purpose' => self::PURPOSE_PROMOTIONAL,
+			);
 		}
-		$url = $m->unsubscribe_url( $user_id );
+		$url      = $m->unsubscribe_url( $user_id );
 		$message .= "\n\n-- \n" . $m->unsubscribe_line( $url, $locale );
 		if ( ! $m->mail_promotional( $address, $subject, $message, $url ) ) {
 			$this->pacing?->release( $user_id );
 			throw new TransientFailure( 'mail_failed' );
 		}
-		return array( 'sent' => 1, 'purpose' => self::PURPOSE_PROMOTIONAL );
+		return array(
+			'sent'    => 1,
+			'purpose' => self::PURPOSE_PROMOTIONAL,
+		);
 	}
 }

@@ -27,6 +27,9 @@ mysql -e "DROP DATABASE IF EXISTS $E2E_MAIN_DB; CREATE DATABASE $E2E_MAIN_DB; DR
 wp core install --url=$E2E_URL --title="WC E2E" --admin_user=admin --admin_password=admin-e2e-pass --admin_email=admin@example.test --skip-email >/dev/null
 wp option update timezone_string Europe/Berlin >/dev/null
 wp plugin activate woocommerce >/dev/null
+# WP-CLI 3.0 loads `wp plugin` in the admin context: WooCommerce would redirect to its setup wizard and end the next
+# WP-CLI process silently (exit 0). Clear the redirect after every activation.
+wp transient delete _wc_activation_redirect >/dev/null 2>&1 || true
 wp option update woocommerce_currency EUR >/dev/null
 wp option update woocommerce_default_country 'DE:BE' >/dev/null
 wp option update woocommerce_onboarding_profile '{"skipped":true}' --format=json >/dev/null
@@ -83,6 +86,9 @@ ev wcoff_prep
 wp plugin deactivate woocommerce >/dev/null
 ev wcoff_check
 wp plugin activate woocommerce >/dev/null
+# WP-CLI 3.0 loads `wp plugin` in the admin context: WooCommerce would redirect to its setup wizard and end the next
+# WP-CLI process silently (exit 0). Clear the redirect after every activation.
+wp transient delete _wc_activation_redirect >/dev/null 2>&1 || true
 ev wcoff_resume
 cp "$PLUGIN/bin/e2e/mu-plugins/e2e-fake-providers.php" "$E2E_WWW/wp-content/mu-plugins/"
 wp option update e2e_fake_providers 1 >/dev/null

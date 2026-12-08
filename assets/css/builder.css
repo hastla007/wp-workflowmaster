@@ -92,3 +92,6 @@ body[class*="workflow-captain"] .button.button-link-delete { color: #b32d2e; }
    so the focus needs a mark of its own that every state keeps. Placed last: it wins over the state rules above. */
 .wfc-node rect.wfc-node-ring { fill: none; stroke: none; stroke-dasharray: none; }
 .wfc-node:focus rect.wfc-node-ring { stroke: #1d2327; stroke-width: 2; }
+/* Connect mode (screen reader protocol F5): the node it starts from and a bar with a way out. */
+.wfc-node.is-connect-source rect:not(.wfc-node-ring) { stroke: #2271b1; stroke-width: 4; stroke-dasharray: 2 3; }
+.wfc-connect-state { position: sticky; top: 0; left: 0; z-index: 1; margin: 0; padding: 6px 8px; background: #f0f6fc; border-bottom: 1px solid #2271b1; color: #1d2327; }

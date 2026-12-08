@@ -32,17 +32,17 @@ define( 'WORKFLOW_CAPTAIN_DB_VERSION', '5' );
  * Independent of the plugin version. MAJOR = generation of the adapter interface, MINOR rises when methods or hooks are
  * added. The specification is stable since 1.0.0 (R-13.2): changes follow R-13.1, removals need a deprecation per R-3.7.
  */
-define( 'WORKFLOW_CAPTAIN_CONTRACT_VERSION', '0.4.2' );
+define( 'WORKFLOW_CAPTAIN_CONTRACT_VERSION', '0.5.0' );
 define( 'WORKFLOW_CAPTAIN_FILE', __FILE__ );
 define( 'WORKFLOW_CAPTAIN_PATH', plugin_dir_path( __FILE__ ) );
 
 // Own PSR-4 autoloader: the plugin needs no Composer at runtime.
 spl_autoload_register(
-	static function ( string $class ): void {
-		if ( ! str_starts_with( $class, 'WorkflowCaptain\\' ) ) {
+	static function ( string $class_name ): void {
+		if ( ! str_starts_with( $class_name, 'WorkflowCaptain\\' ) ) {
 			return;
 		}
-		$file = WORKFLOW_CAPTAIN_PATH . 'src/' . str_replace( '\\', '/', substr( $class, 16 ) ) . '.php';
+		$file = WORKFLOW_CAPTAIN_PATH . 'src/' . str_replace( '\\', '/', substr( $class_name, 16 ) ) . '.php';
 		if ( is_readable( $file ) ) {
 			require_once $file;
 		}

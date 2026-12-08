@@ -79,7 +79,14 @@ final class SetupWizard {
 		if ( ! in_array( $state, array( self::DONE, self::DISMISSED ), true ) ) {
 			return false;
 		}
-		update_option( self::OPTION, array( 'state' => $state, 'at' => time() ), false );
+		update_option(
+			self::OPTION,
+			array(
+				'state' => $state,
+				'at'    => time(),
+			),
+			false
+		);
 		return true;
 	}
 
@@ -214,7 +221,11 @@ final class SetupWizard {
 		$plan = self::read( $in, $templates );
 		$from = is_scalar( $in['wfc_from'] ?? null ) && in_array( (string) $in['wfc_from'], self::STEPS, true ) ? (string) $in['wfc_from'] : '';
 		if ( '' === $from ) {
-			return array( 'step' => self::STEPS[0], 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => self::STEPS[0],
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		if ( isset( $in['wfc_skip'] ) ) {
 			if ( 'profile' === $from ) {
@@ -225,10 +236,18 @@ final class SetupWizard {
 			} elseif ( 'recipe' === $from ) {
 				$plan['recipe'] = '';
 			}
-			return array( 'step' => self::next_step( $from ), 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => self::next_step( $from ),
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		if ( isset( $in['wfc_back'] ) ) {
-			return array( 'step' => self::previous_step( $from ), 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => self::previous_step( $from ),
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		// A profile changed in the list without its proposal shown first: show that proposal, take no selection over.
 		$shown = is_scalar( $in['shown_profile'] ?? null ) ? (string) $in['shown_profile'] : '';
@@ -239,7 +258,11 @@ final class SetupWizard {
 					$plan['keys'][] = (string) $key;
 				}
 			}
-			return array( 'step' => 'profile', 'plan' => $plan, 'errors' => array() );
+			return array(
+				'step'   => 'profile',
+				'plan'   => $plan,
+				'errors' => array(),
+			);
 		}
 		$errors = array();
 		if ( 'profile' === $from && '' !== $plan['profile'] ) {
@@ -247,7 +270,11 @@ final class SetupWizard {
 		} elseif ( 'messages' === $from ) {
 			$errors = self::message_errors( $plan['messages'] );
 		}
-		return array( 'step' => array() === $errors ? self::next_step( $from ) : $from, 'plan' => $plan, 'errors' => $errors );
+		return array(
+			'step'   => array() === $errors ? self::next_step( $from ) : $from,
+			'plan'   => $plan,
+			'errors' => $errors,
+		);
 	}
 
 	/**
@@ -261,7 +288,13 @@ final class SetupWizard {
 	public static function finish( array $plan, Workflows $workflows, array $templates ): array {
 		list( $values, $errors ) = self::values( $plan, SettingsTransfer::current() );
 		if ( array() !== $errors ) {
-			return array( 'ok' => false, 'errors' => $errors, 'changed' => array(), 'workflow' => 0, 'violations' => array() );
+			return array(
+				'ok'         => false,
+				'errors'     => $errors,
+				'changed'    => array(),
+				'workflow'   => 0,
+				'violations' => array(),
+			);
 		}
 		$changed    = array() === $values ? array() : SettingsTransfer::apply( $values, self::SOURCE );
 		$workflow   = 0;
@@ -272,11 +305,23 @@ final class SetupWizard {
 			$violations = $result['violations'];
 			if ( $result['ok'] ) {
 				$workflow = (int) $result['id'];
-				Audit::record( 'setup_recipe', array( 'recipe' => $plan['recipe'], 'workflow' => $workflow ) );
+				Audit::record(
+					'setup_recipe',
+					array(
+						'recipe'   => $plan['recipe'],
+						'workflow' => $workflow,
+					)
+				);
 			}
 		}
 		self::close( self::DONE );
-		return array( 'ok' => true, 'errors' => array(), 'changed' => $changed, 'workflow' => $workflow, 'violations' => $violations );
+		return array(
+			'ok'         => true,
+			'errors'     => array(),
+			'changed'    => $changed,
+			'workflow'   => $workflow,
+			'violations' => $violations,
+		);
 	}
 
 	/**
@@ -316,7 +361,7 @@ final class SetupWizard {
 	public function handle_apply(): void {
 		self::guard( 'workflow_captain_setup_apply' );
 		$templates = TemplatesPage::templates();
-		$result    = self::finish( self::read( wp_unslash( $_POST ), $templates ), $this->plugin->workflows(), $templates ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read() keeps known keys only; every value is checked strictly.
+		$result    = self::finish( self::read( wp_unslash( $_POST ), $templates ), $this->plugin->workflows(), $templates ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- read() keeps known keys only; every value is checked strictly. Nonce checked by guard() (check_admin_referer) at the start of this handler.
 		set_transient(
 			'workflow_captain_setup_' . get_current_user_id(),
 			array(
@@ -328,7 +373,15 @@ final class SetupWizard {
 			),
 			300
 		);
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'finished' => 1 ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'     => self::SLUG,
+					'finished' => 1,
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -356,6 +409,9 @@ final class SetupWizard {
 		$current   = SettingsTransfer::current();
 		$nav       = self::navigate( self::request(), $current, $templates );
 		self::progress( $nav['step'] );
+		$request = self::request();
+		// "Show proposal" (or a changed profile) stays on the first step without errors: the proposal gets the focus.
+		$preview = 'profile' === $nav['step'] && 'profile' === ( $request['wfc_from'] ?? '' ) && array() === $nav['errors'];
 		if ( 'summary' === $nav['step'] ) {
 			$this->step_summary( $nav['plan'], $current, $templates );
 		}
@@ -365,6 +421,8 @@ final class SetupWizard {
 		switch ( $nav['step'] ) {
 			case 'profile':
 				$this->step_profile( $nav['plan'], $current, $nav['errors'] );
+				// After "Show proposal" the page reloads and would start at the top: move the focus to the proposal (F3).
+				echo $preview ? self::focus_script( 'wfc-setup-proposal' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed script, ID encoded.
 				break;
 			case 'messages':
 				$this->step_messages( $nav['plan'], $current, $nav['errors'] );
@@ -420,8 +478,10 @@ final class SetupWizard {
 	}
 
 	/**
-	 * Error summary at the top of a step: announced (role alert), focused by a small script so keyboard and screen
-	 * reader users land on it, each entry links to its field (final review P5-4, WCAG 3.3.1).
+	 * Error summary at the top of a step, focused by a small script so keyboard and screen reader users land on it and
+	 * hear it; each entry links to its field (final review P5-4, WCAG 3.3.1). Focus only, no role "alert": both at once
+	 * can be announced twice, and the settings page also only moves the focus (screen reader protocol F10). A link
+	 * moves the focus to its field itself, since a jump to an anchor does not focus it in every browser.
 	 *
 	 * @param array<int,array{0:string,1:string}> $links Target element ID and message, in the order of the fields.
 	 */
@@ -429,11 +489,17 @@ final class SetupWizard {
 		if ( array() === $links ) {
 			return '';
 		}
-		$html = '<div id="wfc-setup-errors" class="notice notice-error inline" role="alert" tabindex="-1"><p><strong>' . esc_html__( 'Please correct the following:', 'workflow-captain' ) . '</strong></p><ul>';
+		$html = '<div id="wfc-setup-errors" class="notice notice-error inline" tabindex="-1"><p><strong>' . esc_html__( 'Please correct the following:', 'workflow-captain' ) . '</strong></p><ul>';
 		foreach ( $links as $link ) {
 			$html .= '<li><a href="#' . esc_attr( $link[0] ) . '">' . esc_html( $link[1] ) . '</a></li>';
 		}
-		return $html . '</ul></div><script>document.getElementById("wfc-setup-errors").focus();</script>';
+		$links_script = 'document.getElementById("wfc-setup-errors").addEventListener("click",function(e){var a=e.target.closest?e.target.closest("a[href^=\'#\']"):null;var f=a?document.getElementById(a.getAttribute("href").slice(1)):null;if(!f||f.disabled){return;}e.preventDefault();f.focus();if(f.scrollIntoView){f.scrollIntoView({block:"center"});}});';
+		return $html . '</ul></div><script>' . $links_script . '</script>' . self::focus_script( 'wfc-setup-errors' );
+	}
+
+	/** Script that moves the focus to the element with this ID once it is in the page (screen reader protocol F3, F10). */
+	public static function focus_script( string $id ): string {
+		return '<script>(function(){var e=document.getElementById(' . wp_json_encode( $id ) . ');if(e){e.focus();}})();</script>';
 	}
 
 	/** Choices sent by the form of a step; empty on the first call. */
@@ -519,7 +585,7 @@ final class SetupWizard {
 		if ( '' === $plan['profile'] ) {
 			return;
 		}
-		echo '<div id="wfc-setup-proposal" class="notice notice-info inline" role="region" aria-labelledby="wfc-setup-proposal-title"><p><strong id="wfc-setup-proposal-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $plan['profile'] ] ) ) . '</strong></p>';
+		echo '<div id="wfc-setup-proposal" class="notice notice-info inline" tabindex="-1" role="region" aria-labelledby="wfc-setup-proposal-title"><p><strong id="wfc-setup-proposal-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $plan['profile'] ] ) ) . '</strong></p>';
 		echo '<input type="hidden" name="shown_profile" value="' . esc_attr( $plan['profile'] ) . '">';
 		if ( array() === $diff ) {
 			echo '<p>' . esc_html__( 'Your settings already match this profile. Nothing to change.', 'workflow-captain' ) . '</p></div>';
@@ -669,6 +735,14 @@ final class SetupWizard {
 			}
 			echo '</li>';
 		}
-		echo '</ul><p><a href="' . esc_url( add_query_arg( array( 'page' => SettingsPage::SLUG, 'tab' => 'status' ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Settings → Status (undo, change log)', 'workflow-captain' ) . '</a></p>';
+		echo '</ul><p><a href="' . esc_url(
+			add_query_arg(
+				array(
+					'page' => SettingsPage::SLUG,
+					'tab'  => 'status',
+				),
+				admin_url( 'admin.php' )
+			)
+		) . '">' . esc_html__( 'Settings → Status (undo, change log)', 'workflow-captain' ) . '</a></p>';
 	}
 }

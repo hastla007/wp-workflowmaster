@@ -2366,8 +2366,8 @@ msgid "Building blocks"
 msgstr "Bausteine"
 
 #: src/Admin/WorkflowsPage.php:200
-msgid "Choose a target."
-msgstr "Ziel wählen."
+msgid "Choose a target. Escape cancels."
+msgstr "Ziel wählen. Esc bricht ab."
 
 #: src/Admin/WorkflowsPage.php:202
 msgid "Combination"
@@ -2540,8 +2540,8 @@ msgstr "Vergrößern"
 msgid "Reset zoom"
 msgstr "Zoom zurücksetzen"
 
-msgid "Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove."
-msgstr "Eingabetaste: bearbeiten. Pfeiltasten: verschieben (mit Umschalt um 50 px). C, dann Eingabetaste auf einem anderen Knoten: verbinden. Entf: entfernen."
+msgid "Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect; Escape cancels. Delete: remove."
+msgstr "Eingabetaste: bearbeiten. Pfeiltasten: verschieben (mit Umschalt um 50 px). C, dann Eingabetaste auf einem anderen Knoten: verbinden; Esc bricht ab. Entf: entfernen."
 
 #: src/Admin/WorkflowsPage.php:194
 msgid "Zoom out"
@@ -3690,3 +3690,28 @@ msgstr "Dieser Server kann die Anfrage nicht sicher senden (PHP cURL fehlt, oder
 #: src/Admin/WorkflowsPage.php
 msgid "The request was sent without a checked address and was refused."
 msgstr "Die Anfrage kam ohne geprüfte Adresse und wurde abgelehnt."
+
+#: src/Admin/SettingsPage.php
+msgid "Capabilities per role"
+msgstr "Rechte je Rolle"
+
+#: src/Admin/WorkflowsPage.php
+msgid "Connecting cancelled."
+msgstr "Verbinden abgebrochen."
+
+#: src/Admin/WorkflowsPage.php
+#, php-format
+msgid "Connecting from “%s”: choose the target node."
+msgstr "Verbinden von „%s“: Zielknoten wählen."
+
+#: src/Admin/WorkflowsPage.php
+msgid "Screen readers: these keys work in focus mode (NVDA: NVDA+Space). VoiceOver: turn Quick Nav off (Left Arrow and Right Arrow together)."
+msgstr "Screenreader: Diese Tasten wirken im Fokusmodus (NVDA: NVDA+Leertaste). VoiceOver: Schnellnavigation ausschalten (Pfeil links und Pfeil rechts zusammen)."
+
+#: src/Admin/WorkflowsPage.php
+msgid "start of the connection"
+msgstr "Beginn der Verbindung"
+
+#: src/Admin/WorkflowsPage.php
+msgid "Cancel connecting"
+msgstr "Verbinden abbrechen"

@@ -25,7 +25,7 @@ foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( WORKFLO
 }
 preg_match_all( '/\bupdate_option\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/s', $wfc_all, $wfc_m );
 // Final review P6-3 (decision of the owner 30.11.2026): only the five options of Install::AUTOLOADED are written autoloaded.
-$wfc_hot  = '/(Install::DB_OPTION|self::DB_OPTION|EmergencyPause::OPTION|self::OPTION, \$active|Settings::OPTION|ADAPTERS_OPTION|SEEN_OPTION)/';
+$wfc_hot  = '/(Install::DB_OPTION|self::DB_OPTION|EmergencyPause::OPTION|self::OPTION,\s*\$active|Settings::OPTION|ADAPTERS_OPTION|SEEN_OPTION)/';
 $wfc_auto = array_filter( $wfc_m[0], static fn( $c ) => ! preg_match( '/,\s*false\s*\)$/', $c ) && ! ( preg_match( '/,\s*true\s*\)$/', $c ) && preg_match( $wfc_hot, $c ) ) && ! str_contains( $c, 'AUTOLOADED, true )' ) );
 check( 'SET-WC-35 every update_option of the core passes autoload false, except the five autoloaded options (P6-3)' . ( $wfc_auto ? ': ' . implode( ' | ', array_map( static fn( $c ) => substr( preg_replace( '/\s+/', ' ', $c ), 0, 80 ), $wfc_auto ) ) : '' ), array() === $wfc_auto );
 check( 'SET-WC-35 the settings options are created non-autoloaded before options.php can create them', str_contains( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Install.php' ), 'wp_set_options_autoload( $names, false )' ) );
@@ -60,12 +60,12 @@ $wfc_rm_de   = (string) file_get_contents( dirname( __DIR__ ) . '/docs/readme-de
 $wfc_unrel   = (string) strstr( (string) strstr( $wfc_rm, '== Changelog ==' ), '= 0.2.0 =', true );
 $wfc_unrel_d = (string) strstr( (string) strstr( $wfc_rm_de, '== Changelog ==' ), '= 0.2.0 =', true );
 $wfc_missing = array();
-foreach ( array( 'quiet time', 'sending days', 'per customer and day', 'reply-to address and a footer', 'Own time zone', 'Detailed step log', 'language versions', 'Pro hints', 'fields of add-ons', 'Developer: adapter contract 0.4.2', 'workflow_captain_connector_runtime_allowed_v1', 'workflow_captain_waiting_v1', 'workflow_captain_settings_fields_v1', 'workflow_captain_setting_source_v1', 'workflow_captain_setting_locked_v1', 'workflow_captain_unsubscribed_v1', 'workflow_captain_has_consent_v1' ) as $wfc_term ) {
+foreach ( array( 'quiet time', 'sending days', 'per customer and day', 'reply-to address and a footer', 'Own time zone', 'Detailed step log', 'language versions', 'Pro hints', 'fields of add-ons', 'Developer: adapter contract 0.5.0', 'workflow_captain_action_unavailable_text_v1', 'WorkflowCaptain\\Api', 'workflow_captain_connector_runtime_allowed_v1', 'workflow_captain_waiting_v1', 'workflow_captain_settings_fields_v1', 'workflow_captain_setting_source_v1', 'workflow_captain_setting_locked_v1', 'workflow_captain_unsubscribed_v1', 'workflow_captain_has_consent_v1' ) as $wfc_term ) {
 	if ( ! str_contains( $wfc_unrel, $wfc_term ) ) {
 		$wfc_missing[] = $wfc_term;
 	}
 }
 check( 'P6-5 the changelog of the coming version names the new features and contracts 0.2.0 and 0.3.0' . ( $wfc_missing ? ': ' . implode( ', ', $wfc_missing ) : '' ), array() === $wfc_missing );
 check( 'P6-5 no internal legal-review note in the public changelog', ! str_contains( $wfc_rm, 'legal review before publishing' ) );
-check( 'P6-5 docs/readme-de.txt has the section of the coming version with the same contract line', '' !== $wfc_unrel_d && str_contains( $wfc_unrel_d, 'Adapter-Vertrag 0.4.2' ) && str_contains( $wfc_unrel_d, 'Ruhezeit' ) && ! str_contains( $wfc_rm_de, 'legal review before publishing' ) );
+check( 'P6-5 docs/readme-de.txt has the section of the coming version with the same contract line', '' !== $wfc_unrel_d && str_contains( $wfc_unrel_d, 'Adapter-Vertrag 0.5.0' ) && str_contains( $wfc_unrel_d, 'workflow_captain_action_unavailable_text_v1' ) && str_contains( $wfc_unrel_d, 'Ruhezeit' ) && ! str_contains( $wfc_rm_de, 'legal review before publishing' ) );
 check( 'P6-6 the release checklist has a blocking line for the legal review (unsubscribe, privacy text, retention periods)', 1 === preg_match( '/^- \[ \] \*\*Rechtsprüfung beantwortet und eingetragen \(blockierend\):\*\*.*RP-05.*RP-09.*RP-08/m', (string) file_get_contents( dirname( __DIR__ ) . '/docs/RELEASE-CHECKLIST.md' ) ) );

@@ -28,11 +28,11 @@ final class SettingsRegistry {
 	const TYPE_KINDS  = 'kinds';
 	const TYPE_ROLES  = 'roles';
 	/** Weekdays as a bit mask stored as a number: 1 = Monday … 64 = Sunday (SET-WC-07). */
-	const TYPE_DAYS   = 'days';
+	const TYPE_DAYS = 'days';
 	/** One address or empty (SET-WC-10). */
-	const TYPE_EMAIL    = 'email';
+	const TYPE_EMAIL = 'email';
 	/** One line of text, at most `max` characters. */
-	const TYPE_TEXT     = 'text';
+	const TYPE_TEXT = 'text';
 	/** Several lines of plain text, at most `max` characters. */
 	const TYPE_TEXTAREA = 'textarea';
 	/** An IANA time zone name or empty (SET-WC-22). */
@@ -43,38 +43,38 @@ final class SettingsRegistry {
 	 * installation or holds personal data and is left out of an export.
 	 */
 	const SPEC = array(
-		'batch'              => array( Settings::OPTION, self::TYPE_INT, 25, 1, 200, 'execution', true ),
-		'max_site'           => array( Settings::OPTION, self::TYPE_INT, 5, 1, 20, 'execution', true ),
-		'max_workflow'       => array( Settings::OPTION, self::TYPE_INT, 2, 1, 10, 'execution', true ),
-		'catch_up_hours'     => array( Settings::OPTION, self::TYPE_INT, 24, 1, 168, 'execution', true ),
-		'max_seconds'        => array( Settings::OPTION, self::TYPE_INT, 20, 5, 120, 'execution', true ),
-		'test_mode'          => array( Settings::OPTION, self::TYPE_INT, 0, 0, 2, 'execution', false ),
-		'retry_attempts'     => array( Settings::OPTION, self::TYPE_INT, 8, 1, 8, 'execution', true ),
-		'log_level'          => array( Settings::OPTION, self::TYPE_INT, 0, 0, 1, 'execution', false ),
-		'max_chain_depth'    => array( Settings::OPTION, self::TYPE_INT, 3, 1, 8, 'execution', true ),
-		'retention_finished' => array( Settings::OPTION, self::TYPE_INT, 30, 1, self::RETENTION_MAX, 'privacy', true ),
-		'retention_runs'     => array( Settings::OPTION, self::TYPE_INT, 30, 1, self::RETENTION_MAX, 'privacy', true ),
-		'retention_stuck'    => array( Settings::OPTION, self::TYPE_INT, 90, 1, self::RETENTION_MAX, 'privacy', true ),
+		'batch'                    => array( Settings::OPTION, self::TYPE_INT, 25, 1, 200, 'execution', true ),
+		'max_site'                 => array( Settings::OPTION, self::TYPE_INT, 5, 1, 20, 'execution', true ),
+		'max_workflow'             => array( Settings::OPTION, self::TYPE_INT, 2, 1, 10, 'execution', true ),
+		'catch_up_hours'           => array( Settings::OPTION, self::TYPE_INT, 24, 1, 168, 'execution', true ),
+		'max_seconds'              => array( Settings::OPTION, self::TYPE_INT, 20, 5, 120, 'execution', true ),
+		'test_mode'                => array( Settings::OPTION, self::TYPE_INT, 0, 0, 2, 'execution', false ),
+		'retry_attempts'           => array( Settings::OPTION, self::TYPE_INT, 8, 1, 8, 'execution', true ),
+		'log_level'                => array( Settings::OPTION, self::TYPE_INT, 0, 0, 1, 'execution', false ),
+		'max_chain_depth'          => array( Settings::OPTION, self::TYPE_INT, 3, 1, 8, 'execution', true ),
+		'retention_finished'       => array( Settings::OPTION, self::TYPE_INT, 30, 1, self::RETENTION_MAX, 'privacy', true ),
+		'retention_runs'           => array( Settings::OPTION, self::TYPE_INT, 30, 1, self::RETENTION_MAX, 'privacy', true ),
+		'retention_stuck'          => array( Settings::OPTION, self::TYPE_INT, 90, 1, self::RETENTION_MAX, 'privacy', true ),
 		// SET-WC-34: 0 = no period (tags and notes stay until a workflow removes them), as before 0.3.
-		'retention_tags_notes' => array( Settings::OPTION, self::TYPE_INT, 0, 0, self::RETENTION_MAX, 'privacy', true ),
-		'require_own_key'    => array( Settings::OPTION, self::TYPE_BOOL, 0, 0, 1, 'privacy', false ),
-		'audit_keep'         => array( Settings::OPTION, self::TYPE_INT, 50, 10, 500, 'privacy', true ),
+		'retention_tags_notes'     => array( Settings::OPTION, self::TYPE_INT, 0, 0, self::RETENTION_MAX, 'privacy', true ),
+		'require_own_key'          => array( Settings::OPTION, self::TYPE_BOOL, 0, 0, 1, 'privacy', false ),
+		'audit_keep'               => array( Settings::OPTION, self::TYPE_INT, 50, 10, 500, 'privacy', true ),
 		'delete_data_on_uninstall' => array( Settings::OPTION, self::TYPE_BOOL, 0, 0, 1, 'privacy', false ),
-		'quiet_hours_start'  => array( Settings::OPTION, self::TYPE_INT, -1, -1, 23, 'messages', true ),
-		'quiet_hours_end'    => array( Settings::OPTION, self::TYPE_INT, -1, -1, 23, 'messages', true ),
-		'send_days'          => array( Settings::OPTION, self::TYPE_DAYS, 127, 1, 127, 'messages', true ),
-		'daily_limit'        => array( Settings::OPTION, self::TYPE_INT, 0, 0, 20, 'messages', true ),
-		'daily_limit_action' => array( Settings::OPTION, self::TYPE_INT, 0, 0, 1, 'messages', true ),
-		'notify_daily'       => array( Settings::OPTION, self::TYPE_BOOL, 1, 0, 1, 'notify', true ),
-		'show_pro_hints'     => array( Settings::OPTION, self::TYPE_BOOL, 1, 0, 1, 'general', true ),
-		'sender_name'        => array( Messages::OPTION, self::TYPE_TEXT, '', 0, 100, 'messages', true ),
-		'sender_email'       => array( Messages::OPTION, self::TYPE_EMAIL, '', 0, 0, 'messages', false ),
-		'reply_to'           => array( Messages::OPTION, self::TYPE_EMAIL, '', 0, 0, 'messages', false ),
-		'message_footer'     => array( Messages::OPTION, self::TYPE_TEXTAREA, '', 0, 1000, 'messages', true ),
-		'timezone'           => array( Messages::OPTION, self::TYPE_TIMEZONE, '', 0, 0, 'messages', true ),
-		'recipients'         => array( Notifications::OPTION, self::TYPE_EMAILS, '', 0, 10, 'notify', false ),
-		'kinds'              => array( Notifications::OPTION, self::TYPE_KINDS, Notifications::KINDS, 0, 0, 'notify', true ),
-		'notify_admin_roles' => array( Notifications::OPTION, self::TYPE_ROLES, array(), 0, 20, 'notify', true ),
+		'quiet_hours_start'        => array( Settings::OPTION, self::TYPE_INT, -1, -1, 23, 'messages', true ),
+		'quiet_hours_end'          => array( Settings::OPTION, self::TYPE_INT, -1, -1, 23, 'messages', true ),
+		'send_days'                => array( Settings::OPTION, self::TYPE_DAYS, 127, 1, 127, 'messages', true ),
+		'daily_limit'              => array( Settings::OPTION, self::TYPE_INT, 0, 0, 20, 'messages', true ),
+		'daily_limit_action'       => array( Settings::OPTION, self::TYPE_INT, 0, 0, 1, 'messages', true ),
+		'notify_daily'             => array( Settings::OPTION, self::TYPE_BOOL, 1, 0, 1, 'notify', true ),
+		'show_pro_hints'           => array( Settings::OPTION, self::TYPE_BOOL, 1, 0, 1, 'general', true ),
+		'sender_name'              => array( Messages::OPTION, self::TYPE_TEXT, '', 0, 100, 'messages', true ),
+		'sender_email'             => array( Messages::OPTION, self::TYPE_EMAIL, '', 0, 0, 'messages', false ),
+		'reply_to'                 => array( Messages::OPTION, self::TYPE_EMAIL, '', 0, 0, 'messages', false ),
+		'message_footer'           => array( Messages::OPTION, self::TYPE_TEXTAREA, '', 0, 1000, 'messages', true ),
+		'timezone'                 => array( Messages::OPTION, self::TYPE_TIMEZONE, '', 0, 0, 'messages', true ),
+		'recipients'               => array( Notifications::OPTION, self::TYPE_EMAILS, '', 0, 10, 'notify', false ),
+		'kinds'                    => array( Notifications::OPTION, self::TYPE_KINDS, Notifications::KINDS, 0, 0, 'notify', true ),
+		'notify_admin_roles'       => array( Notifications::OPTION, self::TYPE_ROLES, array(), 0, 20, 'notify', true ),
 	);
 
 	/** Settings group of each option (register_setting; options.php resets the fields of a group it does not get). */
@@ -148,7 +148,7 @@ final class SettingsRegistry {
 				return self::cut( trim( preg_replace( '/[\x00-\x08\x0B-\x1F\x7F]+/u', '', $text ) ?? '' ), $f['max'] );
 			case self::TYPE_EMAILS:
 				$list = array();
-				foreach ( preg_split( '/[\s,;]+/', is_scalar( $value ) ? (string) $value : '' ) ?: array() as $address ) {
+				foreach ( preg_split( '/[\s,;]+/', is_scalar( $value ) ? (string) $value : '' ) ?: array() as $address ) { // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- preg_split() returns false on error: no addresses.
 					$address = strtolower( trim( $address ) );
 					if ( '' !== $address && false !== filter_var( $address, FILTER_VALIDATE_EMAIL ) && ! in_array( $address, $list, true ) ) {
 						$list[] = $address;
@@ -185,7 +185,7 @@ final class SettingsRegistry {
 		if ( 'daily_limit_action' === $key ) {
 			return array(
 				\WorkflowCaptain\Engine\Pacing::LIMIT_DEFER => __( 'Send on the next day', 'workflow-captain' ),
-				\WorkflowCaptain\Engine\Pacing::LIMIT_SKIP  => __( 'Skip the message', 'workflow-captain' ),
+				\WorkflowCaptain\Engine\Pacing::LIMIT_SKIP => __( 'Skip the message', 'workflow-captain' ),
 			);
 		}
 		if ( 'test_mode' === $key ) {
@@ -289,7 +289,7 @@ final class SettingsRegistry {
 	 * @param mixed $old
 	 * @return mixed
 	 */
-	public static function keep_locked( $new, $old, $option = '' ) {
+	public static function keep_locked( $new, $old, $option = '' ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.newFound -- public parameter name kept; renaming it would break callers using named arguments.
 		if ( ! is_array( $new ) ) {
 			return $new;
 		}
@@ -354,37 +354,37 @@ final class SettingsRegistry {
 	 */
 	public static function texts(): array {
 		return array(
-			'batch'              => array( __( 'Events and steps per worker pass', 'workflow-captain' ), __( 'More per pass works through a backlog faster but makes each pass longer. Choose a smaller value if memory is low or your host allows only short run times.', 'workflow-captain' ) ),
-			'max_site'           => array( __( 'Maximum concurrent steps on this site', 'workflow-captain' ), __( 'Protects the server when many events arrive at once. Further steps wait until a slot is free.', 'workflow-captain' ) ),
-			'max_workflow'       => array( __( 'Maximum concurrent steps per workflow', 'workflow-captain' ), __( 'Prevents a single workflow from taking all slots; the others still get their turn.', 'workflow-captain' ) ),
-			'catch_up_hours'     => array( __( 'Catch-up limit in hours', 'workflow-captain' ), __( 'A step that is overdue for longer (for example because WP-Cron did not run) is not executed automatically but shown for a decision.', 'workflow-captain' ) ),
-			'max_seconds'        => array( __( 'Run time per worker pass in seconds', 'workflow-captain' ), __( 'After this, the worker does not start any new step; a step already started runs to completion. Keeps page loads short when WP-Cron runs on visitor traffic.', 'workflow-captain' ) ),
-			'test_mode'          => array( __( 'Test mode', 'workflow-captain' ), __( 'For test environments and trying things out. “Redirect messages”: every message from a workflow goes to the first recipient of the notice email (otherwise to the site’s address), with “[Test]” in the subject. “Do not execute anything”: workflows run, but no step takes effect; each step is only logged as skipped. The constant WORKFLOW_CAPTAIN_TEST_MODE in wp-config.php takes precedence.', 'workflow-captain' ) ),
-			'retry_attempts'     => array( __( 'Retries after a temporary error', 'workflow-captain' ), __( 'How often an event or step is retried after a temporary error, with growing intervals (1 min to 24 hrs). After that, an event is shown as failed and a step needs a decision. Messages with an unclear outcome are never retried automatically.', 'workflow-captain' ) ),
-			'log_level'          => array( __( 'Step log', 'workflow-captain' ), __( '“Detailed” additionally notes which rule of a condition held (field and operator, never the value) and how long each action took. For finding a problem; it switches back to “Normal” by itself after 7 days.', 'workflow-captain' ) ),
-			'max_chain_depth'    => array( __( 'Maximum depth of a chain of workflows', 'workflow-captain' ), __( 'When a workflow triggers an event that starts another workflow, a chain is created. More deeply nested events are stored but start nothing (loop protection).', 'workflow-captain' ) ),
-			'retention_finished' => array( __( 'Delete completed events after (days)', 'workflow-captain' ), __( 'Default 30 days, at most 180. Check with your legal advisor which retention period applies to your business.', 'workflow-captain' ) ),
-			'retention_runs'     => array( __( 'Delete completed runs with step log after (days)', 'workflow-captain' ), __( 'Default 30 days, at most 180; applies to completed, failed and canceled runs, open ones are kept. Logs contain no message content or event data except the copy in the run.', 'workflow-captain' ) ),
-			'retention_stuck'    => array( __( 'Delete failed and paused events after (days)', 'workflow-captain' ), __( 'Default 90 days, at most 180. The defaults are a suggestion pending legal review.', 'workflow-captain' ) ),
-			'retention_tags_notes' => array( __( 'Delete tags and notes after (days)', 'workflow-captain' ), __( 'Tags and notes that workflows set on objects (for example an order or a ticket). 0 (default): no period, they stay until a workflow removes them. Otherwise the daily maintenance deletes those set longer ago than this; a workflow that asks for the tag then no longer finds it. At most 180 days. Check with your legal advisor which period applies.', 'workflow-captain' ) ),
-			'require_own_key'    => array( __( 'Store secrets only with your own key', 'workflow-captain' ), __( 'On: Credentials (for example from an add-on\'s connections) are only stored if WORKFLOW_CAPTAIN_SECRET_KEY is set in wp-config.php. Without your own key, encryption depends on the WordPress salts; if they change, stored secrets are lost. Stored values remain readable.', 'workflow-captain' ) ),
-			'audit_keep'         => array( __( 'Change log entries', 'workflow-captain' ), __( 'This many of the latest changes (settings, capabilities, emergency pause, approvals) stay visible in the Status tab. Older ones are dropped. The log contains user IDs but no event content.', 'workflow-captain' ) ),
+			'batch'                    => array( __( 'Events and steps per worker pass', 'workflow-captain' ), __( 'More per pass works through a backlog faster but makes each pass longer. Choose a smaller value if memory is low or your host allows only short run times.', 'workflow-captain' ) ),
+			'max_site'                 => array( __( 'Maximum concurrent steps on this site', 'workflow-captain' ), __( 'Protects the server when many events arrive at once. Further steps wait until a slot is free.', 'workflow-captain' ) ),
+			'max_workflow'             => array( __( 'Maximum concurrent steps per workflow', 'workflow-captain' ), __( 'Prevents a single workflow from taking all slots; the others still get their turn.', 'workflow-captain' ) ),
+			'catch_up_hours'           => array( __( 'Catch-up limit in hours', 'workflow-captain' ), __( 'A step that is overdue for longer (for example because WP-Cron did not run) is not executed automatically but shown for a decision.', 'workflow-captain' ) ),
+			'max_seconds'              => array( __( 'Run time per worker pass in seconds', 'workflow-captain' ), __( 'After this, the worker does not start any new step; a step already started runs to completion. Keeps page loads short when WP-Cron runs on visitor traffic.', 'workflow-captain' ) ),
+			'test_mode'                => array( __( 'Test mode', 'workflow-captain' ), __( 'For test environments and trying things out. “Redirect messages”: every message from a workflow goes to the first recipient of the notice email (otherwise to the site’s address), with “[Test]” in the subject. “Do not execute anything”: workflows run, but no step takes effect; each step is only logged as skipped. The constant WORKFLOW_CAPTAIN_TEST_MODE in wp-config.php takes precedence.', 'workflow-captain' ) ),
+			'retry_attempts'           => array( __( 'Retries after a temporary error', 'workflow-captain' ), __( 'How often an event or step is retried after a temporary error, with growing intervals (1 min to 24 hrs). After that, an event is shown as failed and a step needs a decision. Messages with an unclear outcome are never retried automatically.', 'workflow-captain' ) ),
+			'log_level'                => array( __( 'Step log', 'workflow-captain' ), __( '“Detailed” additionally notes which rule of a condition held (field and operator, never the value) and how long each action took. For finding a problem; it switches back to “Normal” by itself after 7 days.', 'workflow-captain' ) ),
+			'max_chain_depth'          => array( __( 'Maximum depth of a chain of workflows', 'workflow-captain' ), __( 'When a workflow triggers an event that starts another workflow, a chain is created. More deeply nested events are stored but start nothing (loop protection).', 'workflow-captain' ) ),
+			'retention_finished'       => array( __( 'Delete completed events after (days)', 'workflow-captain' ), __( 'Default 30 days, at most 180. Check with your legal advisor which retention period applies to your business.', 'workflow-captain' ) ),
+			'retention_runs'           => array( __( 'Delete completed runs with step log after (days)', 'workflow-captain' ), __( 'Default 30 days, at most 180; applies to completed, failed and canceled runs, open ones are kept. Logs contain no message content or event data except the copy in the run.', 'workflow-captain' ) ),
+			'retention_stuck'          => array( __( 'Delete failed and paused events after (days)', 'workflow-captain' ), __( 'Default 90 days, at most 180. The defaults are a suggestion pending legal review.', 'workflow-captain' ) ),
+			'retention_tags_notes'     => array( __( 'Delete tags and notes after (days)', 'workflow-captain' ), __( 'Tags and notes that workflows set on objects (for example an order or a ticket). 0 (default): no period, they stay until a workflow removes them. Otherwise the daily maintenance deletes those set longer ago than this; a workflow that asks for the tag then no longer finds it. At most 180 days. Check with your legal advisor which period applies.', 'workflow-captain' ) ),
+			'require_own_key'          => array( __( 'Store secrets only with your own key', 'workflow-captain' ), __( 'On: Credentials (for example from an add-on\'s connections) are only stored if WORKFLOW_CAPTAIN_SECRET_KEY is set in wp-config.php. Without your own key, encryption depends on the WordPress salts; if they change, stored secrets are lost. Stored values remain readable.', 'workflow-captain' ) ),
+			'audit_keep'               => array( __( 'Change log entries', 'workflow-captain' ), __( 'This many of the latest changes (settings, capabilities, emergency pause, approvals) stay visible in the Status tab. Older ones are dropped. The log contains user IDs but no event content.', 'workflow-captain' ) ),
 			'delete_data_on_uninstall' => array( __( 'Delete all data when the plugin is deleted', 'workflow-captain' ), __( 'Off (default): When the plugin is deleted, events, runs, workflows and settings are kept so that a reinstall can pick up where it left off. On: When the plugin is deleted, all Workflow Captain tables, settings and capabilities on this site are permanently removed. Switching it on needs the confirmation word below.', 'workflow-captain' ) ),
-			'quiet_hours_start'  => array( __( 'Quiet time from', 'workflow-captain' ), __( 'Messages from workflows to customers (“Message to user”) are not sent during the quiet time; they wait until it ends. Off, or the same hour as “until”: no quiet time. Times in the time zone of Workflow Captain. Messages to the site operator are not held back.', 'workflow-captain' ) ),
-			'quiet_hours_end'    => array( __( 'Quiet time until', 'workflow-captain' ), __( 'The quiet time may span midnight, for example 22:00 to 07:00.', 'workflow-captain' ) ),
-			'send_days'          => array( __( 'Sending days', 'workflow-captain' ), __( 'On other days, messages to customers wait for the next sending day. At least one day.', 'workflow-captain' ) ),
-			'daily_limit'        => array( __( 'Messages per customer and day', 'workflow-captain' ), __( 'At most this many messages from all workflows together to one customer per calendar day of the site. 0: no limit.', 'workflow-captain' ) ),
-			'daily_limit_action' => array( __( 'When the limit is reached', 'workflow-captain' ), __( '“Send on the next day” keeps every message; “Skip” drops the surplus and notes it in the run.', 'workflow-captain' ) ),
-			'sender_name'        => array( __( 'Sender name', 'workflow-captain' ), __( 'Name shown as sender of messages from workflows. Used together with the sender address.', 'workflow-captain' ) ),
-			'sender_email'       => array( __( 'Sender address', 'workflow-captain' ), __( 'Empty: the sender WordPress or your mail plugin sets (today’s behavior). Use an address of your own domain, otherwise messages may land in spam.', 'workflow-captain' ) ),
-			'reply_to'           => array( __( 'Reply address', 'workflow-captain' ), __( 'Replies to messages from workflows go here. Empty: to the sender.', 'workflow-captain' ) ),
-			'message_footer'     => array( __( 'Footer of messages to customers', 'workflow-captain' ), __( 'Added below every “Message to user”, for example your contact details and links to your legal notice and privacy policy. Placeholders: {site_name}, {site_url}, {privacy_policy_url}. Empty: no footer. Check the wording with your legal advisor.', 'workflow-captain' ) ),
-			'timezone'           => array( __( 'Time zone of Workflow Captain', 'workflow-captain' ), __( 'For schedules, delays in days, the quiet time, the calendar day of the daily limit and the times shown in these pages. Empty: the time zone of WordPress (Settings → General). Stored times stay in UTC; a change applies from the next step on.', 'workflow-captain' ) ),
-			'notify_daily'       => array( __( 'Daily notice email to the site operator address', 'workflow-captain' ), __( 'Only sent when decisions are waiting, events have failed, work is stuck or the emergency pause is on. Without event contents.', 'workflow-captain' ) ),
-			'show_pro_hints'     => array( __( 'Show Pro hints', 'workflow-captain' ), __( 'Shows a gray line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all.', 'workflow-captain' ) ),
-			'recipients'         => array( __( 'Recipients', 'workflow-captain' ), __( 'Up to ten addresses, separated by commas. Empty: the site\'s address.', 'workflow-captain' ) ),
-			'kinds'              => array( __( 'Notice types', 'workflow-captain' ), '' ),
-			'notify_admin_roles' => array( __( 'Roles as recipients of “Message to site operator”', 'workflow-captain' ), __( 'In the workflow editor you can then also choose all users with these roles as recipients (at most 50 addresses per message). With nothing selected: the site’s address or the holders of the fixed capabilities.', 'workflow-captain' ) ),
+			'quiet_hours_start'        => array( __( 'Quiet time from', 'workflow-captain' ), __( 'Messages from workflows to customers (“Message to user”) are not sent during the quiet time; they wait until it ends. Off, or the same hour as “until”: no quiet time. Times in the time zone of Workflow Captain. Messages to the site operator are not held back.', 'workflow-captain' ) ),
+			'quiet_hours_end'          => array( __( 'Quiet time until', 'workflow-captain' ), __( 'The quiet time may span midnight, for example 22:00 to 07:00.', 'workflow-captain' ) ),
+			'send_days'                => array( __( 'Sending days', 'workflow-captain' ), __( 'On other days, messages to customers wait for the next sending day. At least one day.', 'workflow-captain' ) ),
+			'daily_limit'              => array( __( 'Messages per customer and day', 'workflow-captain' ), __( 'At most this many messages from all workflows together to one customer per calendar day of the site. 0: no limit.', 'workflow-captain' ) ),
+			'daily_limit_action'       => array( __( 'When the limit is reached', 'workflow-captain' ), __( '“Send on the next day” keeps every message; “Skip” drops the surplus and notes it in the run.', 'workflow-captain' ) ),
+			'sender_name'              => array( __( 'Sender name', 'workflow-captain' ), __( 'Name shown as sender of messages from workflows. Used together with the sender address.', 'workflow-captain' ) ),
+			'sender_email'             => array( __( 'Sender address', 'workflow-captain' ), __( 'Empty: the sender WordPress or your mail plugin sets (today’s behavior). Use an address of your own domain, otherwise messages may land in spam.', 'workflow-captain' ) ),
+			'reply_to'                 => array( __( 'Reply address', 'workflow-captain' ), __( 'Replies to messages from workflows go here. Empty: to the sender.', 'workflow-captain' ) ),
+			'message_footer'           => array( __( 'Footer of messages to customers', 'workflow-captain' ), __( 'Added below every “Message to user”, for example your contact details and links to your legal notice and privacy policy. Placeholders: {site_name}, {site_url}, {privacy_policy_url}. Empty: no footer. Check the wording with your legal advisor.', 'workflow-captain' ) ),
+			'timezone'                 => array( __( 'Time zone of Workflow Captain', 'workflow-captain' ), __( 'For schedules, delays in days, the quiet time, the calendar day of the daily limit and the times shown in these pages. Empty: the time zone of WordPress (Settings → General). Stored times stay in UTC; a change applies from the next step on.', 'workflow-captain' ) ),
+			'notify_daily'             => array( __( 'Daily notice email to the site operator address', 'workflow-captain' ), __( 'Only sent when decisions are waiting, events have failed, work is stuck or the emergency pause is on. Without event contents.', 'workflow-captain' ) ),
+			'show_pro_hints'           => array( __( 'Show Pro hints', 'workflow-captain' ), __( 'Shows a gray line of text at the end of a tab when a paid add-on offers more for that tab. Text only, no ads, no data is sent. Off: no hints at all.', 'workflow-captain' ) ),
+			'recipients'               => array( __( 'Recipients', 'workflow-captain' ), __( 'Up to ten addresses, separated by commas. Empty: the site\'s address.', 'workflow-captain' ) ),
+			'kinds'                    => array( __( 'Notice types', 'workflow-captain' ), '' ),
+			'notify_admin_roles'       => array( __( 'Roles as recipients of “Message to site operator”', 'workflow-captain' ), __( 'In the workflow editor you can then also choose all users with these roles as recipients (at most 50 addresses per message). With nothing selected: the site’s address or the holders of the fixed capabilities.', 'workflow-captain' ) ),
 		);
 	}
 }

@@ -45,7 +45,10 @@ final class InboundTriggers {
 					$fields[ $name ] = $type;
 				}
 			}
-			$out[ $key ] = array( 'label' => is_string( $def['label'] ?? null ) ? $def['label'] : $key, 'fields' => $fields );
+			$out[ $key ] = array(
+				'label'  => is_string( $def['label'] ?? null ) ? $def['label'] : $key,
+				'fields' => $fields,
+			);
 		}
 		return $out;
 	}
@@ -85,10 +88,32 @@ final class InboundTriggers {
 		}
 		return array(
 			'type'          => self::PREFIX . $trigger,
-			'subject'       => array( 'type' => 'inbound', 'id' => $request_id, 'id_kind' => 'record' ),
+			'subject'       => array(
+				'type'    => 'inbound',
+				'id'      => $request_id,
+				'id_kind' => 'record',
+			),
 			'data'          => $clean,
 			'discriminator' => $request_id,
 		);
+	}
+
+	/**
+	 * A request ID for event() and Consumer::capture_inbound() built from the connection, the time and the nonce of a
+	 * checked call (contract 0.5.0): "in-" and 40 hex characters of SHA-256 over "connection|timestamp|nonce". The same
+	 * call gives the same ID (the core then answers "duplicate"), two connections never share one. An add-on may keep
+	 * its own scheme instead; any ID of 8 to 64 characters [A-Za-z0-9_-] stays valid. Null when an input is empty or
+	 * the timestamp is not positive.
+	 *
+	 * @param string $connection Key of the connection the call came in on.
+	 * @param int    $timestamp  Time of the call in seconds (Unix), e.g. the checked timestamp header.
+	 * @param string $nonce      Nonce of the call (checked by InboundGuard), so two calls in the same second differ.
+	 */
+	public static function request_id( string $connection, int $timestamp, string $nonce ): ?string {
+		if ( '' === $connection || '' === $nonce || $timestamp <= 0 ) {
+			return null;
+		}
+		return 'in-' . substr( hash( 'sha256', $connection . '|' . $timestamp . '|' . $nonce ), 0, 40 );
 	}
 
 	/** Field types for the builder (event type => field => type). */

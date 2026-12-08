@@ -9,7 +9,8 @@
  * and optionally sources (origin of events and actions), timezone and locale (schedule preview), focusNode (jump from
  * a run step to its node), conditions ({maxDepth, maxRules} of Engine\Conditions), violations (node ID => codes the
  * server reported at the last check; their sentences come as i18n "violation:<code>") and selectNode (node to select
- * after "Show in editor" in the notice of the last check; links with data-wfc-select are handled without a reload).
+ * after "Show in editor" in the notice of the last check; links with data-wfc-select are handled without a reload) and
+ * noAction (node ID => {action, text}: text for an action node whose action is not available, contract 0.5.0).
  */
 ( function () {
 	'use strict';
@@ -199,6 +200,10 @@
 			this.future = [];
 			// Codes from the last server check, per node; dropped with the first change, since they may no longer hold.
 			this.serverViolations = this.config.violations || {};
+			// The live region exists before any message, outside the part that is rebuilt, so screen readers know it
+			// when the first message comes (screen reader protocol F7).
+			this.live = el( 'div', { class: 'screen-reader-text wfc-live', 'aria-live': 'polite' } );
+			textarea.parentNode.insertBefore( this.live, textarea );
 			this.read();
 			this.focusNode = this.config.focusNode || null;
 			if ( this.focusNode && this.node( this.focusNode ) ) {
@@ -260,14 +265,14 @@
 				return;
 			}
 			if ( ! this.node( this.focusNode ) ) {
-				this.announce( this.t( 'focusMissing', 'The node from the run no longer exists in the draft:' ) + ' ' + this.focusNode );
+				this.announce( this.t( 'focusMissing', 'The node from the run no longer exists in the draft:' ) + ' ' + this.focusNode, 1000 );
 				return;
 			}
 			const g = this.root.querySelector( '.wfc-node[data-id="' + this.focusNode + '"]' );
 			if ( g && g.scrollIntoView ) {
 				g.scrollIntoView( { block: 'center', inline: 'center' } );
 			}
-			this.announce( this.t( 'focusShown', 'Node from the run highlighted:' ) + ' ' + this.label( this.node( this.focusNode ) ) );
+			this.announce( this.t( 'focusShown', 'Node from the run highlighted:' ) + ' ' + this.label( this.node( this.focusNode ) ), 1000 );
 		}
 
 		/** Product of an event type or action key and its label, plugin and contract version (from PHP). */
@@ -572,7 +577,9 @@
 					add( 'schedule', this.t( 'nextNone', 'No dates: the schedule is incomplete.' ) );
 				}
 			} else if ( 'action' === n.type && ! this.config.actions.some( ( x ) => x.key === n.action ) ) {
-				add( 'action', this.t( 'problemAction', 'Action not available: the provider is missing or not active.' ) );
+				// Text of an add-on for this node and action (workflow_captain_action_unavailable_text_v1, contract 0.5.0).
+				const own = ( this.config.noAction || {} )[ n.id ];
+				add( 'action', own && own.action === ( n.action || '' ) && 'string' === typeof own.text && own.text ? own.text : this.t( 'problemAction', 'Action not available: the provider is missing or not active.' ) );
 			} else if ( 'condition' === n.type ) {
 				const texts = {
 					'condition:invalid_group': this.t( 'problemGroup', 'A group is empty or has no operator.' ),
@@ -642,10 +649,39 @@
 			return list.length ? this.t( 'warning', 'Warning' ) + ': ' + list.map( ( p ) => p.text ).join( ' ' ) : '';
 		}
 
-		announce( text ) {
-			if ( this.live ) {
-				this.live.textContent = text;
+		/**
+		 * Says a message in the live region. The region is emptied first and filled a moment later, so the same text
+		 * twice in a row ("Connected.") is a change and is said again (screen reader protocol F7); a message right
+		 * after the page load waits longer, until screen readers have taken in the page.
+		 */
+		announce( text, delay ) {
+			if ( ! this.live ) {
+				return;
 			}
+			clearTimeout( this.liveTimer );
+			this.live.textContent = '';
+			this.liveTimer = setTimeout( () => {
+				this.live.textContent = text;
+			}, undefined === delay ? 100 : delay );
+		}
+
+		/** Starts connecting from a node: the node shows it, a bar names it with a cancel button (F5). */
+		startConnect( id, branch ) {
+			this.connectFrom = id;
+			this.connectBranch = branch || null;
+			this.focusTarget = id;
+			this.render();
+			this.announce( this.t( 'connectHint', 'Choose a target. Escape cancels.' ) );
+		}
+
+		/** Ends the connect mode without a connection; the focus goes back to the node it started from (F5). */
+		cancelConnect() {
+			const from = this.connectFrom;
+			this.connectFrom = null;
+			this.connectBranch = null;
+			this.focusTarget = from && this.node( from ) ? from : null;
+			this.render();
+			this.announce( this.t( 'connectCancelled', 'Connecting cancelled.' ) );
 		}
 
 		render() {
@@ -658,9 +694,13 @@
 			if ( ! this.root ) {
 				this.root = el( 'div', { class: 'wfc-builder' } );
 				this.textarea.parentNode.insertBefore( this.root, this.textarea );
-				// Outside the part that is rebuilt, so screen readers keep the live region and hear every message.
-				this.live = el( 'div', { class: 'screen-reader-text', 'aria-live': 'polite' } );
-				this.root.parentNode.insertBefore( this.live, this.root );
+				// Escape ends the connect mode wherever the focus is in the builder (screen reader protocol F5).
+				this.root.addEventListener( 'keydown', ( ev ) => {
+					if ( 'Escape' === ev.key && this.connectFrom ) {
+						ev.preventDefault();
+						this.cancelConnect();
+					}
+				} );
 			}
 			this.root.innerHTML = '';
 			const reach = this.reachable();
@@ -721,12 +761,22 @@
 		restoreFocus( index ) {
 			const target = this.focusTarget;
 			const selector = this.focusSelector;
+			const edit = this.focusEdit;
 			this.focusTarget = null;
 			this.focusSelector = null;
+			this.focusEdit = false;
 			const chosen = selector ? this.root.querySelector( selector ) : null;
 			if ( chosen ) {
 				chosen.focus();
 				return;
+			}
+			if ( edit && target && target === this.selected ) {
+				// Enter on a node: its first field, else (an end node) the inspector heading (screen reader protocol F6).
+				const first = this.root.querySelector( '.wfc-inspector input:not([type="hidden"]):not([disabled]), .wfc-inspector select:not([disabled]), .wfc-inspector textarea:not([disabled])' ) || this.root.querySelector( '.wfc-inspector h3' );
+				if ( first ) {
+					first.focus();
+					return;
+				}
 			}
 			if ( target ) {
 				const g = this.root.querySelector( `.wfc-node[data-id="${ target }"]` );
@@ -833,7 +883,9 @@
 				const issues = this.issues[ n.id ] || [];
 				const unavailable = issues.some( ( p ) => 'provider' === p.code || 'action' === p.code );
 				const state = ( ( this.config.path || [] ).includes( n.id ) ? ' is-path' : '' ) + ( this.config.errorNode === n.id ? ' is-error' : '' ) + ( unavailable ? ' is-unavailable' : '' ) + ( issues.length ? ' has-problem' : '' ) + ( this.focusNode === n.id ? ' is-focus' : '' );
-				const g = svg( 'g', { class: 'wfc-node wfc-node-' + n.type + state + ( this.selected === n.id ? ' is-selected' : '' ), transform: `translate(${ n.x },${ n.y })`, tabindex: '0', role: 'button', 'aria-label': this.ariaLabel( n ) + ( issues.length ? '. ' + this.problemText( issues ) : '' ), 'aria-describedby': 'wfc-node-keys', 'data-id': n.id } );
+				// The node a connection starts from is marked on the canvas and in its name (screen reader protocol F5).
+				const source = this.connectFrom === n.id;
+				const g = svg( 'g', { class: 'wfc-node wfc-node-' + n.type + state + ( this.selected === n.id ? ' is-selected' : '' ) + ( source ? ' is-connect-source' : '' ), transform: `translate(${ n.x },${ n.y })`, tabindex: '0', role: 'button', 'aria-label': this.ariaLabel( n ) + ( source ? ', ' + this.t( 'connectSource', 'start of the connection' ) : '' ) + ( issues.length ? '. ' + this.problemText( issues ) : '' ), 'aria-describedby': 'wfc-node-keys', 'data-id': n.id } );
 				const rx = 'end' === n.type || 'trigger' === n.type ? 28 : 6;
 				// Focus ring of its own, outside the node: the border of a node already shows its state (selected, from the run,
 				// error, provider missing), so a focus shown on the border alone was invisible on those nodes (WCAG 2.4.7).
@@ -877,7 +929,17 @@
 			s.addEventListener( 'mouseleave', () => this.endDrag() );
 			const wrap = el( 'div', { class: 'wfc-canvas-wrap' } );
 			// Keys of a node, read after its name (the visible hint in the empty inspector is gone once a node is selected).
-			wrap.appendChild( el( 'p', { id: 'wfc-node-keys', class: 'screen-reader-text', text: this.t( 'nodeKeys', 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove.' ) } ) );
+			// Screen readers in browse mode (NVDA) or with Quick Nav (VoiceOver) take the arrow keys and C themselves, so
+			// the hint says how to pass them on (screen reader protocol F8).
+			wrap.appendChild( el( 'p', { id: 'wfc-node-keys', class: 'screen-reader-text', text: this.t( 'nodeKeys', 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect; Escape cancels. Delete: remove.' ) + ' ' + this.t( 'readerKeys', 'Screen readers: these keys work in focus mode (NVDA: NVDA+Space). VoiceOver: turn Quick Nav off (Left Arrow and Right Arrow together).' ) } ) );
+			const from = this.connectFrom ? this.node( this.connectFrom ) : null;
+			if ( from ) {
+				// Visible state of the connect mode, with a way out for the mouse (F5).
+				wrap.appendChild( el( 'p', { class: 'wfc-connect-state' }, [
+					el( 'span', { text: this.t( 'connectFrom', 'Connecting from “%s”: choose the target node.' ).replace( '%s', this.label( from ) ) + ' ' } ),
+					el( 'button', { type: 'button', class: 'button button-small wfc-connect-cancel', text: this.t( 'connectCancel', 'Cancel connecting' ), onclick: () => this.cancelConnect() } ),
+				] ) );
+			}
 			wrap.appendChild( s );
 			// Drop target for palette buttons; the point under the pointer becomes the centre of the new node.
 			const fromPalette = ( ev ) => ev.dataTransfer && Array.from( ev.dataTransfer.types || [] ).includes( DRAG_TYPE );
@@ -903,18 +965,34 @@
 			return wrap;
 		}
 
-		clickNode( id ) {
-			if ( this.connectFrom && this.connectFrom !== id ) {
+		/**
+		 * Selects a node, or ends the connect mode on it: another node becomes the target, the node it started from
+		 * cancels (screen reader protocol F5). From the keyboard (edit) the focus moves to the first field of the
+		 * inspector, as the key hint says "Enter: edit" (F6).
+		 */
+		clickNode( id, edit ) {
+			if ( this.connectFrom && this.connectFrom === id ) {
+				this.cancelConnect();
+				return;
+			}
+			if ( this.connectFrom ) {
 				const from = this.connectFrom;
 				const branch = this.connectBranch;
 				this.connectFrom = null;
 				this.connectBranch = null;
+				// The bar of the connect mode goes away: keep the focus on the target, not on the control at its old index.
+				this.focusTarget = id;
 				this.connect( from, id, branch );
+				if ( ! this.graph.edges.some( ( e ) => e.from === from && e.to === id ) ) {
+					// Nothing connected (e.g. to the trigger): leave the connect mode visibly all the same.
+					this.render();
+				}
 				this.announce( this.t( 'connected', 'Connected.' ) );
 				return;
 			}
 			this.selected = id;
 			this.focusTarget = id;
+			this.focusEdit = !! edit;
 			this.render();
 		}
 
@@ -936,10 +1014,10 @@
 				this.remove( n.id );
 			} else if ( 'Enter' === ev.key || ' ' === ev.key ) {
 				ev.preventDefault();
-				this.clickNode( n.id );
-			} else if ( 'c' === ev.key.toLowerCase() ) {
-				this.connectFrom = n.id;
-				this.announce( this.t( 'connectHint', 'Choose a target.' ) );
+				this.clickNode( n.id, true );
+			} else if ( 'c' === ev.key.toLowerCase() && ! ev.ctrlKey && ! ev.metaKey && ! ev.altKey ) {
+				ev.preventDefault();
+				this.startConnect( n.id );
 			}
 		}
 
@@ -1454,8 +1532,8 @@
 				}
 				box.appendChild( field( this.t( 'missing', 'If a field is missing' ), el( 'select', { onchange: ( ev ) => set( 'missing', ev.target.value ) }, [ [ 'false', this.t( 'missingFalse', 'counts as not met' ) ], [ 'stop', this.t( 'missingStop', 'end the run' ) ], [ 'error', this.t( 'missingError', 'error' ) ] ].map( ( [ v, l ] ) => el( 'option', { value: v, text: l, selected: ( n.missing || 'false' ) === v } ) ) ) ) );
 				box.appendChild( el( 'p', {}, [
-					el( 'button', { type: 'button', class: 'button', text: this.t( 'connectThen', 'Connect “then” …' ), onclick: () => { this.connectFrom = n.id; this.connectBranch = 'then'; this.announce( this.t( 'connectHint', 'Choose a target.' ) ); } } ),
-					el( 'button', { type: 'button', class: 'button', text: this.t( 'connectElse', 'Connect “else” …' ), onclick: () => { this.connectFrom = n.id; this.connectBranch = 'else'; this.announce( this.t( 'connectHint', 'Choose a target.' ) ); } } ),
+					el( 'button', { type: 'button', class: 'button', text: this.t( 'connectThen', 'Connect “then” …' ), onclick: () => this.startConnect( n.id, 'then' ) } ),
+					el( 'button', { type: 'button', class: 'button', text: this.t( 'connectElse', 'Connect “else” …' ), onclick: () => this.startConnect( n.id, 'else' ) } ),
 				] ) );
 				( this.issues[ n.id ] || [] ).filter( ( p ) => [ 'then', 'else' ].includes( p.code ) ).forEach( ( p ) => {
 					box.appendChild( el( 'p', { class: 'notice notice-warning inline wfc-branch-open', text: p.text } ) );
@@ -1465,7 +1543,7 @@
 				box.appendChild( field( this.t( 'unit', 'Unit' ), el( 'select', { onchange: ( ev ) => set( 'unit', ev.target.value ) }, [ [ 'minutes', this.t( 'unitMinutes', 'Minutes' ) ], [ 'hours', this.t( 'unitHours', 'Hours' ) ], [ 'days', this.t( 'unitDays', 'Days (calendar days)' ) ], [ 'weeks', this.t( 'unitWeeks', 'Weeks' ) ] ].map( ( [ v, l ] ) => el( 'option', { value: v, text: l, selected: n.unit === v } ) ) ) ) );
 			}
 			if ( 'end' !== n.type && 'condition' !== n.type ) {
-				box.appendChild( el( 'button', { type: 'button', class: 'button', text: this.t( 'connect', 'Connect to …' ), onclick: () => { this.connectFrom = n.id; this.announce( this.t( 'connectHint', 'Choose a target.' ) ); } } ) );
+				box.appendChild( el( 'button', { type: 'button', class: 'button', text: this.t( 'connect', 'Connect to …' ), onclick: () => this.startConnect( n.id ) } ) );
 			}
 			box.appendChild( el( 'button', { type: 'button', class: 'button button-link-delete', text: this.t( 'delete', 'Delete' ), onclick: () => this.remove( n.id ) } ) );
 			return box;
@@ -1507,6 +1585,24 @@
 	Builder.conditionViolations = conditionViolations;
 	Builder.shorten = shorten;
 	window.WorkflowCaptainBuilder = Builder;
+	/*
+	 * After "Check and publish" (or save, import) the page reloads with a notice: move the focus there, as settings.js
+	 * does on the settings page, so screen readers say the result (screen reader protocol F1). After the load, since
+	 * WordPress moves the notices below the heading then; not when the builder already placed the focus ("Show in
+	 * editor" opened anew focuses the field with the finding).
+	 */
+	const focusNotice = () => {
+		const active = document.activeElement;
+		const notice = document.querySelector( '[data-wfc-focus]' );
+		if ( notice && ( ! active || active === document.body ) ) {
+			notice.focus();
+		}
+	};
+	if ( 'complete' === document.readyState ) {
+		setTimeout( focusNotice, 0 );
+	} else {
+		window.addEventListener( 'load', () => setTimeout( focusNotice, 0 ) );
+	}
 	document.addEventListener( 'DOMContentLoaded', () => {
 		const textarea = document.getElementById( 'wfc-graph' );
 		if ( textarea ) {

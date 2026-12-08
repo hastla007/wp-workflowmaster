@@ -19,7 +19,10 @@ final class Diagnostics {
 	/** Hanging work older than a day (WF-CORE-06); counts only. */
 	public static function stuck( EngineStore $engine, ?int $now = null ): array {
 		$stuck = $engine->stuck( gmdate( 'Y-m-d H:i:s', ( $now ?? time() ) - DAY_IN_SECONDS ) );
-		return array( 'expired_leases' => $stuck['expired_leases'], 'runs_without_steps' => count( $stuck['runs_without_steps'] ) );
+		return array(
+			'expired_leases'     => $stuck['expired_leases'],
+			'runs_without_steps' => count( $stuck['runs_without_steps'] ),
+		);
 	}
 
 	/**
@@ -37,18 +40,18 @@ final class Diagnostics {
 		}
 		$workflows = $engine->list_workflows( 1000, 0 );
 		return array(
-			'generated_at' => gmdate( 'Y-m-d\TH:i:s\Z' ),
-			'environment'  => $environment,
-			'adapters'     => array(
+			'generated_at'            => gmdate( 'Y-m-d\TH:i:s\Z' ),
+			'environment'             => $environment,
+			'adapters'                => array(
 				'registered' => $adapters->products(),
 				'refused'    => $adapters->refused(),
 			),
-			'events'       => $events->count_by_state(),
-			'runs'         => $runs,
+			'events'                  => $events->count_by_state(),
+			'runs'                    => $runs,
 			'action_required_reasons' => $reasons,
-			'stuck'        => self::stuck( $engine ),
-			'consistency'  => array_map( 'count', $engine->consistency() ),
-			'workflows'    => array(
+			'stuck'                   => self::stuck( $engine ),
+			'consistency'             => array_map( 'count', $engine->consistency() ),
+			'workflows'               => array(
 				'total'  => $engine->count_workflows(),
 				'active' => count( array_filter( $workflows, static fn( $w ) => EngineStore::WF_ACTIVE === $w['status'] ) ),
 				'paused' => count( array_filter( $workflows, static fn( $w ) => EngineStore::WF_PAUSED === $w['status'] ) ),

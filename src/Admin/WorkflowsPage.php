@@ -71,29 +71,56 @@ final class WorkflowsPage {
 
 	/** Loads the visual builder on the workflow editor (WF-BUILDER-01). */
 	public function enqueue( string $hook ): void {
-		if ( ! str_ends_with( $hook, self::SLUG_WORKFLOWS ) || ! isset( $_GET['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides which assets load.
+		if ( ! str_ends_with( $hook, self::SLUG_WORKFLOWS ) ) {
+			return;
+		}
+		if ( ! isset( $_GET['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only decides which assets load.
+			// A failed import comes back to the list: settings.js moves the focus to its notice (screen reader protocol F1).
+			if ( is_array( get_transient( 'workflow_captain_notice_' . get_current_user_id() ) ) ) {
+				wp_enqueue_script( 'workflow-captain-settings', plugins_url( 'assets/js/settings.js', WORKFLOW_CAPTAIN_FILE ), array(), WORKFLOW_CAPTAIN_VERSION, true );
+			}
 			return;
 		}
 		$base = plugins_url( 'assets/', WORKFLOW_CAPTAIN_FILE );
 		wp_enqueue_style( 'workflow-captain-builder', $base . 'css/builder.css', array(), WORKFLOW_CAPTAIN_VERSION );
 		wp_enqueue_script( 'workflow-captain-builder', $base . 'js/builder.js', array(), WORKFLOW_CAPTAIN_VERSION, true );
 		$fields  = array(
-			'workflow.tag.set'    => array( array( 'key' => 'tag', 'label' => __( 'Tag', 'workflow-captain' ) ) ),
-			'workflow.tag.remove' => array( array( 'key' => 'tag', 'label' => __( 'Tag', 'workflow-captain' ) ) ),
-			'workflow.note.add'   => array( array( 'key' => 'text', 'label' => __( 'Note', 'workflow-captain' ), 'type' => 'textarea' ) ),
+			'workflow.tag.set'    => array(
+				array(
+					'key'   => 'tag',
+					'label' => __( 'Tag', 'workflow-captain' ),
+				),
+			),
+			'workflow.tag.remove' => array(
+				array(
+					'key'   => 'tag',
+					'label' => __( 'Tag', 'workflow-captain' ),
+				),
+			),
+			'workflow.note.add'   => array(
+				array(
+					'key'   => 'text',
+					'label' => __( 'Note', 'workflow-captain' ),
+					'type'  => 'textarea',
+				),
+			),
 		);
 		$actions = array();
 		foreach ( $this->plugin->engine()->actions()->all() as $key => $action ) {
 			$own       = method_exists( $action, 'builder_fields' ) ? self::clean_fields( (array) $action->builder_fields() ) : null;
-			$actions[] = array( 'key' => $key, 'label' => $action->label(), 'fields' => $own ?? ( $fields[ $key ] ?? array() ) );
+			$actions[] = array(
+				'key'    => $key,
+				'label'  => $action->label(),
+				'fields' => $own ?? ( $fields[ $key ] ?? array() ),
+			);
 		}
 		$events = $this->available_events();
-		$dry  = isset( $_GET['dryrun'] ) ? get_transient( 'workflow_captain_dryrun_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-		$path = is_array( $dry ) ? array_column( $dry['result']['path'], 'node' ) : array();
-		$fields = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json' ), true );
+		$dry    = isset( $_GET['dryrun'] ) ? get_transient( 'workflow_captain_dryrun_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$path   = is_array( $dry ) ? array_column( $dry['result']['path'], 'node' ) : array();
+		$fields = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/catalog-fields.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file (plugin data or PHP's temp file of the upload), not a URL.
 		// Fields of enabled own connectors, from their manifests, in the same format (WF-CONNECTOR-10).
 		$fields = array_merge( is_array( $fields ) ? $fields : array(), $this->plugin->connectors()->builder_fields(), \WorkflowCaptain\Engine\InboundTriggers::builder_fields() );
-		$mails  = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/core-mails.json' ), true );
+		$mails  = json_decode( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'assets/data/core-mails.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file (plugin data or PHP's temp file of the upload), not a URL.
 		// Jump from a run step to its node (docs/UI-ENTWUERFE.md, section 5); node IDs as Graph allows them.
 		$node   = isset( $_GET['node'] ) ? (string) wp_unslash( $_GET['node'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
 		$select = isset( $_GET['select'] ) ? (string) wp_unslash( $_GET['select'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- display only, checked against the pattern below.
@@ -104,25 +131,31 @@ final class WorkflowsPage {
 			$notice = self::draft_check( $this->plugin->engine()->store()->get_workflow( absint( wp_unslash( $_GET['edit'] ) ) ), $this->plugin->engine()->actions() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		}
 		$config = array(
-			'actions'   => $actions,
-			'events'    => array_values( array_unique( $events ) ),
-			'fields'    => array() !== $fields ? $fields : new \stdClass(),
-			'coreMails' => is_array( $mails ) && is_array( $mails['events'] ?? null ) ? DataTexts::core_mails( $mails['events'] ) : new \stdClass(),
-			'path'      => $path,
-			'errorNode' => is_array( $dry ) ? $dry['result']['error_node'] : null,
-			'sources'   => $this->sources(),
-			'timezone'  => \WorkflowCaptain\Settings::timezone(),
-			'locale'    => str_replace( '_', '-', get_user_locale() ),
-			'focusNode' => 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $node ) ? $node : null,
+			'actions'    => $actions,
+			'events'     => array_values( array_unique( $events ) ),
+			'fields'     => array() !== $fields ? $fields : new \stdClass(),
+			'coreMails'  => is_array( $mails ) && is_array( $mails['events'] ?? null ) ? DataTexts::core_mails( $mails['events'] ) : new \stdClass(),
+			'path'       => $path,
+			'errorNode'  => is_array( $dry ) ? $dry['result']['error_node'] : null,
+			'sources'    => $this->sources(),
+			'timezone'   => \WorkflowCaptain\Settings::timezone(),
+			'locale'     => str_replace( '_', '-', get_user_locale() ),
+			'focusNode'  => 1 === preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $node ) ? $node : null,
+			// Text per action node whose action is not available, from workflow_captain_action_unavailable_text_v1.
+			'noAction'   => self::unavailable_actions( $this->plugin->engine()->store()->get_workflow( absint( wp_unslash( $_GET['edit'] ) ) ), array_column( $actions, 'key' ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+
 			// Limits of conditions, so the form offers "+ Gruppe" only as deep as the engine allows (condition:too_deep).
-			'conditions' => array( 'maxDepth' => \WorkflowCaptain\Engine\Conditions::MAX_DEPTH, 'maxRules' => \WorkflowCaptain\Engine\Conditions::MAX_RULES ),
+			'conditions' => array(
+		'maxDepth' => \WorkflowCaptain\Engine\Conditions::MAX_DEPTH,
+		'maxRules' => \WorkflowCaptain\Engine\Conditions::MAX_RULES,
+		),
 			// Codes of the last check per node, for the warning sign on the node (shown until the first change).
 			'violations' => self::node_violations( $notice ),
 			// Node to select after "Show in editor" in the notice of the last check.
 			'selectNode' => '' !== $select ? $select : null,
 			// Last fired time of this workflow's schedule (option of the worker), for "Zuletzt ausgelöst" in the form.
 			'lastFired'  => self::last_fired( (array) get_option( 'workflow_captain_schedule_fired', array() ), absint( wp_unslash( $_GET['edit'] ) ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-			'i18n'      => self::builder_i18n( is_array( $notice ) ? (array) ( $notice['errors'] ?? array() ) : array() ),
+			'i18n'       => self::builder_i18n( is_array( $notice ) ? (array) ( $notice['errors'] ?? array() ) : array() ),
 		);
 		wp_add_inline_script( 'workflow-captain-builder', 'window.workflowCaptainBuilder = ' . wp_json_encode( $config ) . ';', 'before' );
 	}
@@ -231,12 +264,18 @@ final class WorkflowsPage {
 			'zoomOut'            => __( 'Zoom out', 'workflow-captain' ),
 			'zoomIn'             => __( 'Zoom in', 'workflow-captain' ),
 			'zoomReset'          => __( 'Reset zoom', 'workflow-captain' ),
-			'nodeKeys'           => __( 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect. Delete: remove.', 'workflow-captain' ),
+			'nodeKeys'           => __( 'Enter: edit. Arrow keys: move (with Shift by 50 px). C, then Enter on another node: connect; Escape cancels. Delete: remove.', 'workflow-captain' ),
+			'readerKeys'         => __( 'Screen readers: these keys work in focus mode (NVDA: NVDA+Space). VoiceOver: turn Quick Nav off (Left Arrow and Right Arrow together).', 'workflow-captain' ),
 			'canvas'             => __( 'Flow', 'workflow-captain' ),
 			'then'               => __( 'Then', 'workflow-captain' ),
 			'else'               => __( 'Else', 'workflow-captain' ),
 			'connected'          => __( 'Connected.', 'workflow-captain' ),
-			'connectHint'        => __( 'Choose a target.', 'workflow-captain' ),
+			'connectHint'        => __( 'Choose a target. Escape cancels.', 'workflow-captain' ),
+			/* translators: %s: name of the node the connection starts from */
+			'connectFrom'        => __( 'Connecting from “%s”: choose the target node.', 'workflow-captain' ),
+			'connectSource'      => __( 'start of the connection', 'workflow-captain' ),
+			'connectCancel'      => __( 'Cancel connecting', 'workflow-captain' ),
+			'connectCancelled'   => __( 'Connecting cancelled.', 'workflow-captain' ),
 			'insertToken'        => __( 'Insert placeholder …', 'workflow-captain' ),
 			'combine'            => __( 'Combination', 'workflow-captain' ),
 			'operator'           => __( 'Operator', 'workflow-captain' ),
@@ -285,7 +324,10 @@ final class WorkflowsPage {
 	 * N1); null without a workflow.
 	 */
 	public static function draft_check( ?array $workflow, \WorkflowCaptain\Engine\ActionRegistry $actions ): ?array {
-		return null === $workflow ? null : array( 'do' => 'save', 'errors' => array_slice( Graph::violations( $workflow['draft'], $actions ), 0, 30 ) );
+		return null === $workflow ? null : array(
+			'do'     => 'save',
+			'errors' => array_slice( Graph::violations( $workflow['draft'], $actions ), 0, 30 ),
+		);
 	}
 
 	/**
@@ -304,6 +346,40 @@ final class WorkflowsPage {
 		return array() === $out ? new \stdClass() : $out;
 	}
 
+	/**
+	 * Text for each action node of the draft whose action is not registered, for the editor (contract 0.5.0): node ID
+	 * => {action, text}. The editor uses the text only while the node keeps that action; an empty object when none.
+	 *
+	 * @param array<string,mixed>|null $workflow  The workflow (draft graph), or null.
+	 * @param string[]                 $available Keys of the registered actions.
+	 * @return array<string,array{action:string,text:string}>|\stdClass
+	 */
+	public static function unavailable_actions( ?array $workflow, array $available ) {
+		$out   = array();
+		$graph = is_array( $workflow['draft'] ?? null ) ? $workflow['draft'] : array();
+		foreach ( (array) ( $graph['nodes'] ?? array() ) as $n ) {
+			if ( ! is_array( $n ) || 'action' !== ( $n['type'] ?? '' ) || ! is_string( $n['id'] ?? null ) || 1 !== preg_match( '/^[A-Za-z0-9_-]{1,64}$/', $n['id'] ) ) {
+				continue;
+			}
+			$type = is_string( $n['action'] ?? null ) ? $n['action'] : '';
+			if ( in_array( $type, $available, true ) ) {
+				continue;
+			}
+			$out[ $n['id'] ] = array(
+				'action' => $type,
+				'text'   => ViolationTexts::action_unavailable(
+					$type,
+					array(
+						'where'       => 'editor',
+						'workflow_id' => (int) ( $workflow['id'] ?? 0 ),
+						'node_id'     => $n['id'],
+					)
+				),
+			);
+		}
+		return array() === $out ? new \stdClass() : $out;
+	}
+
 	/** Readable sentence for a code that blocks saving, importing or publishing (final review P5-2); null when unknown. */
 	public static function violation_text( string $code ): ?string {
 		return ViolationTexts::text( $code );
@@ -317,7 +393,7 @@ final class WorkflowsPage {
 	 * @param array<int,mixed> $codes
 	 * @param array|null       $graph Draft of the workflow, for the kind of each node.
 	 */
-	public static function violation_notice( array $codes, ?array $graph, int $workflow_id, string $do ): string {
+	public static function violation_notice( array $codes, ?array $graph, int $workflow_id, string $do ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.doFound -- public parameter name kept; renaming it would break callers using named arguments.
 		$heads = array(
 			'save'   => __( 'Saved as draft. It cannot be published until these points are fixed:', 'workflow-captain' ),
 			'import' => $workflow_id > 0 ? __( 'Imported as draft. It cannot be published until these points are fixed:', 'workflow-captain' ) : __( 'The file could not be imported:', 'workflow-captain' ),
@@ -329,7 +405,9 @@ final class WorkflowsPage {
 			'delay'     => __( 'Delay', 'workflow-captain' ),
 			'end'       => __( 'End', 'workflow-captain' ),
 		);
-		$out = '<div class="notice notice-warning"><p>' . esc_html( $heads[ $do ] ?? __( 'The workflow cannot be published like this:', 'workflow-captain' ) ) . '</p><ul style="list-style:disc;margin-left:2em">';
+		// Named by its first line and focused after the reload (data-wfc-focus, builder.js or settings.js), so screen
+		// readers say what happened instead of starting at the top of the page (screen reader protocol F1).
+		$out = '<div id="wfc-check-notice" class="notice notice-warning" role="region" aria-labelledby="wfc-check-notice-title" tabindex="-1" data-wfc-focus><p id="wfc-check-notice-title">' . esc_html( $heads[ $do ] ?? __( 'The workflow cannot be published like this:', 'workflow-captain' ) ) . '</p><ul style="list-style:disc;margin-left:2em">';
 		foreach ( $codes as $code ) {
 			$code = (string) $code;
 			$text = ViolationTexts::text( $code );
@@ -342,15 +420,46 @@ final class WorkflowsPage {
 				$name = '' === $kind ? $node : $kind . ( '' === $what ? '' : ' ' . $what );
 				/* translators: 1: node ID, 2: kind of node, e.g. "Action notify.admin" */
 				$line .= '<strong>' . esc_html( is_array( $n ) ? sprintf( __( 'Node “%1$s” (%2$s):', 'workflow-captain' ), $node, $name ) : sprintf( /* translators: %s: node ID */ __( 'Node “%s”:', 'workflow-captain' ), $node ) ) . '</strong> ';
+				if ( 'unknown_action' === ViolationTexts::rule( $code ) ) {
+					// An add-on may say what the action needs (contract 0.5.0).
+					$text = ViolationTexts::action_unavailable(
+						is_array( $n ) ? (string) ( $n['action'] ?? '' ) : '',
+						array(
+							'where'       => 'notice',
+							'workflow_id' => $workflow_id,
+							'node_id'     => $node,
+						)
+					);
+				}
 			}
 			$line .= null === $text ? '<code>' . esc_html( $code ) . '</code>' : esc_html( $text ) . ' <code>' . esc_html( ViolationTexts::rule( $code ) ) . '</code>';
 			if ( null !== $node && $workflow_id > 0 && is_array( $graph ) && null !== Graph::node( $graph, $node ) ) {
 				// data-wfc-select: builder.js selects the node without a reload, so the codes stay marked (recheck P5 N1).
-				$line .= ' <a data-wfc-select="' . esc_attr( $node ) . '" href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $workflow_id, 'select' => $node ) ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $node ) ) . ')</span></a>';
+				$line .= ' <a data-wfc-select="' . esc_attr( $node ) . '" href="' . esc_url(
+					self::url(
+						self::SLUG_WORKFLOWS,
+						array(
+							'edit'   => $workflow_id,
+							'select' => $node,
+						)
+					)
+				) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $node ) ) . ')</span></a>';
 			}
 			$out .= '<li>' . $line . '</li>';
 		}
 		return $out . '</ul></div>';
+	}
+
+	/**
+	 * Notice after a save, import or publish without findings. Focused after the reload like the messages of the
+	 * settings page (data-wfc-focus, screen reader protocol F1).
+	 */
+	public static function result_notice( string $do ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.doFound -- public parameter name kept; renaming it would break callers using named arguments.
+		$texts = array(
+			'publish' => __( 'Published. New runs use this version; running ones keep theirs.', 'workflow-captain' ),
+			'import'  => __( 'Imported as draft.', 'workflow-captain' ),
+		);
+		return '<div id="wfc-check-notice" class="notice notice-success" tabindex="-1" data-wfc-focus><p>' . esc_html( $texts[ $do ] ?? __( 'Saved.', 'workflow-captain' ) ) . '</p></div>';
 	}
 
 	/** @return string[] Event types of the registered adapters. */
@@ -374,8 +483,8 @@ final class WorkflowsPage {
 			$event   = 'woocommerce.order.paid';
 			$subject = __( 'Order {{subject.id}} paid', 'workflow-captain' );
 			$message = __( 'Order {{subject.id}} of {{data.total_minor|money}} was paid on {{occurred_at|date}} via {{data.payment_method}}.', 'workflow-captain' );
-		} elseif ( in_array( 'wordpress.user.registered', $events, true ) ) {
-			$event   = 'wordpress.user.registered';
+		} elseif ( in_array( 'wordpress.user.registered', $events, true ) ) { // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- the product slug and event type id "wordpress", not the brand name.
+			$event   = 'wordpress.user.registered'; // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- the product slug and event type id "wordpress", not the brand name.
 			$subject = __( 'New user {{subject.id}}', 'workflow-captain' );
 			$message = __( 'User {{subject.id}} registered on {{occurred_at|date}}.', 'workflow-captain' );
 		} else {
@@ -385,11 +494,35 @@ final class WorkflowsPage {
 		}
 		return array(
 			'nodes' => array(
-				array( 'id' => 'start', 'type' => 'trigger', 'event' => $event ),
-				array( 'id' => 'mail', 'type' => 'action', 'action' => 'notify.admin', 'config' => array( 'subject' => $subject, 'message' => $message ) ),
-				array( 'id' => 'end', 'type' => 'end' ),
+				array(
+					'id'    => 'start',
+					'type'  => 'trigger',
+					'event' => $event,
+				),
+				array(
+					'id'     => 'mail',
+					'type'   => 'action',
+					'action' => 'notify.admin',
+					'config' => array(
+						'subject' => $subject,
+						'message' => $message,
+					),
+				),
+				array(
+					'id'   => 'end',
+					'type' => 'end',
+				),
 			),
-			'edges' => array( array( 'from' => 'start', 'to' => 'mail' ), array( 'from' => 'mail', 'to' => 'end' ) ),
+			'edges' => array(
+				array(
+					'from' => 'start',
+					'to'   => 'mail',
+				),
+				array(
+					'from' => 'mail',
+					'to'   => 'end',
+				),
+			),
 		);
 	}
 
@@ -404,7 +537,10 @@ final class WorkflowsPage {
 		if ( $workflow_id < 1 || empty( $fired[ $workflow_id ] ) ) {
 			return null;
 		}
-		return array( 'at' => (int) $fired[ $workflow_id ] * 1000, 'runs' => self::url( self::SLUG_RUNS, array( 'workflow' => $workflow_id ) ) );
+		return array(
+			'at'   => (int) $fired[ $workflow_id ] * 1000,
+			'runs' => self::url( self::SLUG_RUNS, array( 'workflow' => $workflow_id ) ),
+		);
 	}
 
 	public static function url( string $page, array $args = array() ): string {
@@ -426,8 +562,24 @@ final class WorkflowsPage {
 			$graph  = json_decode( isset( $_POST['graph'] ) ? (string) wp_unslash( $_POST['graph'] ) : '', true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, validated by the engine.
 			$sample = json_decode( isset( $_POST['sample'] ) ? (string) wp_unslash( $_POST['sample'] ) : '', true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON, only read.
 			$result = \WorkflowCaptain\Engine\DryRun::run( is_array( $graph ) ? $graph : array(), is_array( $sample ) ? $sample : array(), $this->plugin->engine()->actions() );
-			set_transient( 'workflow_captain_dryrun_' . get_current_user_id(), array( 'result' => $result, 'graph' => $graph, 'sample' => $sample ), 300 );
-			wp_safe_redirect( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $id > 0 ? $id : 'new', 'dryrun' => 1 ) ) );
+			set_transient(
+				'workflow_captain_dryrun_' . get_current_user_id(),
+				array(
+					'result' => $result,
+					'graph'  => $graph,
+					'sample' => $sample,
+				),
+				300
+			);
+			wp_safe_redirect(
+				self::url(
+					self::SLUG_WORKFLOWS,
+					array(
+						'edit'   => $id > 0 ? $id : 'new',
+						'dryrun' => 1,
+					)
+				)
+			);
 			exit;
 		}
 		if ( 'save' === $do || 'publish' === $do ) {
@@ -439,7 +591,10 @@ final class WorkflowsPage {
 			$graph = json_decode( $raw, true );
 			if ( ! is_array( $graph ) ) {
 				$errors = array( 'graph:not_json' );
-				$graph  = array( 'nodes' => array(), 'edges' => array() );
+				$graph  = array(
+					'nodes' => array(),
+					'edges' => array(),
+				);
 			}
 			list( $id, $violations ) = $workflows->save( $id > 0 ? $id : null, $name, $graph );
 			$errors                  = array_merge( $errors, $violations );
@@ -469,7 +624,14 @@ final class WorkflowsPage {
 		if ( array() === $errors && in_array( $do, array( 'publish', 'archive', 'restore', 'pause', 'resume' ), true ) ) {
 			\WorkflowCaptain\Audit::record( 'workflow_' . $do, array( 'workflow' => $id ) );
 		}
-		set_transient( 'workflow_captain_notice_' . get_current_user_id(), array( 'do' => $do, 'errors' => array_slice( $errors, 0, 30 ) ), 60 );
+		set_transient(
+			'workflow_captain_notice_' . get_current_user_id(),
+			array(
+				'do'     => $do,
+				'errors' => array_slice( $errors, 0, 30 ),
+			),
+			60
+		);
 		wp_safe_redirect( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $id ) ) );
 		exit;
 	}
@@ -529,10 +691,17 @@ final class WorkflowsPage {
 		}
 		$json = '';
 		if ( ! empty( $_FILES['file']['tmp_name'] ) && is_uploaded_file( $_FILES['file']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- read only, size-limited, decoded and validated.
-			$json = (string) file_get_contents( $_FILES['file']['tmp_name'], false, null, 0, \WorkflowCaptain\Engine\Transfer::MAX_BYTES + 1 ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$json = (string) file_get_contents( $_FILES['file']['tmp_name'], false, null, 0, \WorkflowCaptain\Engine\Transfer::MAX_BYTES + 1 ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- PHP's temp file of this upload (is_uploaded_file above), a local file, not a URL.
 		}
 		$result = \WorkflowCaptain\Engine\Transfer::import( $json, $this->plugin->workflows() );
-		set_transient( 'workflow_captain_notice_' . get_current_user_id(), array( 'do' => 'import', 'errors' => array_slice( $result['violations'], 0, 30 ) ), 60 );
+		set_transient(
+			'workflow_captain_notice_' . get_current_user_id(),
+			array(
+				'do'     => 'import',
+				'errors' => array_slice( $result['violations'], 0, 30 ),
+			),
+			60
+		);
 		wp_safe_redirect( self::url( self::SLUG_WORKFLOWS, $result['ok'] ? array( 'edit' => $result['id'] ) : array() ) );
 		exit;
 	}
@@ -555,7 +724,15 @@ final class WorkflowsPage {
 		if ( $ok ) {
 			\WorkflowCaptain\Audit::record( 'run_' . $do, array( 'run' => $run ) );
 		}
-		wp_safe_redirect( self::url( self::SLUG_RUNS, array( 'run' => $run, 'done' => $ok ? '1' : '0' ) ) );
+		wp_safe_redirect(
+			self::url(
+				self::SLUG_RUNS,
+				array(
+					'run'  => $run,
+					'done' => $ok ? '1' : '0',
+				)
+			)
+		);
 		exit;
 	}
 
@@ -573,11 +750,7 @@ final class WorkflowsPage {
 		if ( is_array( $notice ) ) {
 			delete_transient( 'workflow_captain_notice_' . get_current_user_id() );
 			if ( array() === $notice['errors'] ) {
-				$texts = array(
-					'publish' => __( 'Published. New runs use this version; running ones keep theirs.', 'workflow-captain' ),
-					'import'  => __( 'Imported as draft.', 'workflow-captain' ),
-				);
-				echo '<div class="notice notice-success"><p>' . esc_html( $texts[ $notice['do'] ] ?? __( 'Saved.', 'workflow-captain' ) ) . '</p></div>';
+				echo self::result_notice( (string) ( $notice['do'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- result_notice() escapes.
 			} else {
 				$current = isset( $_GET['edit'] ) ? absint( wp_unslash( $_GET['edit'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 				$wf_now  = $current > 0 ? $store->get_workflow( $current ) : null;
@@ -602,7 +775,16 @@ final class WorkflowsPage {
 		foreach ( $rows as $wf ) {
 			$version = null === $wf['published_version_id'] ? null : $store->get_version( $wf['published_version_id'] );
 			$trigger = Graph::trigger( $wf['draft'] );
-			$export = wp_nonce_url( add_query_arg( array( 'action' => 'workflow_captain_export', 'workflow' => $wf['id'] ), admin_url( 'admin-post.php' ) ), 'workflow_captain_export_' . $wf['id'] );
+			$export  = wp_nonce_url(
+				add_query_arg(
+					array(
+						'action'   => 'workflow_captain_export',
+						'workflow' => $wf['id'],
+					),
+					admin_url( 'admin-post.php' )
+				),
+				'workflow_captain_export_' . $wf['id']
+			);
 			echo '<tr><td><a href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'] ) ) ) . '">' . esc_html( $wf['name'] ) . '</a> <span class="row-actions"><a href="' . esc_url( $export ) . '">' . esc_html__( 'Export', 'workflow-captain' ) . '</a></span></td><td>' . esc_html( self::status_label( $wf['status'] ) ) . '</td><td><code>' . esc_html( (string) ( $trigger['event'] ?? '–' ) ) . '</code></td><td>' . esc_html( null === $version ? '–' : (string) $version['version'] ) . '</td>' . self::summary_cells( (int) $wf['id'], $summary[ (int) $wf['id'] ] ?? null ) . '</tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- summary_cells() escapes.
 		}
 		echo '</tbody></table>';
@@ -624,7 +806,7 @@ final class WorkflowsPage {
 		$actions = array_map( static fn( $a ) => $a->key(), $this->plugin->engine()->actions()->all() );
 		/* translators: %s: comma separated action keys */
 		echo '<p class="description">' . esc_html( sprintf( __( 'Nodes: trigger, condition, action, delay, end. Available actions: %s. Placeholders in texts: {{type}}, {{occurred_at}}, {{subject.id}}, {{data.field}}. Modifiers write a value in the language of the message: {{occurred_at|date}} (or |day) for the time, {{data.total_minor|money}} for an amount (currency from data.currency, or |money:EUR), {{data.count|number}} for a number. Without a modifier the raw value is written: amounts in the smallest currency unit (15000 for 150.00), times in UTC.', 'workflow-captain' ), implode( ', ', $actions ) ) ) . '</p>';
-		$dry = isset( $_GET['dryrun'] ) ? get_transient( 'workflow_captain_dryrun_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$dry    = isset( $_GET['dryrun'] ) ? get_transient( 'workflow_captain_dryrun_' . get_current_user_id() ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 		$sample = is_array( $dry ) && is_array( $dry['sample'] ) ? $dry['sample'] : array( 'data' => new \stdClass() );
 		echo '<details' . ( is_array( $dry ) ? ' open' : '' ) . '><summary><strong>' . esc_html__( 'Test run with sample data (without side effects)', 'workflow-captain' ) . '</strong></summary>';
 		echo '<p><label for="wfc-sample">' . esc_html__( 'Sample event (JSON, at least "data")', 'workflow-captain' ) . '</label><br><textarea id="wfc-sample" name="sample" rows="5" class="large-text code">' . esc_textarea( (string) wp_json_encode( $sample, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</textarea></p>';
@@ -740,10 +922,19 @@ final class WorkflowsPage {
 		$from     = isset( $_GET['from'] ) ? sanitize_text_field( wp_unslash( $_GET['from'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
 		$to       = isset( $_GET['to'] ) ? sanitize_text_field( wp_unslash( $_GET['to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display filter or notice after a redirect, read only.
 		$range    = self::period_filter( $period, $from, $to, time(), Time::label() );
-		$base     = array_filter( array( 'correlation_id' => $corr, 'workflow_id' => $workflow ) ) + $range['filter'];
+		$base     = array_filter(
+			array(
+				'correlation_id' => $corr,
+				'workflow_id'    => $workflow,
+			)
+		) + $range['filter'];
 		$filter   = $base + array_filter( array( 'state' => $state ) );
 		$pages    = Pagination::state( $store->count_runs( $filter ), self::PER_PAGE, Pagination::requested() );
-		$args     = array( 'page' => self::SLUG_RUNS, 'correlation' => $corr, 'workflow' => $workflow ) + $range['args'];
+		$args     = array(
+			'page'        => self::SLUG_RUNS,
+			'correlation' => $corr,
+			'workflow'    => $workflow,
+		) + $range['args'];
 
 		if ( '' !== $corr || $workflow > 0 ) {
 			$wf_row = $workflow > 0 ? $store->get_workflow( $workflow ) : null;
@@ -759,7 +950,15 @@ final class WorkflowsPage {
 			/* translators: %s: active filters */
 			echo '<div class="notice notice-info inline"><p>' . esc_html( sprintf( __( 'Only runs with: %s.', 'workflow-captain' ), implode( ', ', $parts ) ) ) . ' ';
 			if ( '' !== $corr ) {
-				echo '<a href="' . esc_url( add_query_arg( array( 'page' => EventsPage::SLUG, 'correlation' => $corr ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Events with this correlation', 'workflow-captain' ) . '</a> | ';
+				echo '<a href="' . esc_url(
+					add_query_arg(
+						array(
+							'page'        => EventsPage::SLUG,
+							'correlation' => $corr,
+						),
+						admin_url( 'admin.php' )
+					)
+				) . '">' . esc_html__( 'Events with this correlation', 'workflow-captain' ) . '</a> | ';
 			}
 			echo '<a href="' . esc_url( self::url( self::SLUG_RUNS, array_filter( array( 'state' => $state ) ) ) ) . '">' . esc_html__( 'Remove filter', 'workflow-captain' ) . '</a></p></div>';
 		}
@@ -822,18 +1021,34 @@ final class WorkflowsPage {
 				$filter['until'] = Time::to_utc( $to . ' 23:59:59', $zone );
 				$args['to']      = $to;
 			}
-			return array( 'filter' => $filter, 'args' => $args );
+			return array(
+				'filter' => $filter,
+				'args'   => $args,
+			);
 		}
 		if ( in_array( (int) $period, self::PERIODS, true ) && (string) (int) $period === $period ) {
-			return array( 'filter' => array( 'since' => gmdate( 'Y-m-d H:i:s', $now - (int) $period * 86400 ) ), 'args' => array( 'period' => $period ) );
+			return array(
+				'filter' => array( 'since' => gmdate( 'Y-m-d H:i:s', $now - (int) $period * 86400 ) ),
+				'args'   => array( 'period' => $period ),
+			);
 		}
-		return array( 'filter' => array(), 'args' => array() );
+		return array(
+			'filter' => array(),
+			'args'   => array(),
+		);
 	}
 
 	/** Form for the time range of the run list; keeps the other filters. Not in "tablenav", which WordPress hides on phones. */
 	private function render_period_form( string $state, string $corr, int $workflow, array $current ): void {
 		echo '<form method="get" class="wfc-run-period" style="clear:both;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:flex-end;padding:8px 0">';
-		foreach ( array_filter( array( 'page' => self::SLUG_RUNS, 'state' => $state, 'correlation' => $corr, 'workflow' => $workflow ) ) as $key => $value ) {
+		foreach ( array_filter(
+			array(
+				'page'        => self::SLUG_RUNS,
+				'state'       => $state,
+				'correlation' => $corr,
+				'workflow'    => $workflow,
+			)
+		) as $key => $value ) {
 			echo '<input type="hidden" name="' . esc_attr( $key ) . '" value="' . esc_attr( (string) $value ) . '">';
 		}
 		echo '<span><label for="wfc-period">' . esc_html__( 'Time range', 'workflow-captain' ) . '</label><br><select id="wfc-period" name="period"><option value="">' . esc_html__( 'all time', 'workflow-captain' ) . '</option>';
@@ -847,7 +1062,18 @@ final class WorkflowsPage {
 		echo '<span><label for="wfc-to">' . esc_html__( 'to', 'workflow-captain' ) . '</label><br><input type="date" id="wfc-to" name="to" value="' . esc_attr( (string) ( $current['to'] ?? '' ) ) . '"></span>';
 		echo '<span><button class="button">' . esc_html__( 'Filter', 'workflow-captain' ) . '</button>';
 		if ( array() !== $current ) {
-			echo ' <a href="' . esc_url( self::url( self::SLUG_RUNS, array_filter( array( 'state' => $state, 'correlation' => $corr, 'workflow' => $workflow ) ) ) ) . '">' . esc_html__( 'Remove time range', 'workflow-captain' ) . '</a>';
+			echo ' <a href="' . esc_url(
+				self::url(
+					self::SLUG_RUNS,
+					array_filter(
+						array(
+							'state'       => $state,
+							'correlation' => $corr,
+							'workflow'    => $workflow,
+						)
+					)
+				)
+			) . '">' . esc_html__( 'Remove time range', 'workflow-captain' ) . '</a>';
 		}
 		echo '</span><span class="description" style="flex-basis:100%">' . esc_html__( 'Your own data takes precedence; a day counts from 00:00 to 23:59 UTC.', 'workflow-captain' ) . '</span></form>';
 	}
@@ -856,7 +1082,16 @@ final class WorkflowsPage {
 		$store   = $this->plugin->engine()->store();
 		$context = $run['context'];
 		echo '<p><a href="' . esc_url( self::url( self::SLUG_RUNS ) ) . '">&larr; ' . esc_html__( 'All runs', 'workflow-captain' ) . '</a></p>';
-		$export = wp_nonce_url( add_query_arg( array( 'action' => 'workflow_captain_run_export', 'run' => $run['id'] ), admin_url( 'admin-post.php' ) ), 'workflow_captain_run_export_' . $run['id'] );
+		$export = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action' => 'workflow_captain_run_export',
+					'run'    => $run['id'],
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'workflow_captain_run_export_' . $run['id']
+		);
 		/* translators: 1: run number, 2: state */
 		echo '<div class="wfc-editor-head"><h2>' . esc_html( sprintf( __( 'Run %1$d: %2$s', 'workflow-captain' ), $run['id'], self::run_label( $run['state'] ) ) ) . '</h2>';
 		echo '<p class="wfc-editor-actions"><a class="button" href="' . esc_url( $export ) . '" download>' . esc_html__( 'Export run (JSON, redacted)', 'workflow-captain' ) . '</a></p></div>';
@@ -870,18 +1105,18 @@ final class WorkflowsPage {
 		if ( $editor ) {
 			$name = '<a href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'] ) ) ) . '">' . $name . '</a>';
 		}
-		$name .= ' (<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'workflow' => $run['workflow_id'] ) ) ) . '">' . esc_html__( 'all runs of this workflow', 'workflow-captain' ) . '</a>)';
+		$name                                        .= ' (<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'workflow' => $run['workflow_id'] ) ) ) . '">' . esc_html__( 'all runs of this workflow', 'workflow-captain' ) . '</a>)';
 		$meta[ __( 'Workflow', 'workflow-captain' ) ] = $name;
 		if ( null !== $version ) {
 			$meta[ __( 'Version', 'workflow-captain' ) ] = esc_html( (string) $version['version'] );
 		}
-		$meta[ __( 'Event', 'workflow-captain' ) ]          = '<code>' . esc_html( (string) ( $context['type'] ?? '' ) ) . '</code>';
-		$meta[ __( 'Object', 'workflow-captain' ) ]            = esc_html( trim( (string) ( $context['subject']['type'] ?? '' ) . ' ' . (string) ( $context['subject']['id'] ?? '' ) ) );
-		$meta[ __( 'Occurred', 'workflow-captain' ) ]       = Time::html( isset( $context['occurred_at'] ) ? (string) $context['occurred_at'] : null );
-		$meta[ __( 'Started', 'workflow-captain' ) ]    = Time::html( $run['created_at'] );
+		$meta[ __( 'Event', 'workflow-captain' ) ]    = '<code>' . esc_html( (string) ( $context['type'] ?? '' ) ) . '</code>';
+		$meta[ __( 'Object', 'workflow-captain' ) ]   = esc_html( trim( (string) ( $context['subject']['type'] ?? '' ) . ' ' . (string) ( $context['subject']['id'] ?? '' ) ) );
+		$meta[ __( 'Occurred', 'workflow-captain' ) ] = Time::html( isset( $context['occurred_at'] ) ? (string) $context['occurred_at'] : null );
+		$meta[ __( 'Started', 'workflow-captain' ) ]  = Time::html( $run['created_at'] );
 		$meta[ in_array( $run['state'], EngineStore::RUN_OPEN, true ) ? __( 'Last modified', 'workflow-captain' ) : __( 'Ended', 'workflow-captain' ) ] = Time::html( $run['updated_at'] );
 		if ( '' !== (string) $run['last_error'] ) {
-			$meta[ __( 'Reason', 'workflow-captain' ) ] = self::reason_html( $run['last_error'] );
+			$meta[ __( 'Reason', 'workflow-captain' ) ] = self::reason_html( $run['last_error'], self::reason_context( $run, $version, self::error_node( $store->steps_for_run( $run['id'] ), (string) $run['last_error'] ) ) );
 		}
 		if ( self::held_by_pause( $run, $wf ) ) {
 			$meta[ __( 'Held', 'workflow-captain' ) ] = esc_html__( 'Held: the workflow is paused. Its open steps continue when the workflow is resumed.', 'workflow-captain' );
@@ -896,7 +1131,15 @@ final class WorkflowsPage {
 			$meta[ sprintf( __( 'Waiting until (%s)', 'workflow-captain' ), Time::label() ) ] = null === $until ? esc_html__( 'until it is resumed', 'workflow-captain' ) : Time::html( $until );
 		}
 		if ( '' !== $corr ) {
-			$meta[ __( 'Correlation', 'workflow-captain' ) ] = '<code>' . esc_html( $corr ) . '</code> (<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'correlation' => $corr ) ) ) . '">' . esc_html__( 'Runs with this correlation', 'workflow-captain' ) . '</a> | <a href="' . esc_url( add_query_arg( array( 'page' => EventsPage::SLUG, 'correlation' => $corr ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Events with this correlation', 'workflow-captain' ) . '</a>)';
+			$meta[ __( 'Correlation', 'workflow-captain' ) ] = '<code>' . esc_html( $corr ) . '</code> (<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'correlation' => $corr ) ) ) . '">' . esc_html__( 'Runs with this correlation', 'workflow-captain' ) . '</a> | <a href="' . esc_url(
+				add_query_arg(
+					array(
+						'page'        => EventsPage::SLUG,
+						'correlation' => $corr,
+					),
+					admin_url( 'admin.php' )
+				)
+			) . '">' . esc_html__( 'Events with this correlation', 'workflow-captain' ) . '</a>)';
 		}
 		if ( ! empty( $context['idempotency_key'] ) ) {
 			$meta[ __( 'Idempotency key', 'workflow-captain' ) ] = '<code>' . esc_html( (string) $context['idempotency_key'] ) . '</code>';
@@ -919,8 +1162,16 @@ final class WorkflowsPage {
 		}
 		foreach ( self::timeline( $steps ) as $i => $row ) {
 			$step = $steps[ $i ];
-			$jump = $editor ? ' <a class="wfc-jump" href="' . esc_url( self::url( self::SLUG_WORKFLOWS, array( 'edit' => $wf['id'], 'node' => $row['node'] ) ) ) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $row['node'] ) ) . ')</span></a>' : '';
-			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . self::reason_html( $row['error'] ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html(), skip_text() and reason_html() escape.
+			$jump = $editor ? ' <a class="wfc-jump" href="' . esc_url(
+				self::url(
+					self::SLUG_WORKFLOWS,
+					array(
+						'edit' => $wf['id'],
+						'node' => $row['node'],
+					)
+				)
+			) . '">' . esc_html__( 'Show in editor', 'workflow-captain' ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( /* translators: %s: node ID */ __( 'node %s', 'workflow-captain' ), $row['node'] ) ) . ')</span></a>' : '';
+			echo '<tr><th scope="row"><code>' . esc_html( $row['node'] ) . '</code>' . $jump . '</th><td>' . esc_html( self::step_label( $row['state'] ) ) . '</td><td>' . self::time_html( $row['started'] ) . '</td><td>' . self::time_html( $row['wait_until'] ) . '</td><td>' . self::time_html( $row['ended'] ) . '</td><td>' . (int) $row['attempts'] . '</td><td>' . ( array() === $row['result'] ? '' : self::skip_text( $row['result'] ) . '<code>' . esc_html( (string) wp_json_encode( $row['result'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '</code>' ) . '</td><td>' . self::reason_html( $row['error'], self::reason_context( $run, $version, (string) $row['node'] ) ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- time_html(), skip_text() and reason_html() escape.
 			if ( in_array( $step['state'], array( EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED ), true ) && current_user_can( 'retry_workflow_runs' ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="workflow_captain_run"><input type="hidden" name="run" value="' . (int) $run['id'] . '"><input type="hidden" name="step" value="' . (int) $step['id'] . '">';
 				wp_nonce_field( 'workflow_captain_run_' . (int) $run['id'] );
@@ -979,14 +1230,14 @@ final class WorkflowsPage {
 		if ( null === $summary ) {
 			return '<td>' . self::time_html( null ) . '</td><td>0</td>';
 		}
-		$bad   = in_array( $summary['last_state'], array( EngineStore::RUN_FAILED, EngineStore::RUN_ACTION_REQUIRED ), true );
+		$bad = in_array( $summary['last_state'], array( EngineStore::RUN_FAILED, EngineStore::RUN_ACTION_REQUIRED ), true );
 		// The visible time starts the name of the link (WCAG 2.5.3); the run number follows for screen readers.
 		/* translators: %d: run number */
-		$last  = '<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $summary['last_run_id'] ) ) ) . '">' . self::time_html( $summary['last_at'] ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( __( 'View run %d', 'workflow-captain' ), $summary['last_run_id'] ) ) . ')</span></a> ';
-		$last .= '<span class="wfc-run-state' . ( $bad ? ' wfc-run-state-bad' : '' ) . '">' . esc_html( self::run_label( $summary['last_state'] ) ) . '</span>';
+		$last   = '<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'run' => $summary['last_run_id'] ) ) ) . '">' . self::time_html( $summary['last_at'] ) . '<span class="screen-reader-text"> (' . esc_html( sprintf( __( 'View run %d', 'workflow-captain' ), $summary['last_run_id'] ) ) . ')</span></a> ';
+		$last  .= '<span class="wfc-run-state' . ( $bad ? ' wfc-run-state-bad' : '' ) . '">' . esc_html( self::run_label( $summary['last_state'] ) ) . '</span>';
 		$errors = (int) $summary['errors'];
 		/* translators: %d: number of runs */
-		$count  = $errors > 0 ? '<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'workflow' => $workflow_id ) ) ) . '" aria-label="' . esc_attr( sprintf( _n( '%d run with an error or pending action, view runs of this workflow', '%d runs with an error or pending action, view runs of this workflow', $errors, 'workflow-captain' ), $errors ) ) . '"><strong>' . $errors . '</strong></a>' : '0';
+		$count = $errors > 0 ? '<a href="' . esc_url( self::url( self::SLUG_RUNS, array( 'workflow' => $workflow_id ) ) ) . '" aria-label="' . esc_attr( sprintf( _n( '%d run with an error or pending action, view runs of this workflow', '%d runs with an error or pending action, view runs of this workflow', $errors, 'workflow-captain' ), $errors ) ) . '"><strong>' . $errors . '</strong></a>' : '0';
 		return '<td>' . $last . '</td><td>' . $count . '</td>';
 	}
 
@@ -1016,7 +1267,7 @@ final class WorkflowsPage {
 		$ended_states = array( EngineStore::STEP_SUCCEEDED, EngineStore::STEP_CANCELLED, EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED );
 		$out          = array();
 		foreach ( $steps as $step ) {
-			$wait = (string) $step['due_at'] > (string) $step['created_at'] && EngineStore::WAIT_NO_DEADLINE !== (string) $step['due_at'] ? (string) $step['due_at'] : null;
+			$wait  = (string) $step['due_at'] > (string) $step['created_at'] && EngineStore::WAIT_NO_DEADLINE !== (string) $step['due_at'] ? (string) $step['due_at'] : null;
 			$out[] = array(
 				'node'       => (string) $step['node_id'],
 				'state'      => (string) $step['state'],
@@ -1064,9 +1315,9 @@ final class WorkflowsPage {
 
 	private static function status_label( string $status ): string {
 		$labels = array(
-			EngineStore::WF_DRAFT  => __( 'Draft', 'workflow-captain' ),
-			EngineStore::WF_ACTIVE => __( 'Active', 'workflow-captain' ),
-			EngineStore::WF_PAUSED => __( 'Paused', 'workflow-captain' ),
+			EngineStore::WF_DRAFT    => __( 'Draft', 'workflow-captain' ),
+			EngineStore::WF_ACTIVE   => __( 'Active', 'workflow-captain' ),
+			EngineStore::WF_PAUSED   => __( 'Paused', 'workflow-captain' ),
 			EngineStore::WF_ARCHIVED => __( 'Archived', 'workflow-captain' ),
 			EngineStore::WF_NETWORK  => __( 'Network', 'workflow-captain' ),
 		);
@@ -1102,7 +1353,7 @@ final class WorkflowsPage {
 			'test_mode'             => __( 'Not executed: test mode "do not execute anything".', 'workflow-captain' ),
 			'daily_limit'           => __( 'Not sent: daily limit per recipient reached.', 'workflow-captain' ),
 		);
-		$code = is_string( $result['skipped'] ?? null ) ? $result['skipped'] : '';
+		$code  = is_string( $result['skipped'] ?? null ) ? $result['skipped'] : '';
 		if ( isset( $texts[ $code ] ) ) {
 			return esc_html( $texts[ $code ] ) . '<br>';
 		}
@@ -1113,7 +1364,7 @@ final class WorkflowsPage {
 			/* translators: %s: date and time */
 			'daily_limit' => __( 'Waits because the daily limit per recipient is reached, until %s.', 'workflow-captain' ),
 		);
-		$code = is_string( $result['deferred'] ?? null ) ? $result['deferred'] : '';
+		$code     = is_string( $result['deferred'] ?? null ) ? $result['deferred'] : '';
 		if ( isset( $deferred[ $code ] ) ) {
 			$until = is_string( $result['until'] ?? null ) && '' !== $result['until'] ? $result['until'] : null;
 			return sprintf( esc_html( $deferred[ $code ] ), Time::html( $until ) ) . '<br>';
@@ -1130,26 +1381,29 @@ final class WorkflowsPage {
 	/**
 	 * Reason of a run or error of a step in words, with the code kept as extra information (final review P5-5): codes
 	 * like mail_failed were only shown raw. Unknown codes are shown as code only; empty gives an empty string.
+	 *
+	 * @param array<string,mixed> $context For action_unavailable (contract 0.5.0): action_type, workflow_id, run_id and
+	 *                                     node_id, handed to workflow_captain_action_unavailable_text_v1 (where "run").
 	 */
-	public static function reason_html( ?string $code ): string {
+	public static function reason_html( ?string $code, array $context = array() ): string {
 		$code = (string) $code;
 		if ( '' === $code ) {
 			return '';
 		}
 		$texts = array(
-			'mail_failed'               => __( 'The email could not be handed to the mail system.', 'workflow-captain' ),
-			'provider_unreachable'      => __( 'The provider could not be reached.', 'workflow-captain' ),
-			'overdue'                   => __( 'The step was overdue for longer than the catch-up limit and was not run automatically.', 'workflow-captain' ),
-			'unclear_outcome'           => __( 'Unclear whether the action already took effect; it is not repeated automatically.', 'workflow-captain' ),
-			'not_authorized'            => __( 'The user who published the workflow lacks a required capability or no longer exists.', 'workflow-captain' ),
-			'action_unavailable'        => __( 'The action is no longer available (add-on or connector inactive).', 'workflow-captain' ),
-			'provider_contract_changed' => __( 'The provider of the action changed its contract since publishing.', 'workflow-captain' ),
-			'condition_field_missing'   => __( 'A field used in the condition is missing in the event.', 'workflow-captain' ),
-			'node_missing'              => __( 'The step no longer exists in the workflow version.', 'workflow-captain' ),
-			'unknown_node_type'         => __( 'The step has an unknown type.', 'workflow-captain' ),
-			'cancelled'                 => __( 'Canceled by a user.', 'workflow-captain' ),
-			'run_insert_failed'         => __( 'The database could not store the run.', 'workflow-captain' ),
-			'step_insert_failed'        => __( 'The database could not store the step.', 'workflow-captain' ),
+			'mail_failed'                    => __( 'The email could not be handed to the mail system.', 'workflow-captain' ),
+			'provider_unreachable'           => __( 'The provider could not be reached.', 'workflow-captain' ),
+			'overdue'                        => __( 'The step was overdue for longer than the catch-up limit and was not run automatically.', 'workflow-captain' ),
+			'unclear_outcome'                => __( 'Unclear whether the action already took effect; it is not repeated automatically.', 'workflow-captain' ),
+			'not_authorized'                 => __( 'The user who published the workflow lacks a required capability or no longer exists.', 'workflow-captain' ),
+			'action_unavailable'             => __( 'The action is no longer available (add-on or connector inactive).', 'workflow-captain' ),
+			'provider_contract_changed'      => __( 'The provider of the action changed its contract since publishing.', 'workflow-captain' ),
+			'condition_field_missing'        => __( 'A field used in the condition is missing in the event.', 'workflow-captain' ),
+			'node_missing'                   => __( 'The step no longer exists in the workflow version.', 'workflow-captain' ),
+			'unknown_node_type'              => __( 'The step has an unknown type.', 'workflow-captain' ),
+			'cancelled'                      => __( 'Canceled by a user.', 'workflow-captain' ),
+			'run_insert_failed'              => __( 'The database could not store the run.', 'workflow-captain' ),
+			'step_insert_failed'             => __( 'The database could not store the step.', 'workflow-captain' ),
 			'workflow_archived_while_paused' => __( 'The workflow was archived while it was paused, so this run stays held. Resume or cancel it here.', 'workflow-captain' ),
 		);
 		// Permanent SafeHttp errors of add-on actions (the code may carry a prefix of the action, e.g. "webhook:"): the
@@ -1164,8 +1418,44 @@ final class WorkflowsPage {
 				$texts[ $code ] = $permanent_text;
 			}
 		}
+		if ( 'action_unavailable' === $code ) {
+			// An add-on may say what the action needs (contract 0.5.0).
+			$texts[ $code ] = ViolationTexts::action_unavailable( (string) ( $context['action_type'] ?? '' ), array( 'where' => 'run' ) + $context, $texts[ $code ] );
+		}
 		$text = $texts[ $code ] ?? ( str_starts_with( $code, 'exception:' ) ? __( 'Unexpected error in the action.', 'workflow-captain' ) : '' );
 		return ( '' === $text ? '' : esc_html( $text ) . ' ' ) . '<code>' . esc_html( $code ) . '</code>';
+	}
+
+	/**
+	 * Context of a reason in the run view for reason_html(): workflow, run, node and, when the node is an action of the
+	 * run's version, its action type (contract 0.5.0).
+	 *
+	 * @param array<string,mixed>      $run     The run.
+	 * @param array<string,mixed>|null $version Its published version, or null.
+	 */
+	public static function reason_context( array $run, ?array $version, string $node ): array {
+		$n = '' !== $node && is_array( $version['graph'] ?? null ) ? Graph::node( $version['graph'], $node ) : null;
+		return array(
+			'action_type' => is_array( $n ) && 'action' === ( $n['type'] ?? '' ) && is_string( $n['action'] ?? null ) ? $n['action'] : '',
+			'workflow_id' => (int) ( $run['workflow_id'] ?? 0 ),
+			'run_id'      => (int) ( $run['id'] ?? 0 ),
+			'node_id'     => $node,
+		);
+	}
+
+	/**
+	 * Node of the last step whose error is $code, '' when none.
+	 *
+	 * @param array<int,array<string,mixed>> $steps From EngineStore::steps_for_run().
+	 */
+	public static function error_node( array $steps, string $code ): string {
+		$node = '';
+		foreach ( $steps as $step ) {
+			if ( '' !== $code && $code === (string) ( $step['last_error'] ?? '' ) ) {
+				$node = (string) ( $step['node_id'] ?? '' );
+			}
+		}
+		return $node;
 	}
 
 	/**
@@ -1212,7 +1502,11 @@ final class WorkflowsPage {
 				continue;
 			}
 			$type  = in_array( $f['type'] ?? 'text', array( 'text', 'textarea', 'number', 'select', 'versions' ), true ) ? (string) ( $f['type'] ?? 'text' ) : 'text';
-			$field = array( 'key' => $f['key'], 'label' => is_string( $f['label'] ?? null ) ? $f['label'] : $f['key'], 'type' => $type );
+			$field = array(
+				'key'   => $f['key'],
+				'label' => is_string( $f['label'] ?? null ) ? $f['label'] : $f['key'],
+				'type'  => $type,
+			);
 			// Help text and the language versions form (SET-WC-18) were dropped here before, so the editor showed a plain text field.
 			if ( is_string( $f['help'] ?? null ) && '' !== $f['help'] ) {
 				$field['help'] = $f['help'];
@@ -1224,7 +1518,10 @@ final class WorkflowsPage {
 				$field['options'] = array();
 				foreach ( (array) ( $f['options'] ?? array() ) as $o ) {
 					if ( is_array( $o ) && is_scalar( $o['value'] ?? null ) ) {
-						$field['options'][] = array( 'value' => (string) $o['value'], 'label' => is_string( $o['label'] ?? null ) ? $o['label'] : (string) $o['value'] );
+						$field['options'][] = array(
+							'value' => (string) $o['value'],
+							'label' => is_string( $o['label'] ?? null ) ? $o['label'] : (string) $o['value'],
+						);
 					}
 				}
 				if ( is_scalar( $f['default'] ?? null ) && in_array( (string) $f['default'], array_column( $field['options'], 'value' ), true ) ) {

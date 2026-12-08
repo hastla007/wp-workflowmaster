@@ -25,7 +25,15 @@ final class Reconcile {
 	 * @return array{checked:int,holds:int,changed:int,no_adapter:int,error:int,requeued:int,changed_ids:int[]}
 	 */
 	public function run( bool $requeue = false, int $limit = 500 ): array {
-		$r = array( 'checked' => 0, 'holds' => 0, 'changed' => 0, 'no_adapter' => 0, 'error' => 0, 'requeued' => 0, 'changed_ids' => array() );
+		$r = array(
+			'checked'     => 0,
+			'holds'       => 0,
+			'changed'     => 0,
+			'no_adapter'  => 0,
+			'error'       => 0,
+			'requeued'    => 0,
+			'changed_ids' => array(),
+		);
 		foreach ( self::STATES as $state ) {
 			foreach ( $this->store->find( array( 'state' => $state ), $limit, 0 ) as $row ) {
 				++$r['checked'];

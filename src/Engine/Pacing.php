@@ -23,9 +23,9 @@ defined( 'ABSPATH' ) || exit;
 
 final class Pacing {
 
-	const ALL_DAYS     = 127;
-	const LIMIT_DEFER  = 0;
-	const LIMIT_SKIP   = 1;
+	const ALL_DAYS    = 127;
+	const LIMIT_DEFER = 0;
+	const LIMIT_SKIP  = 1;
 
 	/**
 	 * @param \Closure():array<string,int> $settings Returns quiet_hours_start, quiet_hours_end, send_days, daily_limit, daily_limit_action.
@@ -90,7 +90,7 @@ final class Pacing {
 		if ( $start < 0 || $end < 0 || $start === $end ) {
 			return true;
 		}
-		$hour = (int) $local->format( 'G' );
+		$hour  = (int) $local->format( 'G' );
 		$quiet = $start < $end ? ( $hour >= $start && $hour < $end ) : ( $hour >= $start || $hour < $end );
 		return ! $quiet;
 	}

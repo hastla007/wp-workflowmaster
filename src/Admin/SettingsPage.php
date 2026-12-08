@@ -58,10 +58,34 @@ final class SettingsPage {
 	}
 
 	public function register_setting(): void {
-		register_setting( 'workflow_captain', Settings::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( Settings::class, 'sanitize_and_report' ), 'default' => Settings::defaults() ) );
+		register_setting(
+			'workflow_captain',
+			Settings::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( Settings::class, 'sanitize_and_report' ),
+				'default'           => Settings::defaults(),
+			)
+		);
 		// Own group: options.php resets every option of a group that is missing in the request.
-		register_setting( 'workflow_captain_messages', \WorkflowCaptain\Messages::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( \WorkflowCaptain\Messages::class, 'sanitize_and_report' ), 'default' => \WorkflowCaptain\Messages::sanitize( array() ) ) );
-		register_setting( 'workflow_captain_notify', Notifications::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( Notifications::class, 'sanitize_and_report' ), 'default' => Notifications::sanitize( array() ) ) );
+		register_setting(
+			'workflow_captain_messages',
+			\WorkflowCaptain\Messages::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( \WorkflowCaptain\Messages::class, 'sanitize_and_report' ),
+				'default'           => \WorkflowCaptain\Messages::sanitize( array() ),
+			)
+		);
+		register_setting(
+			'workflow_captain_notify',
+			Notifications::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( Notifications::class, 'sanitize_and_report' ),
+				'default'           => Notifications::sanitize( array() ),
+			)
+		);
 		// SET-WC-30 (decided 23.11.2026): saving any settings group needs the same right as the actions (import, reset,
 		// undo): manage_workflow_captain, not WordPress' default manage_options for options.php.
 		foreach ( \WorkflowCaptain\SettingsRegistry::GROUPS as $group ) {
@@ -110,12 +134,22 @@ final class SettingsPage {
 		// colour of the active tab showed it (WF-SET-15, a11y run of 30.11.2026).
 		echo '<div class="wrap"' . ( $result ? ' data-wfc-result="1"' : '' ) . '><h1>' . esc_html__( 'Settings', 'workflow-captain' ) . '</h1><nav class="nav-tab-wrapper" aria-label="' . esc_attr__( 'Settings sections', 'workflow-captain' ) . '">';
 		foreach ( $tabs as $key => $label ) {
-			echo '<a class="nav-tab' . ( $tab === $key ? ' nav-tab-active" aria-current="page' : '' ) . '" href="' . esc_url( add_query_arg( array( 'page' => self::SLUG, 'tab' => $key ), admin_url( 'admin.php' ) ) ) . '">' . esc_html( $label ) . '</a>';
+			echo '<a class="nav-tab' . ( $tab === $key ? ' nav-tab-active" aria-current="page' : '' ) . '" href="' . esc_url(
+				add_query_arg(
+					array(
+						'page' => self::SLUG,
+						'tab'  => $key,
+					),
+					admin_url( 'admin.php' )
+				)
+			) . '">' . esc_html( $label ) . '</a>';
 		}
 		echo '</nav>';
 		settings_errors( Settings::OPTION );
 		// options.php reports a successful save as setting "general"; without it a save gave no feedback at all.
 		settings_errors( 'general' );
+		// Messages of an add-on about its own fields at the end of this tab (SET-WC-02), e.g. a value it refused.
+		echo SettingsExtras::errors_html( $tab ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- printed by settings_errors().
 		if ( 'status' === $tab ) {
 			$this->status();
 			echo '</div>';
@@ -154,19 +188,21 @@ final class SettingsPage {
 			$name                        = Settings::OPTION . '[' . $key . ']';
 			$range                       = ( 0 === $min && 1 === $max ) || array() !== \WorkflowCaptain\SettingsRegistry::choices( $key ) || \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'] ? '' : sprintf( /* translators: 1: lowest, 2: highest, 3: default value */ __( 'Allowed: %1$d to %2$d. Default: %3$d.', 'workflow-captain' ), $min, $max, $default );
 			$help                        = trim( $help . ' ' . $range );
-			// The error first: a screen reader reads it before the help text.
-			$described                   = trim( ( isset( $errors[ $id ] ) ? $id . '-error ' : '' ) . ( '' !== $help ? $id . '-help' : '' ) );
-			$invalid                     = isset( $errors[ $id ] );
-			$is_days                     = \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'];
-			echo '<tr><th scope="row">' . ( $is_days ? esc_html( $label ) : '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>' ) . '</th><td>';
 			// SET-WC-20: a locked field is read-only; a disabled fieldset sends nothing and the server keeps the value.
 			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
+			$filtered  = ! $is_locked && $active[ $key ] !== $s[ $key ];
+			// The error first: a screen reader reads it before the help text; the note of a filter last (screen reader
+			// protocol F2: it was not tied to the field).
+			$described = self::described( isset( $errors[ $id ] ) ? $id . '-error' : '', '' !== $help ? $id . '-help' : '', $filtered ? $id . '-filtered' : '' );
+			$invalid   = isset( $errors[ $id ] );
+			$is_days   = \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'];
+			echo '<tr><th scope="row">' . ( $is_days ? esc_html( $label ) : '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>' ) . '</th><td>';
 			echo $is_locked ? '<fieldset disabled class="wfc-locked" aria-describedby="' . esc_attr( $id . '-locked' ) . '">' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup, escaped id.
 			if ( array() !== \WorkflowCaptain\SettingsRegistry::choices( $key ) ) {
 				$locked = 'test_mode' === $key && \WorkflowCaptain\TestMode::forced();
 				echo '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" data-default="' . (int) $default . '"' . ( $locked ? ' disabled' : '' ) . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . '>';
 				foreach ( \WorkflowCaptain\SettingsRegistry::choices( $key ) as $value => $choice ) {
-					echo '<option value="' . (int) $value . '"' . ( (int) $value === ( $locked ? \WorkflowCaptain\TestMode::mode() : $s[ $key ] ) ? ' selected' : '' ) . '>' . esc_html( $choice ) . '</option>';
+					echo '<option value="' . (int) $value . '"' . ( ( $locked ? \WorkflowCaptain\TestMode::mode() : $s[ $key ] ) === (int) $value ? ' selected' : '' ) . '>' . esc_html( $choice ) . '</option>';
 				}
 				echo '</select>';
 				if ( $locked ) {
@@ -175,11 +211,7 @@ final class SettingsPage {
 				}
 			} elseif ( \WorkflowCaptain\SettingsRegistry::TYPE_DAYS === \WorkflowCaptain\SettingsRegistry::field( $key )['type'] ) {
 				// Weekdays as checkboxes in a group; the hidden field marks the list as sent (no day = error, SET-WC-07).
-				echo '<fieldset id="' . esc_attr( $id ) . '"' . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . ( $invalid ? ' aria-invalid="true"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $label ) . '</legend><input type="hidden" name="' . esc_attr( $name . '[]' ) . '" value="">';
-				foreach ( \WorkflowCaptain\SettingsRegistry::weekdays() as $day => $day_name ) {
-					echo '<label class="wfc-confirm" style="margin-right:1em"><input type="checkbox" name="' . esc_attr( $name . '[]' ) . '" value="' . (int) $day . '" data-default="' . ( 0 !== ( (int) $default & ( 1 << ( $day - 1 ) ) ) ? '1' : '0' ) . '"' . ( 0 !== ( $s[ $key ] & ( 1 << ( $day - 1 ) ) ) ? ' checked' : '' ) . '> ' . esc_html( $day_name ) . '</label> ';
-				}
-				echo '</fieldset>';
+				echo self::days_field( $id, $name, $label, $described, $invalid, (int) $default, (int) $s[ $key ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- days_field() escapes.
 			} elseif ( 0 === $min && 1 === $max ) {
 				// A switch is a checkbox; the hidden field sends 0 when it is unchecked.
 				echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0"><input id="' . esc_attr( $id ) . '" type="checkbox" name="' . esc_attr( $name ) . '" value="1" data-default="' . (int) $default . '"' . ( 1 === $s[ $key ] ? ' checked' : '' ) . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . ( $invalid ? ' aria-invalid="true"' : '' ) . '>';
@@ -243,7 +275,29 @@ final class SettingsPage {
 		if ( $locked ) {
 			return '<p id="' . esc_attr( $id . '-locked' ) . '" class="description wfc-locked-note">' . esc_html( self::locked_note( $key, $effective ) ) . '</p>';
 		}
-		return $filtered ? '<p class="description">' . esc_html( self::filter_note( $key, self::display_value( $key, $effective ) ) ) . '</p>' : '';
+		// The ID "<field ID>-filtered" is in the aria-describedby of the field (screen reader protocol F2).
+		return $filtered ? '<p id="' . esc_attr( $id . '-filtered' ) . '" class="description">' . esc_html( self::filter_note( $key, self::display_value( $key, $effective ) ) ) . '</p>' : '';
+	}
+
+	/** Value of aria-describedby from the given IDs in their order, empty ones left out. */
+	public static function described( string ...$ids ): string {
+		return implode( ' ', array_filter( $ids, static fn( string $id ): bool => '' !== $id ) );
+	}
+
+	/**
+	 * Weekdays as checkboxes in a group (SET-WC-07); the hidden field marks the list as sent (no day = error). The
+	 * group keeps aria-describedby (error, help, note); aria-invalid is on the first checkbox, since a group does not
+	 * support it (ARIA 1.2, screen reader protocol F9), and settings.js moves the focus there after a failed save.
+	 */
+	public static function days_field( string $id, string $name, string $label, string $described, bool $invalid, int $default, int $value ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound -- public parameter name kept; renaming it would break callers using named arguments.
+		$out   = '<fieldset id="' . esc_attr( $id ) . '"' . ( '' !== $described ? ' aria-describedby="' . esc_attr( $described ) . '"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $label ) . '</legend><input type="hidden" name="' . esc_attr( $name . '[]' ) . '" value="">';
+		$first = true;
+		foreach ( \WorkflowCaptain\SettingsRegistry::weekdays() as $day => $day_name ) {
+			$bit   = 1 << ( (int) $day - 1 );
+			$out  .= '<label class="wfc-confirm" style="margin-right:1em"><input type="checkbox" name="' . esc_attr( $name . '[]' ) . '" value="' . (int) $day . '" data-default="' . ( 0 !== ( $default & $bit ) ? '1' : '0' ) . '"' . ( 0 !== ( $value & $bit ) ? ' checked' : '' ) . ( $invalid && $first ? ' aria-invalid="true"' : '' ) . '> ' . esc_html( $day_name ) . '</label> ';
+			$first = false;
+		}
+		return $out . '</fieldset>';
 	}
 
 	/**
@@ -373,10 +427,10 @@ final class SettingsPage {
 			$id        = 'wfc-' . $key;
 			$name      = \WorkflowCaptain\Messages::OPTION . '[' . $key . ']';
 			$invalid   = isset( $errors[ $id ] );
-			$described = trim( ( $invalid ? $id . '-error ' : '' ) . $id . '-help' );
+			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
+			$described = self::described( $invalid ? $id . '-error' : '', $id . '-help', ! $is_locked && $active[ $key ] !== $c[ $key ] ? $id . '-filtered' : '' );
 			$attrs     = ' name="' . esc_attr( $name ) . '" data-default="" aria-describedby="' . esc_attr( $described ) . '"' . ( $invalid ? ' aria-invalid="true"' : '' );
 			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $texts[ $key ][0] ) . '</label></th><td>';
-			$is_locked = \WorkflowCaptain\SettingsRegistry::locked( $key );
 			echo $is_locked ? '<fieldset disabled class="wfc-locked" aria-describedby="' . esc_attr( $id . '-locked' ) . '">' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup, escaped id.
 			if ( \WorkflowCaptain\SettingsRegistry::TYPE_TIMEZONE === $f['type'] ) {
 				echo '<select id="' . esc_attr( $id ) . '"' . $attrs . '><option value="">' . esc_html( sprintf( /* translators: %s: time zone of WordPress */ __( 'Like WordPress (%s)', 'workflow-captain' ), wp_timezone_string() ) ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attrs is escaped above.
@@ -415,17 +469,18 @@ final class SettingsPage {
 		echo '<h2>' . esc_html__( 'Recipients and notice types', 'workflow-captain' ) . '</h2><form method="post" action="options.php" class="wfc-settings-form">';
 		settings_fields( 'workflow_captain_notify' );
 		echo '<table class="form-table" role="presentation"><tr><th scope="row"><label for="wfc-recipients">' . esc_html( $texts['recipients'][0] ) . '</label></th><td>';
-		echo '<input id="wfc-recipients" type="text" class="regular-text" name="' . esc_attr( Notifications::OPTION ) . '[recipients]" value="' . esc_attr( $c['recipients'] ) . '" aria-describedby="' . ( $invalid ? 'wfc-recipients-error ' : '' ) . 'wfc-recipients-help"' . ( $invalid ? ' aria-invalid="true"' : '' ) . '>';
+		$r_filtered = $active['recipients'] !== $c['recipients'];
+		echo '<input id="wfc-recipients" type="text" class="regular-text" name="' . esc_attr( Notifications::OPTION ) . '[recipients]" value="' . esc_attr( $c['recipients'] ) . '" aria-describedby="' . esc_attr( self::described( $invalid ? 'wfc-recipients-error' : '', 'wfc-recipients-help', $r_filtered ? 'wfc-recipients-filtered' : '' ) ) . '"' . ( $invalid ? ' aria-invalid="true"' : '' ) . '>';
 		if ( $invalid ) {
 			echo '<p id="wfc-recipients-error" class="wfc-field-error" style="color:#b32d2e">' . esc_html( $errors['wfc-recipients'] ) . '</p>';
 		}
 		/* translators: %s: email address of the site */
 		echo '<p id="wfc-recipients-help" class="description">' . esc_html( $texts['recipients'][1] . ' ' . sprintf( __( 'Currently that is %s.', 'workflow-captain' ), (string) get_option( 'admin_email' ) ) . ' ' . __( 'The sender is WooCommerce\'s sender when WooCommerce is active, otherwise WordPress\'s.', 'workflow-captain' ) ) . '</p>';
-		if ( $active['recipients'] !== $c['recipients'] ) {
-			echo '<p class="description">' . esc_html( self::filter_note( 'recipients', self::display_value( 'recipients', $active['recipients'] ) ) ) . '</p>';
+		if ( $r_filtered ) {
+			echo '<p id="wfc-recipients-filtered" class="description">' . esc_html( self::filter_note( 'recipients', self::display_value( 'recipients', $active['recipients'] ) ) ) . '</p>';
 		}
 		echo '</td></tr>';
-		echo '<tr><th scope="row">' . esc_html( $texts['kinds'][0] ) . '</th><td><fieldset' . ( \WorkflowCaptain\SettingsRegistry::locked( 'kinds' ) ? ' disabled class="wfc-locked" aria-describedby="wfc-kinds-locked"' : '' ) . '><legend class="screen-reader-text">' . esc_html( $texts['kinds'][0] ) . '</legend>';
+		echo '<tr><th scope="row">' . esc_html( $texts['kinds'][0] ) . '</th><td><fieldset' . ( \WorkflowCaptain\SettingsRegistry::locked( 'kinds' ) ? ' disabled class="wfc-locked" aria-describedby="wfc-kinds-locked"' : ( $active['kinds'] !== $c['kinds'] ? ' aria-describedby="wfc-kinds-filtered"' : '' ) ) . '><legend class="screen-reader-text">' . esc_html( $texts['kinds'][0] ) . '</legend>';
 		// An empty list must still reach the server, otherwise all kinds would come back.
 		echo '<input type="hidden" name="' . esc_attr( Notifications::OPTION ) . '[kinds][]" value="">';
 		foreach ( self::kind_labels() as $key => $label ) {
@@ -458,16 +513,25 @@ final class SettingsPage {
 		$sent = wp_mail( Notifications::recipients( Notifications::config(), (string) get_option( 'admin_email' ) ), $mail['subject'], $mail['message'], Notifications::headers() );
 		add_settings_error( Settings::OPTION, 'wfc-test-mail', $sent ? __( 'Test message handed over. If it does not arrive, check the site\'s mail delivery.', 'workflow-captain' ) : __( 'The test message could not be handed off. Check the site\'s mail delivery.', 'workflow-captain' ), $sent ? 'success' : 'error' );
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'notify', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'             => self::SLUG,
+					'tab'              => 'notify',
+					'settings-updated' => 'true',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
 	/** Time zone and date format come from WordPress; the source is shown (WF-SET-04). */
 	private function general(): void {
 		$rows = array(
-			__( 'Time zone', 'workflow-captain' )     => \WorkflowCaptain\Settings::timezone() . ' – ' . ( '' !== \WorkflowCaptain\Messages::config()['timezone'] ? __( 'own setting in the Messages tab', 'workflow-captain' ) : __( 'from WordPress Settings → General', 'workflow-captain' ) ),
+			__( 'Time zone', 'workflow-captain' )   => \WorkflowCaptain\Settings::timezone() . ' – ' . ( '' !== \WorkflowCaptain\Messages::config()['timezone'] ? __( 'own setting in the Messages tab', 'workflow-captain' ) : __( 'from WordPress Settings → General', 'workflow-captain' ) ),
 			__( 'Date format', 'workflow-captain' ) => (string) get_option( 'date_format' ) . ' – ' . __( 'from WordPress Settings → General', 'workflow-captain' ),
-			__( 'Storage', 'workflow-captain' )  => __( 'All times are stored in UTC; delays in days follow the time zone of Workflow Captain.', 'workflow-captain' ),
+			__( 'Storage', 'workflow-captain' )     => __( 'All times are stored in UTC; delays in days follow the time zone of Workflow Captain.', 'workflow-captain' ),
 		);
 		echo '<table class="form-table" role="presentation">';
 		foreach ( $rows as $label => $value ) {
@@ -479,16 +543,16 @@ final class SettingsPage {
 	/** Capabilities per role (WF-SET-08). Administrators always keep all of them. */
 	private function roles(): void {
 		$labels = array(
-			'view_workflow_logs'      => __( 'View runs and events', 'workflow-captain' ),
-			'edit_workflows'          => __( 'Design workflows', 'workflow-captain' ),
-			'activate_workflows'      => __( 'Publish and pause workflows', 'workflow-captain' ),
-			'retry_workflow_runs'     => __( 'Retry, resume, cancel', 'workflow-captain' ),
-			'manage_workflow_captain' => __( 'Settings, emergency pause, diagnostics', 'workflow-captain' ),
+			'view_workflow_logs'           => __( 'View runs and events', 'workflow-captain' ),
+			'edit_workflows'               => __( 'Design workflows', 'workflow-captain' ),
+			'activate_workflows'           => __( 'Publish and pause workflows', 'workflow-captain' ),
+			'retry_workflow_runs'          => __( 'Retry, resume, cancel', 'workflow-captain' ),
+			'manage_workflow_captain'      => __( 'Settings, emergency pause, diagnostics', 'workflow-captain' ),
 			'manage_workflow_integrations' => __( 'Approve custom connectors', 'workflow-captain' ),
 		);
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="wfc-settings-form"><input type="hidden" name="action" value="workflow_captain_roles">';
 		wp_nonce_field( 'workflow_captain_roles' );
-		echo '<table class="widefat striped" tabindex="0" style="max-width:900px"><thead><tr><th scope="col">' . esc_html__( 'Role', 'workflow-captain' ) . '</th>';
+		echo '<table class="widefat striped" tabindex="0" style="max-width:900px"><caption class="screen-reader-text">' . esc_html__( 'Capabilities per role', 'workflow-captain' ) . '</caption><thead><tr><th scope="col">' . esc_html__( 'Role', 'workflow-captain' ) . '</th>';
 		foreach ( $labels as $label ) {
 			echo '<th scope="col">' . esc_html( $label ) . '</th>';
 		}
@@ -515,7 +579,7 @@ final class SettingsPage {
 		}
 		check_admin_referer( 'workflow_captain_roles' );
 		$changes = array();
-		$wanted = isset( $_POST['caps'] ) && is_array( $_POST['caps'] ) ? wp_unslash( $_POST['caps'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- keys and values checked against fixed lists below.
+		$wanted  = isset( $_POST['caps'] ) && is_array( $_POST['caps'] ) ? wp_unslash( $_POST['caps'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- keys and values checked against fixed lists below.
 		foreach ( wp_roles()->role_objects as $key => $role ) {
 			if ( 'administrator' === $key ) {
 				continue;
@@ -534,7 +598,16 @@ final class SettingsPage {
 		}
 		add_settings_error( Settings::OPTION, 'wfc-roles', $changes ? __( 'Capabilities saved.', 'workflow-captain' ) : __( 'No capabilities changed.', 'workflow-captain' ), $changes ? 'success' : 'info' );
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'roles', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'             => self::SLUG,
+					'tab'              => 'roles',
+					'settings-updated' => 'true',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -543,14 +616,17 @@ final class SettingsPage {
 		$env  = $d['environment'];
 		$rows = array(
 			__( 'Time zone of Workflow Captain', 'workflow-captain' ) => \WorkflowCaptain\Settings::timezone(),
-			__( 'Database schema', 'workflow-captain' )                => $env['schema'] . ' / ' . $env['schema_expected'],
-			__( 'Database update', 'workflow-captain' )    => array( 'held' => __( 'in progress', 'workflow-captain' ), 'stale' => __( 'aborted – will be retried on the next admin page load, via cron or WP-CLI', 'workflow-captain' ) )[ $env['upgrade_lock'] ?? '' ] ?? __( 'none pending', 'workflow-captain' ),
-			__( 'Next worker run', 'workflow-captain' )     => isset( $env['next_worker_run'] ) ? Time::show( (string) $env['next_worker_run'] ) . ' (' . Time::label() . ')' : __( 'not scheduled', 'workflow-captain' ),
+			__( 'Database schema', 'workflow-captain' )   => $env['schema'] . ' / ' . $env['schema_expected'],
+			__( 'Database update', 'workflow-captain' )   => array(
+				'held'  => __( 'in progress', 'workflow-captain' ),
+				'stale' => __( 'aborted – will be retried on the next admin page load, via cron or WP-CLI', 'workflow-captain' ),
+			)[ $env['upgrade_lock'] ?? '' ] ?? __( 'none pending', 'workflow-captain' ),
+			__( 'Next worker run', 'workflow-captain' )   => isset( $env['next_worker_run'] ) ? Time::show( (string) $env['next_worker_run'] ) . ' (' . Time::label() . ')' : __( 'not scheduled', 'workflow-captain' ),
 			__( 'Worker scheduling', 'workflow-captain' ) => 'action_scheduler' === ( $env['scheduler'] ?? '' ) ? __( 'Action Scheduler (from WooCommerce)', 'workflow-captain' ) : __( 'WP-Cron', 'workflow-captain' ),
-			__( 'WP-Cron disabled', 'workflow-captain' )           => $env['wp_cron_disabled'] ? __( 'yes – system cron required: wp workflow-captain process', 'workflow-captain' ) : __( 'no', 'workflow-captain' ),
+			__( 'WP-Cron disabled', 'workflow-captain' )  => $env['wp_cron_disabled'] ? __( 'yes – system cron required: wp workflow-captain process', 'workflow-captain' ) : __( 'no', 'workflow-captain' ),
 			__( 'Custom secret key', 'workflow-captain' ) => Vault::own_key_configured() ? __( 'set', 'workflow-captain' ) : __( 'not set – recommended: WORKFLOW_CAPTAIN_SECRET_KEY in wp-config.php', 'workflow-captain' ),
 			__( 'Stuck steps (lock expired more than a day ago)', 'workflow-captain' ) => (string) $d['stuck']['expired_leases'],
-			__( 'Runs without an open step', 'workflow-captain' )     => (string) $d['stuck']['runs_without_steps'],
+			__( 'Runs without an open step', 'workflow-captain' ) => (string) $d['stuck']['runs_without_steps'],
 		);
 		echo '<table class="widefat striped" tabindex="0" style="max-width:900px"><caption class="screen-reader-text">' . esc_html__( 'Installation status', 'workflow-captain' ) . '</caption><tbody>';
 		foreach ( $rows as $label => $value ) {
@@ -610,7 +686,16 @@ final class SettingsPage {
 		echo '<form method="post" action="' . $post . '" style="display:inline-block;margin-right:1em"><input type="hidden" name="action" value="workflow_captain_settings_reset">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $post is esc_url() above.
 		wp_nonce_field( 'workflow_captain_settings_reset' );
 		echo '<label for="wfc-reset-scope">' . esc_html__( 'Section', 'workflow-captain' ) . '</label> <select id="wfc-reset-scope" name="tab"><option value="">' . esc_html__( 'All settings', 'workflow-captain' ) . '</option><option value="general">' . esc_html__( 'General', 'workflow-captain' ) . '</option><option value="execution">' . esc_html__( 'Execution', 'workflow-captain' ) . '</option><option value="messages">' . esc_html__( 'Messages', 'workflow-captain' ) . '</option><option value="notify">' . esc_html__( 'Notifications', 'workflow-captain' ) . '</option><option value="privacy">' . esc_html__( 'Privacy & retention', 'workflow-captain' ) . '</option></select> ';
-		submit_button( __( 'Set to defaults', 'workflow-captain' ), 'secondary', 'submit', false, array( 'id' => 'wfc-reset-submit', 'onclick' => 'return confirm(' . wp_json_encode( __( 'Set the settings of the selected section to their default values? You can undo this for 30 days, until the next import or reset.', 'workflow-captain' ) ) . ')' ) );
+		submit_button(
+			__( 'Set to defaults', 'workflow-captain' ),
+			'secondary',
+			'submit',
+			false,
+			array(
+				'id'      => 'wfc-reset-submit',
+				'onclick' => 'return confirm(' . wp_json_encode( __( 'Set the settings of the selected section to their default values? You can undo this for 30 days, until the next import or reset.', 'workflow-captain' ) ) . ')',
+			)
+		);
 		echo '</form>';
 		$backup = \WorkflowCaptain\SettingsTransfer::backup();
 		$plan   = null === $backup ? null : \WorkflowCaptain\SettingsTransfer::undo_plan();
@@ -703,10 +788,10 @@ final class SettingsPage {
 	public function handle_import(): void {
 		self::guard( 'workflow_captain_settings_import' );
 		$key = 'workflow_captain_settings_import_' . get_current_user_id();
-		if ( isset( $_POST['confirm'] ) ) {
+		if ( isset( $_POST['confirm'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
 			$preview = get_transient( $key );
 			delete_transient( $key );
-			if ( isset( $_POST['discard'] ) ) {
+			if ( isset( $_POST['discard'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
 				add_settings_error( Settings::OPTION, 'wfc-import', __( 'Import discarded. Nothing was changed.', 'workflow-captain' ), 'info' );
 			} elseif ( ! is_array( $preview ) || ! isset( $preview['values'] ) ) {
 				// The preview lives 15 minutes; "Übernehmen" after that must not read as a discard by the operator.
@@ -717,7 +802,7 @@ final class SettingsPage {
 				add_settings_error( Settings::OPTION, 'wfc-import', sprintf( _n( '%d setting applied. You can undo this for 30 days, until the next import or reset.', '%d settings applied. You can undo this for 30 days, until the next import or reset.', count( $changed ), 'workflow-captain' ), count( $changed ) ), 'success' );
 			}
 		} else {
-			$text = self::uploaded_text( $_FILES['settings_file'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only PHP's temp file of this upload is read (is_uploaded_file), its content is checked by parse().
+			$text   = self::uploaded_text( $_FILES['settings_file'] ?? null ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.NonceVerification.Missing -- only PHP's temp file of this upload is read (is_uploaded_file), its content is checked by parse(). Nonce checked by guard() (check_admin_referer) at the start of this handler.
 			$parsed = \WorkflowCaptain\SettingsTransfer::parse( $text );
 			if ( array() !== $parsed['errors'] ) {
 				$messages = array();
@@ -726,11 +811,28 @@ final class SettingsPage {
 				}
 				add_settings_error( Settings::OPTION, 'wfc-import', __( 'The file was not applied:', 'workflow-captain' ) . ' ' . implode( '; ', $messages ), 'error' );
 			} else {
-				set_transient( $key, array( 'values' => $parsed['values'], 'ignored' => $parsed['ignored'], 'diff' => \WorkflowCaptain\SettingsTransfer::diff( \WorkflowCaptain\SettingsTransfer::current(), $parsed['values'] ) ), 15 * MINUTE_IN_SECONDS );
+				set_transient(
+					$key,
+					array(
+						'values'  => $parsed['values'],
+						'ignored' => $parsed['ignored'],
+						'diff'    => \WorkflowCaptain\SettingsTransfer::diff( \WorkflowCaptain\SettingsTransfer::current(), $parsed['values'] ),
+					),
+					15 * MINUTE_IN_SECONDS
+				);
 			}
 		}
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'             => self::SLUG,
+					'tab'              => 'status',
+					'settings-updated' => 'true',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -762,13 +864,22 @@ final class SettingsPage {
 	/** Resets one tab or all settings on the server, with a backup for undo (SET-WC-23). */
 	public function handle_reset(): void {
 		self::guard( 'workflow_captain_settings_reset' );
-		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';
-		$tab = in_array( $tab, self::RESET_TABS, true ) ? $tab : '';
+		$tab     = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
+		$tab     = in_array( $tab, self::RESET_TABS, true ) ? $tab : '';
 		$changed = \WorkflowCaptain\SettingsTransfer::apply( \WorkflowCaptain\SettingsTransfer::reset_values( '' === $tab ? null : $tab ), 'reset' );
 		/* translators: %d: number of changed settings */
 		add_settings_error( Settings::OPTION, 'wfc-reset', sprintf( _n( '%d setting reset to its default. You can undo this for 30 days, until the next import or reset.', '%d settings reset to defaults. You can undo this for 30 days, until the next import or reset.', count( $changed ), 'workflow-captain' ), count( $changed ) ), 'success' );
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'             => self::SLUG,
+					'tab'              => 'status',
+					'settings-updated' => 'true',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -785,7 +896,16 @@ final class SettingsPage {
 			add_settings_error( Settings::OPTION, 'wfc-undo', null === $changed ? __( 'There is nothing to undo.', 'workflow-captain' ) : sprintf( _n( '%d setting restored.', '%d settings restored.', count( $changed ), 'workflow-captain' ), count( $changed ) ), null === $changed ? 'error' : 'success' );
 		}
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'             => self::SLUG,
+					'tab'              => 'status',
+					'settings-updated' => 'true',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -812,7 +932,7 @@ final class SettingsPage {
 			return;
 		}
 		$diff = \WorkflowCaptain\CountryProfiles::diff( $profile, \WorkflowCaptain\SettingsTransfer::current() );
-		echo '<div id="wfc-profile-proposal" class="notice notice-info inline" tabindex="-1" role="region" aria-labelledby="wfc-profile-title"><p><strong id="wfc-profile-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $profile ] ) ) . '</strong></p>';
+		echo '<div id="wfc-profile-proposal" class="notice notice-info inline" tabindex="-1" data-wfc-focus role="region" aria-labelledby="wfc-profile-title"><p><strong id="wfc-profile-title">' . esc_html( sprintf( /* translators: %s: name of the country profile */ __( 'Proposal of the profile %s', 'workflow-captain' ), $labels[ $profile ] ) ) . '</strong></p>';
 		if ( array() === $diff ) {
 			echo '<p>' . esc_html__( 'Your settings already match this profile. Nothing to change.', 'workflow-captain' ) . '</p></div>';
 			return;
@@ -836,8 +956,8 @@ final class SettingsPage {
 	/** Applies the values of a country profile the operator selected (SET-WC-17). */
 	public function handle_profile(): void {
 		self::guard( 'workflow_captain_settings_profile' );
-		$profile = isset( $_POST['profile'] ) ? strtoupper( sanitize_key( wp_unslash( $_POST['profile'] ) ) ) : '';
-		$keys    = isset( $_POST['keys'] ) && is_array( $_POST['keys'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['keys'] ) ) : array();
+		$profile = isset( $_POST['profile'] ) ? strtoupper( sanitize_key( wp_unslash( $_POST['profile'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
+		$keys    = isset( $_POST['keys'] ) && is_array( $_POST['keys'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['keys'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked by guard() (check_admin_referer) at the start of this handler.
 		if ( array() === $keys ) {
 			add_settings_error( Settings::OPTION, 'wfc-profile', __( 'No value selected. Nothing was changed.', 'workflow-captain' ), 'info' );
 		} else {
@@ -854,7 +974,16 @@ final class SettingsPage {
 			}
 		}
 		set_transient( 'settings_errors', get_settings_errors(), 30 );
-		wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'settings-updated' => 'true' ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'             => self::SLUG,
+					'tab'              => 'status',
+					'settings-updated' => 'true',
+				),
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 
@@ -886,28 +1015,28 @@ final class SettingsPage {
 	/** The last security-relevant changes (WF-SET-13). */
 	private function audit(): void {
 		$labels = array(
-			'settings'  => __( 'Settings changed', 'workflow-captain' ),
-			'settings_import' => __( 'Settings imported', 'workflow-captain' ),
-			'settings_reset'  => __( 'Settings reset to defaults', 'workflow-captain' ),
-			'settings_undo'   => __( 'Settings restored', 'workflow-captain' ),
-			'settings_cli'    => __( 'Setting changed via WP-CLI', 'workflow-captain' ),
-			'settings_profile' => __( 'Values of a country profile applied', 'workflow-captain' ),
-			'settings_setup'   => __( 'Settings applied in the setup assistant', 'workflow-captain' ),
-			'setup_recipe'     => __( 'Recipe added as draft by the setup assistant', 'workflow-captain' ),
-			'roles'     => __( 'Role capabilities changed', 'workflow-captain' ),
-			'pause_on'  => __( 'Emergency pause turned on', 'workflow-captain' ),
-			'pause_off' => __( 'Emergency pause lifted', 'workflow-captain' ),
-			'connector' => __( 'Approval of a custom connector changed', 'workflow-captain' ),
-			'requeue'          => __( 'Events re-queued', 'workflow-captain' ),
-			'run_cancel'       => __( 'Run canceled', 'workflow-captain' ),
-			'run_continue'     => __( 'Step resumed', 'workflow-captain' ),
-			'workflow_publish' => __( 'Workflow published', 'workflow-captain' ),
-			'workflow_archive' => __( 'Workflow archived', 'workflow-captain' ),
-			'workflow_restore' => __( 'Workflow restored', 'workflow-captain' ),
-			'workflow_pause'   => __( 'Workflow paused', 'workflow-captain' ),
-			'workflow_resume'  => __( 'Workflow resumed', 'workflow-captain' ),
-			'upgrade_resumed'  => __( 'Retried interrupted database update', 'workflow-captain' ),
-			'run_export'       => __( 'Run exported', 'workflow-captain' ),
+			'settings'           => __( 'Settings changed', 'workflow-captain' ),
+			'settings_import'    => __( 'Settings imported', 'workflow-captain' ),
+			'settings_reset'     => __( 'Settings reset to defaults', 'workflow-captain' ),
+			'settings_undo'      => __( 'Settings restored', 'workflow-captain' ),
+			'settings_cli'       => __( 'Setting changed via WP-CLI', 'workflow-captain' ),
+			'settings_profile'   => __( 'Values of a country profile applied', 'workflow-captain' ),
+			'settings_setup'     => __( 'Settings applied in the setup assistant', 'workflow-captain' ),
+			'setup_recipe'       => __( 'Recipe added as draft by the setup assistant', 'workflow-captain' ),
+			'roles'              => __( 'Role capabilities changed', 'workflow-captain' ),
+			'pause_on'           => __( 'Emergency pause turned on', 'workflow-captain' ),
+			'pause_off'          => __( 'Emergency pause lifted', 'workflow-captain' ),
+			'connector'          => __( 'Approval of a custom connector changed', 'workflow-captain' ),
+			'requeue'            => __( 'Events re-queued', 'workflow-captain' ),
+			'run_cancel'         => __( 'Run canceled', 'workflow-captain' ),
+			'run_continue'       => __( 'Step resumed', 'workflow-captain' ),
+			'workflow_publish'   => __( 'Workflow published', 'workflow-captain' ),
+			'workflow_archive'   => __( 'Workflow archived', 'workflow-captain' ),
+			'workflow_restore'   => __( 'Workflow restored', 'workflow-captain' ),
+			'workflow_pause'     => __( 'Workflow paused', 'workflow-captain' ),
+			'workflow_resume'    => __( 'Workflow resumed', 'workflow-captain' ),
+			'upgrade_resumed'    => __( 'Retried interrupted database update', 'workflow-captain' ),
+			'run_export'         => __( 'Run exported', 'workflow-captain' ),
 			'log_level_reverted' => __( 'Detailed step log switched back to normal after 7 days', 'workflow-captain' ),
 		);
 		/**
@@ -944,7 +1073,16 @@ final class SettingsPage {
 		}
 		echo '</tbody></table>';
 		if ( $pages > 1 ) {
-			$link = static fn( int $p ): string => esc_url( add_query_arg( array( 'page' => self::SLUG, 'tab' => 'status', 'wfc_audit_page' => $p ), admin_url( 'admin.php' ) ) . '#wfc-audit' );
+			$link = static fn( int $p ): string => esc_url(
+				add_query_arg(
+					array(
+						'page'           => self::SLUG,
+						'tab'            => 'status',
+						'wfc_audit_page' => $p,
+					),
+					admin_url( 'admin.php' )
+				) . '#wfc-audit'
+			);
 			echo '<nav class="tablenav" aria-label="' . esc_attr__( 'Pages of the change log', 'workflow-captain' ) . '"><p>';
 			if ( $page > 1 ) {
 				echo '<a class="button" href="' . $link( $page - 1 ) . '">' . esc_html__( 'Newer entries', 'workflow-captain' ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_url() in $link.
