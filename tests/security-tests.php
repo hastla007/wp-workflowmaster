@@ -375,6 +375,16 @@ check( 'SET-WC-24 with "only own key" on, a key from the salts stores nothing ne
 check( 'SET-WC-24 an own key still stores, stored secrets stay readable', $wfc_own_ok && 'geheim' === $wfc_read );
 check( 'SET-WC-24 off by default: the salts key stores', str_starts_with( $wfc_salted->encrypt( 'x', 'connection:1:9:token' ), Vault::PREFIX ) );
 
+// WF-AUD-K-03: after setting WORKFLOW_CAPTAIN_SECRET_KEY, secrets stored with the salts key stay readable and are re-encrypted.
+$wfc_own    = new Vault( str_repeat( 'ef', 32 ) );
+$wfc_re     = $wfc_own->reencrypt( $wfc_stored, 'connection:1:9:token' );
+$wfc_saved3 = array( 's' => $wfc_stored );
+$wfc_rk     = SecretStores::rekey( $wfc_own, array( 'k03' => array( 'context' => 'connection:1:9:token', 'load' => function () use ( &$wfc_saved3 ) { return $wfc_saved3; }, 'save' => function ( $id, $v ) use ( &$wfc_saved3 ) { $wfc_saved3[ $id ] = $v; } ) ) );
+check( 'K-03 an own key without _PREVIOUS still reads secrets stored with the salts key', 'geheim' === $wfc_own->decrypt( $wfc_stored, 'connection:1:9:token' ) );
+check( 'K-03 the salts value is re-encrypted with the own key (readable without salts fallback afterwards)', null !== $wfc_re && 'geheim' === ( new Vault( str_repeat( 'ef', 32 ), 'unrelated' ) )->decrypt( $wfc_re, 'connection:1:9:token' ) && 1 === $wfc_rk['k03']['rekeyed'] );
+check( 'K-03 an explicit previous key replaces the salts fallback', null === ( new Vault( str_repeat( 'ef', 32 ), 'unrelated' ) )->decrypt( $wfc_stored, 'connection:1:9:token' ) );
+check( 'K-03 the salts key itself has no fallback (nothing to re-encrypt)', null === $wfc_salted->reencrypt( $wfc_stored, 'connection:1:9:token' ) );
+
 // ----- P4-3 (final review): entered values in settings errors are escaped (settings_errors() prints HTML) ----------
 if ( ! function_exists( 'add_settings_error' ) ) {
 	function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['wfc_test_settings_errors'][] = array( 'setting' => $setting, 'code' => $code, 'message' => $message, 'type' => $type ); }
