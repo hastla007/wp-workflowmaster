@@ -726,6 +726,24 @@ $a->consumer->capture( $a->adapter, checkin() );
 check( 'C-16 site B sees no event of site A', array() === $b->store->find( array(), 10, 0 ) && 1 === count( $a->store->find( array(), 10, 0 ) ) );
 check( 'C-16 the same event on site B is not a duplicate', Consumer::CAPTURED === $b->consumer->capture( $b->adapter, checkin() ) );
 
+// WF-AUD-K-04: one consumer for the request; after switch_to_blog() the store follows the prefix, so must site.blog_id.
+$pdo     = FakeWpdb::memory();
+$k04_db  = new FakeWpdb( $pdo, 'wp_' );
+$k04_db->create_tables();
+( new FakeWpdb( $pdo, 'wp_3_' ) )->create_tables();
+$k04_blog = 1;
+$k04_s    = site();
+$k04_c    = new Consumer( new WpdbEventStore( $k04_db ), $k04_s->registry, $k04_s->dispatcher, $k04_s->clock, static function () use ( &$k04_blog ): int { return $k04_blog; } );
+$k04_c->capture( $k04_s->adapter, checkin() );
+$k04_db->prefix = 'wp_3_';
+$k04_blog       = 3;
+$k04_r          = $k04_c->capture( $k04_s->adapter, checkin() );
+$k04_row        = ( new WpdbEventStore( $k04_db ) )->find( array(), 10, 0 )[0] ?? array();
+$k04_db->prefix = 'wp_';
+$k04_first      = ( new WpdbEventStore( $k04_db ) )->find( array(), 10, 0 )[0] ?? array();
+check( 'K-04 after switch_to_blog the event names the switched site (row and envelope)', Consumer::CAPTURED === $k04_r && 3 === (int) ( $k04_row['envelope']['site']['blog_id'] ?? 0 ) && 1 === (int) ( $k04_first['envelope']['site']['blog_id'] ?? 0 ) );
+check( 'K-04 the idempotency key is that of the switched site', isset( $k04_row['envelope'] ) && IdempotencyKey::make( 1, 3, 'pass.ticket.checked_in', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'scan-1' ) === $k04_row['envelope']['idempotency_key'] );
+
 require __DIR__ . '/engine-tests.php';
 require __DIR__ . '/security-tests.php';
 require __DIR__ . '/provider-tests.php';

@@ -47,15 +47,25 @@ final class Consumer {
 	/** @var callable(string[]):void */
 	private $on_reject;
 
+	/**
+	 * @param int|\Closure():int $blog_id The site, or a closure read on every capture: after switch_to_blog() the store
+	 *                                   writes into the tables of the switched site, so the envelope must name that
+	 *                                   site too (WF-AUD-K-04).
+	 */
 	public function __construct(
 		private EventStore $store,
 		private AdapterRegistry $adapters,
 		private Dispatcher $dispatcher,
 		private Clock $clock,
-		private int $blog_id,
+		private int|\Closure $blog_id,
 		?callable $on_reject = null
 	) {
 		$this->on_reject = $on_reject ?? static function ( array $codes ): void {};
+	}
+
+	/** The site the event belongs to, read at capture time (WF-AUD-K-04). */
+	private function blog_id(): int {
+		return $this->blog_id instanceof \Closure ? (int) ( $this->blog_id )() : $this->blog_id;
 	}
 
 	/**
@@ -96,7 +106,7 @@ final class Consumer {
 					'core_version'     => $adapter->core_version(),
 					'contract_version' => $adapter->contract_version(),
 				),
-				$this->blog_id,
+				$this->blog_id(),
 				$this->clock,
 				$cause
 			);

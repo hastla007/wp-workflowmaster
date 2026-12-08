@@ -197,7 +197,8 @@ final class Plugin {
 				$this->adapters,
 				$dispatcher,
 				new Clock(),
-				get_current_blog_id(),
+				// Read on every capture: the singleton outlives switch_to_blog(), the tables follow the prefix (K-04).
+				static fn(): int => get_current_blog_id(),
 				array( self::class, 'record_rejection' )
 			);
 			// Also when an add-on wraps the engine (filter above): steps keep giving caused events their causation (C-9).
