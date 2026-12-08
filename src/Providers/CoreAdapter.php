@@ -14,6 +14,7 @@ namespace WorkflowCaptain\Providers;
 
 use WorkflowCaptain\Adapter\Adapter;
 use WorkflowCaptain\Adapter\AdapterRegistry;
+use WorkflowCaptain\Clock;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -28,13 +29,18 @@ abstract class CoreAdapter implements Adapter {
 	/** Provider version in the form X.Y.Z, or "" when the provider is missing. */
 	protected string $version;
 
+	/** Source of the moment a discriminator may contain (status changes, R-7.9); the same time source as occurred_at. */
+	protected Clock $clock;
+
 	/**
 	 * @param callable(Adapter,array):mixed $sink    Receives each event, normally Consumer::capture().
 	 * @param string|null                   $version Raw provider version; null reads it from the running site.
+	 * @param Clock|null                    $clock   Clock of the consumer; null uses the system clock.
 	 */
-	public function __construct( callable $sink, ?string $version = null ) {
+	public function __construct( callable $sink, ?string $version = null, ?Clock $clock = null ) {
 		$this->sink    = $sink;
 		$this->version = self::normalize_version( $version ?? $this->detect_version() );
+		$this->clock   = $clock ?? new Clock();
 	}
 
 	/** Raw version of the running provider, or "" when it is not active. */

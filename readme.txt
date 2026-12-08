@@ -18,7 +18,7 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 
 * stores every event once per site and detects duplicates
 * retries temporary failures on a fixed schedule; failed events can be queued again from the admin
-* prevents loops between workflows (causation chain, depth at most 3)
+* prevents loops between workflows (causation chain, depth 3 by default, adjustable from 1 to 8)
 * offers the interface where adapters from add-ons register
 
 **Workflows**
@@ -35,7 +35,7 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 
 * WordPress: user registered, post published (public post types only). Only IDs and status are passed on, never name, email address, login, title or content.
 * WooCommerce (version 11.2.2 or later, HPOS and legacy order tables): order created, paid, status changed, refunded, cancelled. Status, amounts in the smallest currency unit, currency and IDs are passed on, never addresses, email, names, IP address, customer note or coupon codes. "Order paid" fires only when a payment provider reports the payment: bank transfer, check and cash on delivery never fire it, not even when the order is set to "Processing" by hand. For these payment methods use "status changed" with the condition data.to_status = processing.
-* Schedule: daily, weekly or monthly at a time in the site's time zone. A missed time is caught up at most once.
+* Schedule: daily, weekly or monthly at a time in the time zone of Workflow Captain (setting, empty = the site's time zone). A missed time is caught up at most once.
 * Inbound triggers: an add-on can register triggers with fixed, typed fields. Workflow Captain checks every call again and stores it like any other event. Accepting calls from outside (signed webhooks, n8n) is not part of the free plugin.
 
 **Captain Suite (with Workflow Captain Pro) and custom connectors**
@@ -116,7 +116,7 @@ None. Workflow Captain does not call any external service.
 == Screenshots ==
 
 1. Visual editor: condition with a group ("A and (B or C)"), origin at the node, header with trigger, provider and last run.
-2. Schedule as trigger: weekly, with the next three times in the site's time zone.
+2. Schedule as trigger: weekly, with the next three times in the time zone of Workflow Captain.
 3. Overview: runs of the last 30 days, decisions, errors, worker state, provider status and emergency pause.
 4. Workflows with their last run and the errors of the last 30 days.
 5. Runs with filters by state and period, with paging.

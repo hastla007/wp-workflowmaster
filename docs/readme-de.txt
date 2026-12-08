@@ -19,7 +19,7 @@ Workflow Captain verbindet Ereignisse aus den Plugins der Captain Suite mit Abl�
 
 * speichert jedes Ereignis einmal je Website und erkennt Doppelte
 * wiederholt bei vorübergehenden Fehlern nach einem festen Plan; fehlgeschlagene Ereignisse lassen sich im Admin gezielt erneut einreihen
-* verhindert Schleifen zwischen Abläufen (Kausalkette, Tiefe höchstens 3)
+* verhindert Schleifen zwischen Abläufen (Kausalkette, Tiefe ab Werk 3, einstellbar von 1 bis 8)
 * bietet die Schnittstelle, an der sich Adapter aus Add-ons anmelden
 
 **Workflows**
@@ -36,7 +36,7 @@ Workflow Captain verbindet Ereignisse aus den Plugins der Captain Suite mit Abl�
 
 * WordPress: Benutzer registriert, Beitrag veröffentlicht (nur öffentliche Inhaltstypen). Übergeben werden Kennungen und Status, nie Name, E-Mail-Adresse, Login, Titel oder Inhalt.
 * WooCommerce (ab Version 11.2.2, HPOS und klassische Bestelltabellen): Bestellung angelegt, bezahlt, Statuswechsel, erstattet, storniert. Übergeben werden Status, Beträge in kleinster Einheit, Währung und Kennungen, nie Adressen, E-Mail, Namen, IP-Adresse, Kundennotiz oder Gutscheincodes. „Bestellung bezahlt“ löst nur aus, wenn ein Zahlungsanbieter die Zahlung meldet: Überweisung, Scheck und Nachnahme lösen es nie aus, auch nicht beim manuellen Wechsel auf „In Bearbeitung“. Für diese Zahlarten den „Statuswechsel“ mit der Bedingung data.to_status = processing verwenden.
-* Zeitplan: täglich, wöchentlich oder monatlich zu einer Uhrzeit in der Zeitzone der Website. Ein verpasster Termin wird höchstens einmal nachgeholt.
+* Zeitplan: täglich, wöchentlich oder monatlich zu einer Uhrzeit in der Zeitzone von Workflow Captain (Einstellung, leer = Zeitzone der Website). Ein verpasster Termin wird höchstens einmal nachgeholt.
 * Eingehende Auslöser: Ein Add-on kann Auslöser mit festen, typisierten Feldern anmelden. Workflow Captain prüft jeden Aufruf noch einmal und speichert ihn wie jedes andere Ereignis. Die Annahme von außen (signierte Webhooks, n8n) gehört nicht zum kostenlosen Plugin.
 
 **Captain Suite (mit Workflow Captain Pro) und eigene Connectoren**
@@ -115,7 +115,7 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 == Screenshots ==
 
 1. Visueller Editor: Bedingung mit Gruppe („A und (B oder C)“), Herkunft am Knoten, Kopfzeile mit Auslöser, Provider und letztem Lauf.
-2. Zeitplan als Auslöser: wöchentlich, mit den nächsten drei Terminen in der Zeitzone der Website.
+2. Zeitplan als Auslöser: wöchentlich, mit den nächsten drei Terminen in der Zeitzone von Workflow Captain.
 3. Übersicht: Läufe der letzten 30 Tage, Entscheidungen, Fehler, Zustand des Workers, Providerstatus und Notfallpause.
 4. Workflows mit letztem Lauf und den Fehlern der letzten 30 Tage.
 5. Läufe mit Filtern nach Zustand und Zeitraum und mit Blättern.
