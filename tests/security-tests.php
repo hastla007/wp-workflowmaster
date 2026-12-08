@@ -43,6 +43,14 @@ check( 'SEC-01 exception is bound to the port', $deny( 'http://n8n.lan:8080/', '
 check( 'SEC-01 exception is bound to the host', $deny( 'http://127.0.0.1:5678/', 'exception_not_for_this_target', $ex ) );
 check( 'SEC-01 exception is bound to the CIDR', $deny( 'http://n8n.lan:5678/', 'address_outside_exception', array( 'cidr' => array( '10.0.0.0/8' ) ) + $ex ) );
 check( 'SEC-01 metadata stays blocked with an exception', $deny( 'http://169.254.169.254:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '169.254.169.254', 'port' => 80, 'cidr' => array( '0.0.0.0/0' ) ) ) );
+// WF-AUD-K-10: NAT64 for local use, and IPv4 addresses embedded in NAT64, 6to4, Teredo and IPv4-compatible IPv6.
+check( 'K-10 NAT64 local-use prefix 64:ff9b:1::/48 is not public', $deny( 'https://[64:ff9b:1::1]/', 'private_address' ) );
+check( 'K-10 metadata through NAT64 is refused as metadata, also with an exception', $deny( 'https://[64:ff9b::a9fe:a9fe]/', 'metadata_address' ) && $deny( 'http://[64:ff9b::a9fe:a9fe]:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '64:ff9b::a9fe:a9fe', 'port' => 80, 'cidr' => array( '::/0' ) ) ) );
+check( 'K-10 metadata through the local NAT64 prefix (/48 and /96 layout) stays blocked with an exception', $deny( 'http://[64:ff9b:1:a9fe:a9:fe00::]:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '64:ff9b:1:a9fe:a9:fe00::', 'port' => 80, 'cidr' => array( '::/0' ) ) ) && $deny( 'http://[64:ff9b:1::a9fe:a9fe]:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '64:ff9b:1::a9fe:a9fe', 'port' => 80, 'cidr' => array( '::/0' ) ) ) );
+check( 'K-10 6to4 with a metadata or private IPv4 refused, with a public one allowed', $deny( 'https://[2002:a9fe:a9fe::1]/', 'metadata_address' ) && $deny( 'https://[2002:7f00:1::1]/', 'private_address' ) && $policy->check( 'https://[2002:5db8:d822::1]/' )['ok'] );
+check( 'K-10 Teredo with an obscured private client refused', $deny( 'https://[2001:0:5db8:d822::80ff:fefe]/', 'private_address' ) && $deny( 'https://[2001:0:5db8:d822:0:0:5601:5601]/', 'metadata_address' ) );
+check( 'K-10 IPv4-compatible IPv6 carrying loopback refused', $deny( 'https://[::7f00:1]/', 'private_address' ) );
+check( 'K-10 embedded IPv4 read correctly', array( '169.254.169.254' ) === OutboundPolicy::embedded_ipv4( '64:ff9b::a9fe:a9fe' ) && array( '93.184.216.34' ) === OutboundPolicy::embedded_ipv4( '2002:5db8:d822::1' ) && array( '93.184.216.34', '127.0.1.1' ) === OutboundPolicy::embedded_ipv4( '2001:0:5db8:d822::80ff:fefe' ) && array() === OutboundPolicy::embedded_ipv4( '2606:4700::6810:84e5' ) && array() === OutboundPolicy::embedded_ipv4( '10.0.0.1' ) );
 check( 'SEC-01 CIDR match IPv6', OutboundPolicy::in_cidr( 'fe80::1', 'fe80::/10' ) && ! OutboundPolicy::in_cidr( '2001:db9::1', '2001:db8::/32' ) );
 check( 'SEC-01 checked IPs are returned for pinning', array( '93.184.216.34' ) === $policy->check( 'https://hooks.example.com/' )['ips'] );
 

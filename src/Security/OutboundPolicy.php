@@ -39,6 +39,7 @@ final class OutboundPolicy {
 		'::/128',
 		'::1/128',
 		'64:ff9b::/96',
+		'64:ff9b:1::/48', // NAT64 for local use (RFC 8215), WF-AUD-K-10.
 		'100::/64',
 		'2001:db8::/32',
 		'fc00::/7',
@@ -84,10 +85,13 @@ final class OutboundPolicy {
 			return self::deny( 'unresolvable' );
 		}
 		foreach ( $ips as $ip ) {
-			if ( self::in_any( $ip, self::METADATA ) ) {
+			// An IPv6 address that carries an IPv4 one (NAT64, 6to4, Teredo, IPv4-compatible) is judged by both: through
+			// a translator, 64:ff9b::a9fe:a9fe reaches 169.254.169.254 (WF-AUD-K-10).
+			$judged = array_merge( array( $ip ), self::embedded_ipv4( $ip ) );
+			if ( array() !== array_filter( $judged, static fn( $one ) => self::in_any( $one, self::METADATA ) ) ) {
 				return self::deny( 'metadata_address' );
 			}
-			$public = ! self::in_any( $ip, self::NON_PUBLIC );
+			$public = array() === array_filter( $judged, static fn( $one ) => self::in_any( $one, self::NON_PUBLIC ) );
 			if ( ! $public ) {
 				if ( ! $private ) {
 					return self::deny( 'private_address' );
@@ -150,6 +154,36 @@ final class OutboundPolicy {
 		}
 		$value += $last;
 		return long2ip( (int) $value );
+	}
+
+	/**
+	 * IPv4 addresses carried inside an IPv6 address (WF-AUD-K-10): NAT64 64:ff9b::/96 (RFC 6052) and 64:ff9b:1::/48
+	 * (RFC 8215; the layouts of a /48 and of a /96 prefix inside it), 6to4 2002::/16 (RFC 3056), Teredo 2001::/32
+	 * (server and the obscured client, RFC 4380) and IPv4-compatible ::a.b.c.d. Empty for anything else.
+	 *
+	 * @return string[]
+	 */
+	public static function embedded_ipv4( string $ip ): array {
+		$b = false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ? false : inet_pton( $ip );
+		if ( false === $b || 16 !== strlen( $b ) ) {
+			return array();
+		}
+		$v4  = static fn( string $bytes ): string => (string) inet_ntop( $bytes );
+		$out = array();
+		if ( self::in_cidr( $ip, '64:ff9b::/96' ) ) {
+			$out[] = $v4( substr( $b, 12, 4 ) );
+		} elseif ( self::in_cidr( $ip, '64:ff9b:1::/48' ) ) {
+			$out[] = $v4( substr( $b, 6, 2 ) . substr( $b, 9, 2 ) ); // RFC 6052 /48: bits 64 to 71 are the zero "u" octet.
+			$out[] = $v4( substr( $b, 12, 4 ) );
+		} elseif ( self::in_cidr( $ip, '2002::/16' ) ) {
+			$out[] = $v4( substr( $b, 2, 4 ) );
+		} elseif ( self::in_cidr( $ip, '2001::/32' ) ) {
+			$out[] = $v4( substr( $b, 4, 4 ) );
+			$out[] = $v4( substr( $b, 12, 4 ) ^ "\xff\xff\xff\xff" );
+		} elseif ( self::in_cidr( $ip, '::/96' ) && ! in_array( $ip, array( '::', '::1' ), true ) ) {
+			$out[] = $v4( substr( $b, 12, 4 ) );
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	public static function in_cidr( string $ip, string $cidr ): bool {
