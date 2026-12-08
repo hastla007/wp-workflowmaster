@@ -144,7 +144,34 @@ final class Install {
 		}
 	}
 
-	public static function deactivate(): void {
+	/**
+	 * Clears the worker plan and the daily maintenance; when network-deactivated on every site of the network, like
+	 * activate() (WF-AUD-K-06). Before, the other sites kept both plans (with Action Scheduler a failed action a minute).
+	 *
+	 * @param bool $network_wide Passed by WordPress to the deactivation hook.
+	 */
+	public static function deactivate( $network_wide = false ): void {
+		if ( function_exists( 'is_multisite' ) && is_multisite() && $network_wide ) {
+			foreach ( get_sites(
+				array(
+					'fields' => 'ids',
+					'number' => 0,
+				)
+			) as $blog_id ) {
+				switch_to_blog( (int) $blog_id );
+				try {
+					self::deactivate_site();
+				} finally {
+					restore_current_blog();
+				}
+			}
+			return;
+		}
+		self::deactivate_site();
+	}
+
+	/** The plans of the current site. */
+	public static function deactivate_site(): void {
 		Scheduler::clear();
 		wp_clear_scheduled_hook( self::CRON_DAILY );
 	}
@@ -493,7 +520,7 @@ final class Install {
 	public static function uninstall_site(): void {
 		if ( ! self::remove_data_wanted() ) {
 			// Keep tables, options and capabilities (E-S6); only the worker plan goes with the plugin.
-			self::deactivate();
+			self::deactivate_site();
 			return;
 		}
 		global $wpdb;
@@ -518,6 +545,6 @@ final class Install {
 				$role->remove_cap( $cap );
 			}
 		}
-		self::deactivate();
+		self::deactivate_site();
 	}
 }

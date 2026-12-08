@@ -18,7 +18,7 @@ require_once __DIR__ . '/src/Engine/EngineStore.php';
 require_once __DIR__ . '/src/Engine/WpdbEngineStore.php';
 require_once __DIR__ . '/src/Install.php';
 require_once __DIR__ . '/src/Migrator.php';
-// Install::uninstall_site() ends with deactivate(), which clears the worker plan; the plugin's autoloader is not loaded here.
+// Install::uninstall_site() ends with deactivate_site(), which clears the worker plan; the plugin's autoloader is not loaded here.
 require_once __DIR__ . '/src/Scheduler.php';
 
 if ( is_multisite() ) {

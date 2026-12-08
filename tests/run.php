@@ -257,6 +257,38 @@ $wfc_log2 = json_decode( (string) end( $wfc_out2 ), true );
 $wfc_cut  = is_array( $wfc_log2 ) ? array_search( '--', $wfc_log2, true ) : false;
 check( 'WF-MS new site while network-active: tables, schema option, caps and worker plan on that site; nothing when not network-active', 0 === $wfc_code2 && false !== $wfc_cut && in_array( 'table:wp_7_workflow_captain_events', $wfc_log2, true ) && in_array( 'option:workflow_captain_db_version@7', $wfc_log2, true ) && in_array( 'cap:manage_workflow_captain', $wfc_log2, true ) && in_array( 'cron:workflow_captain_daily_maintenance@7', $wfc_log2, true ) && count( $wfc_log2 ) - 1 === $wfc_cut && str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/workflow-captain.php' ), "add_action( 'wp_initialize_site', array( '\\WorkflowCaptain\\Install', 'initialize_site' )" ) );
 
+// WF-AUD-K-06: network-wide deactivation clears worker plan and maintenance on every site, a single one only its own.
+$wfc_k06 = sys_get_temp_dir() . '/wfc-netdeact-' . bin2hex( random_bytes( 4 ) ) . '.php';
+file_put_contents(
+	$wfc_k06,
+	'<?php
+define( "ABSPATH", "/" );
+spl_autoload_register( static function ( $c ) { $f = ' . var_export( dirname( __DIR__ ) . '/src/', true ) . ' . str_replace( "\\\\", "/", substr( $c, 16 ) ) . ".php"; if ( str_starts_with( $c, "WorkflowCaptain\\\\" ) && is_readable( $f ) ) { require_once $f; } } );
+$GLOBALS["log"] = array(); $GLOBALS["blog"] = 1;
+function is_multisite() { return true; }
+function get_sites( $a ) { return array( 1, 2, 5 ); }
+function switch_to_blog( $id ) { $GLOBALS["blog"] = $id; }
+function restore_current_blog() { $GLOBALS["blog"] = 1; }
+function wp_clear_scheduled_hook( $h ) { $GLOBALS["log"][] = $h . "@" . $GLOBALS["blog"]; return 0; }
+function as_unschedule_all_actions( $h, $a = array(), $g = "" ) { $GLOBALS["log"][] = "as:" . $h . "@" . $GLOBALS["blog"]; }
+\\WorkflowCaptain\\Install::deactivate( true );
+$GLOBALS["log"][] = "--";
+\\WorkflowCaptain\\Install::deactivate( false );
+echo json_encode( $GLOBALS["log"] );
+'
+);
+exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $wfc_k06 ) . ' 2>&1', $wfc_out6, $wfc_code6 );
+unlink( $wfc_k06 );
+$wfc_log6 = json_decode( (string) end( $wfc_out6 ), true );
+$wfc_cut6 = is_array( $wfc_log6 ) ? array_search( '--', $wfc_log6, true ) : false;
+$wfc_net6 = false === $wfc_cut6 ? array() : array_slice( $wfc_log6, 0, $wfc_cut6 );
+check(
+	'K-06 network-wide deactivation clears worker (WP-Cron and Action Scheduler) and maintenance on every site; single deactivation only the current one' . ( 0 === $wfc_code6 ? '' : ': ' . implode( ' ', $wfc_out6 ) ),
+	0 === $wfc_code6 && array() === array_diff( array( 'workflow_captain_process_events@2', 'as:workflow_captain_process_events@5', 'workflow_captain_daily_maintenance@5', 'workflow_captain_daily_maintenance@1' ), $wfc_net6 ) && 9 === count( $wfc_net6 )
+	&& array( 'workflow_captain_process_events@1', 'as:workflow_captain_process_events@1', 'workflow_captain_daily_maintenance@1' ) === array_slice( $wfc_log6, $wfc_cut6 + 1 )
+	&& str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/workflow-captain.php' ), "register_deactivation_hook( __FILE__, array( '\\WorkflowCaptain\\Install', 'deactivate' ) );" )
+);
+
 // WF-CORE-07: "wp workflow-captain migrate" reports what the upgrade did, although boot() already ran it while WP-CLI
 // loaded the plugin. Found in the E2E third run (docs/E2E-RESULTS.md): a resumed upgrade (stale lock) and the upgrade
 // from an older schema were done silently; migrate only said "Schema 4 in place".
