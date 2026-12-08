@@ -29,7 +29,7 @@ Ein variables WooCommerce-Produkt mit drei Varianten (so auch das Beispiel in wp
 |---|---|
 | Name | Workflow Captain Pro (Text der Produktseite: **Entscheidung offen**) |
 | Typ | variables Produkt, virtuell (kein Versand) |
-| SKU | `WCP` (Vorschlag) |
+| SKU | `WCP` (bestätigt 08.12.2026) |
 | Eigenschaft für Varianten | „Tarif“ mit Single, Business, Agency |
 | Status | Entwurf, bis Workflow Captain Pro veröffentlicht ist |
 
@@ -59,6 +59,19 @@ Hinweise zu den Rechten:
 - Die lokale Kopie von wp-license (`ec9220d`) hat in `catalogs/workflow-captain-pro.json` nur sechs Schlüssel; die Spezifikation nennt den Stand `f0c8a41` mit allen neun. Im Shop muss eine wp-license-Version mit dem neueren Katalog laufen, sonst fehlen `workflow.custom_connectors`, `workflow.multisite_network` und `workflow.branding` als Bezeichnungen (die Lizenz bekommt sie trotzdem, die Katalog-CSV nimmt jeden gültigen Schlüssel an).
 - `workflow.branding` ist vorgemerkt (E-S8). Ob es beim Start schon in den Tarifen steht oder erst mit der Funktion: **Entscheidung offen**. Ein Recht ohne gebaute Funktion schaltet nichts frei.
 
+## Entscheidungen der Inhaberin vom 08.12.2026 („alles wie empfohlen“, über die Koordination)
+
+- **Shop:** zuerst auf einer Staging-Kopie des Shops anlegen (Abschnitt 5 und Skript aus Abschnitt 7), live erst zusammen mit dem Release von Workflow Captain Pro.
+- **Staging:** eigene HTTPS-Subdomain mit Let's-Encrypt-Zertifikat; dort auch der Update-Download-Lauf gegen den echten Shop (`bin/e2e/https-update.sh`, siehe [`E2E-RESULTS.md`](E2E-RESULTS.md)).
+- **Support:** zum Start nur „Standard, Antwort in 2 Werktagen“; Priority erst bei gesicherter Kapazität. Folge für den Tarif Agency, der laut wp-license `support_level: priority` trägt: siehe offene Frage unten.
+- **Geld-zurück-Garantie:** der Vorschlag „14 Tage Geld zurück, Verlängerungen ausgenommen“ gilt; der Wortlaut bleibt **Entwurf bis zur Rechtsprüfung** ([`RECHTSPRUEFUNG.md`](RECHTSPRUEFUNG.md)).
+- **Rechts- und Steuertexte** (Widerruf, Checkout-Hinweise, Steuer nach Abschnitt 6) bleiben Entwurf bis zur externen Prüfung.
+- **SKUs:** der Vorschlag `WCP`, `WCP-SINGLE`, `WCP-BUSINESS`, `WCP-AGENCY` gilt.
+- **Einführungsrabatt:** falls es einen gibt, gilt er auch für die Verlängerung (Vorschlag aus `TARIFE.md`).
+- **n8n Cloud:** die Inhaberin legt das Testkonto selbst an; Zugangsdaten nur über Umgebungsvariablen beim Lauf, nie im Repository oder Chat (Checkliste in [`n8n/README.md`](n8n/README.md)).
+
+Punkte aus diesem Entwurf, zu denen bisher **keine Empfehlung** formuliert war (die Entscheidung „wie empfohlen“ deckt sie deshalb nicht ab; Empfehlungen sind der Koordination zur Bestätigung geschickt): Freigabe der einzelnen Rechte zum Verkauf, `workflow.branding` zum Start, Tarifwechsel, ob es überhaupt einen Einführungsrabatt gibt, Texte der Produktseite, Support-Stufe des Tarifs Agency.
+
 ## 3. Verlängerung, Ende und Erstattung (Verhalten von wp-license, Stand Code)
 
 So verhält sich der Lizenzserver heute (wp-license `docs/RENEWALS.md`, „implemented, not yet verified in a shop“); nichts davon ist für dieses Produkt eigens einzustellen:
@@ -68,19 +81,19 @@ So verhält sich der Lizenzserver heute (wp-license `docs/RENEWALS.md`, „imple
 - **Lizenz endet** (nicht verlängert): Spezifikation 10.3 – Automationen mit Pro werden pausiert, nichts wird gelöscht, nach der Verlängerung gibt der Betreiber pausierte Läufe frei (R-10.4 bis R-10.8).
 - **Erstattung:** Eine volle Erstattung der Kaufbestellung nimmt die Lizenz der Bestellung zurück (wp-license `RENEWALS.md`, „Refunds and disputes“; im Suite-Lauf geprüft: g17 „refund of the purchase revokes the license“, g18 Pro danach ohne Zugriff, [`E2E-SUITE.md`](E2E-SUITE.md)). Eine volle Erstattung einer Verlängerungsbestellung nimmt die bezahlte Periode zurück; eine Teilerstattung ändert die Laufzeit nicht.
 
-**Entscheidung offen:**
+**Entscheidungen (Stand 08.12.2026, siehe oben):**
 
-- Geld-zurück-Garantie: „14 Tage Geld zurück, Verlängerungen ausgenommen“ ist nur ein **Vorschlag** (captain-pro `TARIFE.md`, E1, nicht bestätigt). Ob und wie lange, entscheidet die Inhaberin; der Wortlaut gehört in die Rechtsprüfung ([`RECHTSPRUEFUNG.md`](RECHTSPRUEFUNG.md)).
+- Geld-zurück-Garantie: „14 Tage Geld zurück, Verlängerungen ausgenommen“ (captain-pro `TARIFE.md`, E1) ist am 08.12.2026 bestätigt; der Wortlaut gehört in die Rechtsprüfung ([`RECHTSPRUEFUNG.md`](RECHTSPRUEFUNG.md)).
 - Widerrufsrecht bei digitalen Inhalten (Zustimmung zum vorzeitigen Beginn, Texte im Checkout): Rechtsprüfung, nicht hier.
 - Tarifwechsel (z. B. Single → Business während der Laufzeit) anbieten oder nicht; wp-license kann Tarifwechsel (`PlanChange`), für dieses Produkt ist nichts festgelegt.
-- Einführungsrabatt: der Vorschlag in `TARIFE.md` sagt „wenn, dann auch für die Verlängerung“; nicht entschieden.
+- Einführungsrabatt: der Vorschlag in `TARIFE.md` sagt „wenn, dann auch für die Verlängerung“; so bestätigt am 08.12.2026. Ob es einen Rabatt gibt, ist offen.
 
 ## 4. Was sonst noch offen ist
 
 - Texte der Produktseite und der Tarife (Name, Kurzbeschreibung, Funktionsliste); Bilder.
-- SKUs (`WCP`, `WCP-SINGLE`, `WCP-BUSINESS`, `WCP-AGENCY` sind ein Vorschlag).
-- Reaktionszeiten für `standard` und `priority`: erst nach Einrichtung der Supportkapazität veröffentlichen (`TODO.md`, Punkt „Supportkapazität“).
-- Zeitpunkt der Veröffentlichung (Produktstatus „Veröffentlicht“) nach der Freigabe von Workflow Captain Pro.
+- ~~SKUs~~: am 08.12.2026 wie vorgeschlagen bestätigt (`WCP`, `WCP-SINGLE`, `WCP-BUSINESS`, `WCP-AGENCY`).
+- Reaktionszeiten: am 08.12.2026 entschieden, zum Start nur `standard` mit Antwort in 2 Werktagen; offen ist die Support-Stufe des Tarifs Agency (`priority` laut wp-license).
+- Zeitpunkt der Veröffentlichung: am 08.12.2026 entschieden, zuerst Staging, live mit dem Release von Workflow Captain Pro.
 - Lauf gegen ein Stripe-Testkonto (automatische Verlängerung, Erstattung) steht in wp-license noch aus (dort T-02/T-12).
 
 ## 5. Ablauf im Shop (Handarbeit, ca. 15 Min.)
