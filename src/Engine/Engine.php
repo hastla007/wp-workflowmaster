@@ -37,6 +37,26 @@ final class Engine implements Dispatcher {
 	/** Global emergency pause (WF-SET-11): no step runs while it is set. */
 	private bool $paused = false;
 
+	/**
+	 * Published versions read during one process() call, by ID (WF-AUD-O-09). Versions are immutable, so a cached
+	 * entry is never stale; the cache starts empty in every call.
+	 *
+	 * @var array<int,array<string,mixed>|null>
+	 */
+	private array $versions = array();
+
+	/** States a run may have when the worker writes a state that keeps it open (WF-AUD-K-02). */
+	const FROM_RUNNING = array( EngineStore::RUN_RUNNING );
+
+	/**
+	 * States a run may have when the worker ends it: also a run held for a decision while its last step ran (archiving
+	 * a paused workflow), never a cancelled one (WF-AUD-K-02).
+	 */
+	const FROM_OPEN = array( EngineStore::RUN_RUNNING, EngineStore::RUN_ACTION_REQUIRED );
+
+	/** Step states that keep a step open; a step of a run cancelled meanwhile ends as cancelled instead (WF-AUD-K-02). */
+	const OPEN_STEP_STATES = array( EngineStore::STEP_QUEUED, EngineStore::STEP_RETRY_WAIT, EngineStore::STEP_WAITING, EngineStore::STEP_ACTION_REQUIRED, EngineStore::STEP_PAUSED );
+
 	/** Limits of konzept 15.3 "Parallelität und Reihenfolge"; start values, adjustable in the settings. */
 	private array $limits = array(
 		'site'     => 5,
@@ -255,6 +275,8 @@ final class Engine implements Dispatcher {
 		if ( $this->paused ) {
 			return 0;
 		}
+		$this->versions = array();
+
 		$owner   = Uuid::v4();
 		$handled = 0;
 		$per_wf  = array();
@@ -323,12 +345,15 @@ final class Engine implements Dispatcher {
 			return;
 		}
 		if ( EngineStore::RUN_WAITING === $run['state'] ) {
-			// The waiting step is due again (its time has passed): the run continues.
-			$this->run_state( $run, EngineStore::RUN_RUNNING, null );
+			// The waiting step is due again (its time has passed): the run continues, unless it was cancelled just now.
+			if ( ! $this->run_state( $run, EngineStore::RUN_RUNNING, null, array( EngineStore::RUN_WAITING ) ) && $this->cancelled( (int) $run['id'] ) ) {
+				$this->finish( $step, $owner, EngineStore::STEP_CANCELLED );
+				return;
+			}
 			$run['state'] = EngineStore::RUN_RUNNING;
 		}
 		$foreign = ForeignRuns::is_foreign( $run );
-		$version = $foreign ? $this->foreign->version( $run ) : $this->store->get_version( (int) $run['version_id'] );
+		$version = $foreign ? $this->foreign->version( $run ) : $this->version( (int) $run['version_id'] );
 		if ( $foreign && null === $version ) {
 			// The definition is not available here (add-on inactive, workflow gone): pause, never guess (R-17.4).
 			$this->stop( $step, $owner, $run, EngineStore::STEP_PAUSED, EngineStore::RUN_PAUSED, ForeignRuns::UNAVAILABLE, $attempts );
@@ -346,14 +371,15 @@ final class Engine implements Dispatcher {
 		try {
 			switch ( $node['type'] ) {
 				case 'end':
-					$this->finish( $step, $owner, EngineStore::STEP_SUCCEEDED, array( 'attempts' => $attempts ) );
-					$this->run_state( $run, EngineStore::RUN_SUCCEEDED, null );
+					if ( $this->finish( $step, $owner, EngineStore::STEP_SUCCEEDED, array( 'attempts' => $attempts ) ) ) {
+						$this->run_state( $run, EngineStore::RUN_SUCCEEDED, null, self::FROM_OPEN );
+					}
 					return;
 
 				case 'condition':
 					$outcome = Conditions::evaluate( (array) ( $node['rules'] ?? array() ), $envelope, (string) ( $node['missing'] ?? 'false' ) );
 					if ( Conditions::STOP === $outcome ) {
-						$this->finish(
+						$done = $this->finish(
 							$step,
 							$owner,
 							EngineStore::STEP_SUCCEEDED,
@@ -362,7 +388,9 @@ final class Engine implements Dispatcher {
 								'result'   => array( 'outcome' => 'stop' ),
 							)
 						);
-						$this->run_state( $run, EngineStore::RUN_STOPPED, 'condition_field_missing' );
+						if ( $done ) {
+							$this->run_state( $run, EngineStore::RUN_STOPPED, 'condition_field_missing', self::FROM_OPEN );
+						}
 						return;
 					}
 					if ( Conditions::ERROR === $outcome ) {
@@ -391,7 +419,7 @@ final class Engine implements Dispatcher {
 			// The action waits for something outside the run: nothing happened. No lease, no attempt, no side effect.
 			if ( ForeignRuns::is_foreign( $run ) ) {
 				// A run of another site cannot be woken here (the add-on that resumes it lives on the source site).
-				$this->finish(
+				$done = $this->finish(
 					$step,
 					$owner,
 					EngineStore::STEP_PAUSED,
@@ -401,11 +429,13 @@ final class Engine implements Dispatcher {
 						'last_error' => 'suspend_not_network_safe',
 					)
 				);
-				$this->run_state( $run, EngineStore::RUN_PAUSED, 'suspend_not_network_safe' );
+				if ( $done ) {
+					$this->run_state( $run, EngineStore::RUN_PAUSED, 'suspend_not_network_safe', self::FROM_RUNNING );
+				}
 				return;
 			}
 			$reason = self::code( $s->reason );
-			$this->finish(
+			$done   = $this->finish(
 				$step,
 				$owner,
 				EngineStore::STEP_WAITING,
@@ -420,11 +450,13 @@ final class Engine implements Dispatcher {
 					),
 				)
 			);
-			$this->run_state( $run, EngineStore::RUN_WAITING, $reason );
+			if ( $done ) {
+				$this->run_state( $run, EngineStore::RUN_WAITING, $reason, self::FROM_RUNNING );
+			}
 		} catch ( Halt $h ) {
 			// The action ends the run regularly here: the step succeeded, no further step (like a condition "stop").
 			$reason = self::code( $h->reason );
-			$this->finish(
+			$done   = $this->finish(
 				$step,
 				$owner,
 				EngineStore::STEP_SUCCEEDED,
@@ -435,7 +467,9 @@ final class Engine implements Dispatcher {
 					'result'     => array( 'halted' => $reason ) + self::redact( $h->result ),
 				)
 			);
-			$this->run_state( $run, EngineStore::RUN_STOPPED, $reason );
+			if ( $done ) {
+				$this->run_state( $run, EngineStore::RUN_STOPPED, $reason, self::FROM_OPEN );
+			}
 		} catch ( Deferred $d ) {
 			// Not yet (sending window, daily limit; SET-WC-07/-08): nothing happened. Back to the queue until the
 			// window opens, without counting an attempt; the reason and time are visible in the step log.
@@ -484,8 +518,9 @@ final class Engine implements Dispatcher {
 				'due_at'     => $this->clock->mysql( $this->clock->now() + $delay ),
 				'last_error' => self::code( $reason ),
 			);
-			if ( $e instanceof TransientFailure ) {
-				$change['effect'] = EngineStore::EFFECT_NONE; // The action said nothing happened.
+			if ( $e instanceof TransientFailure && EngineStore::EFFECT_STARTED === ( $fresh['effect'] ?? '' ) ) {
+				// The action said nothing happened. A booked "done" stays (WF-AUD-K-01): that side effect is never repeated.
+				$change['effect'] = EngineStore::EFFECT_NONE;
 			}
 			$this->finish( $step, $owner, EngineStore::STEP_RETRY_WAIT, $change );
 		}
@@ -534,8 +569,8 @@ final class Engine implements Dispatcher {
 				$this->stop( $step, $owner, $run, EngineStore::STEP_ACTION_REQUIRED, EngineStore::RUN_ACTION_REQUIRED, 'unclear_outcome', $attempts );
 				return;
 			}
-			if ( ! $action->idempotent() ) {
-				$this->store->set_effect( (int) $step['id'], $owner, EngineStore::EFFECT_STARTED, $this->clock->mysql() );
+			if ( ! $action->idempotent() && ! $this->store->set_effect( (int) $step['id'], $owner, EngineStore::EFFECT_STARTED, $this->clock->mysql() ) ) {
+				return; // WF-AUD-K-08: the lease is gone (another worker holds the step): never run the action without it.
 			}
 			// The mode of the run, not of this moment: a test run stays a test run to its end (final review P2-4).
 			$mode    = \WorkflowCaptain\TestMode::of_run( (array) $run['context'] );
@@ -555,11 +590,48 @@ final class Engine implements Dispatcher {
 			if ( ! empty( $this->limits['detailed'] ) && is_array( $result ) ) {
 				$result['ms'] = (int) round( ( microtime( true ) - $started ) * 1000 ); // SET-WC-21: duration of the action.
 			}
-			$this->store->set_effect( (int) $step['id'], $owner, EngineStore::EFFECT_DONE, $this->clock->mysql() );
+			if ( ! $this->store->set_effect( (int) $step['id'], $owner, EngineStore::EFFECT_DONE, $this->clock->mysql() ) ) {
+				// WF-AUD-K-08: the lease ran out during the action and another worker took the step over (unclear
+				// outcome): it decides; this worker writes nothing more.
+				return;
+			}
+			if ( $this->cancelled( (int) $run['id'] ) ) {
+				// WF-AUD-K-02: the run was cancelled while the action ran: the action is done, nothing follows.
+				$this->finish(
+					$step,
+					$owner,
+					EngineStore::STEP_CANCELLED,
+					array(
+						'attempts' => $attempts,
+						'result'   => self::redact( (array) $result ),
+					)
+				);
+				return;
+			}
 		} else {
 			$result = (array) ( $step['result'] ?? array() ); // Done before a crash: book it, do not repeat it.
 		}
-		$this->advance( $step, $owner, $run, $version, $node, null, $this->clock->mysql(), self::redact( (array) $result ), $attempts );
+		$result = self::redact( (array) $result );
+		try {
+			$this->advance( $step, $owner, $run, $version, $node, null, $this->clock->mysql(), $result, $attempts );
+		} catch ( \Throwable $e ) {
+			// WF-AUD-K-01: the action is done and booked; only the next step could not be created. The step keeps its
+			// effect and result and retries the bookkeeping later; the action itself never runs again.
+			$reason = self::code( $e instanceof TransientFailure ? $e->reason : 'exception:' . ( new \ReflectionClass( $e ) )->getShortName() );
+			$delay  = RetryPlan::delay( $attempts );
+			$change = array(
+				'attempts'   => $attempts,
+				'last_error' => $reason,
+				'result'     => $result,
+			);
+			if ( null === $delay ) {
+				if ( $this->finish( $step, $owner, EngineStore::STEP_ACTION_REQUIRED, $change ) ) {
+					$this->run_state( $run, EngineStore::RUN_ACTION_REQUIRED, $reason, self::FROM_RUNNING );
+				}
+				return;
+			}
+			$this->finish( $step, $owner, EngineStore::STEP_RETRY_WAIT, $change + array( 'due_at' => $this->clock->mysql( $this->clock->now() + $delay ) ) );
+		}
 	}
 
 	/** Creates the next step first, then closes this one, so a crash in between loses nothing. */
@@ -569,7 +641,7 @@ final class Engine implements Dispatcher {
 			$key = ForeignRuns::is_foreign( $run ) ? ForeignRuns::step_key( (string) $run['event_key'], $next ) : self::step_key( $version, $run['context'], $next );
 			$this->store->ensure_step( (int) $run['id'], $next, $key, $due, $this->clock->mysql() );
 		}
-		$this->finish(
+		$done = $this->finish(
 			$step,
 			$owner,
 			EngineStore::STEP_SUCCEEDED,
@@ -579,13 +651,13 @@ final class Engine implements Dispatcher {
 				'last_error' => null,
 			)
 		);
-		if ( null === $next ) {
-			$this->run_state( $run, EngineStore::RUN_SUCCEEDED, null );
+		if ( $done && null === $next ) {
+			$this->run_state( $run, EngineStore::RUN_SUCCEEDED, null, self::FROM_OPEN );
 		}
 	}
 
 	private function stop( array $step, string $owner, array $run, string $step_state, string $run_state, string $reason, int $attempts ): void {
-		$this->finish(
+		$done = $this->finish(
 			$step,
 			$owner,
 			$step_state,
@@ -594,19 +666,52 @@ final class Engine implements Dispatcher {
 				'last_error' => $reason,
 			)
 		);
-		$this->run_state( $run, $run_state, $reason );
-	}
-
-	/** Sets the state of a run; a run from another site is also reported to the observer (R-17.6). */
-	private function run_state( array $run, string $state, ?string $reason ): void {
-		$this->store->set_run_state( (int) $run['id'], $state, $reason, $this->clock->mysql() );
-		if ( ForeignRuns::is_foreign( $run ) ) {
-			$this->foreign->observe( $run, $state, $reason );
+		if ( $done ) {
+			$this->run_state( $run, $run_state, $reason, self::FROM_RUNNING );
 		}
 	}
 
-	private function finish( array $step, string $owner, string $state, array $change = array() ): void {
-		$this->store->finish_step( (int) $step['id'], $owner, array( 'state' => $state ) + $change, $this->clock->mysql() );
+	/**
+	 * Sets the state of a run, only while it is in one of the states $from (WF-AUD-K-02: a run cancelled or held while
+	 * the step ran keeps that state). A run from another site is also reported to the observer (R-17.6). Returns
+	 * whether the state was written.
+	 *
+	 * @param string[] $from
+	 */
+	private function run_state( array $run, string $state, ?string $reason, array $from ): bool {
+		if ( ! $this->store->set_run_state( (int) $run['id'], $state, $reason, $this->clock->mysql(), $from ) ) {
+			return false;
+		}
+		if ( ForeignRuns::is_foreign( $run ) ) {
+			$this->foreign->observe( $run, $state, $reason );
+		}
+		return true;
+	}
+
+	/** Whether the run was cancelled (or removed) since it was read (WF-AUD-K-02). */
+	private function cancelled( int $run_id ): bool {
+		$fresh = $this->store->get_run( $run_id );
+		return null === $fresh || EngineStore::RUN_CANCELLED === $fresh['state'];
+	}
+
+	/**
+	 * Closes the step the worker holds. A step that would stay open ends as cancelled when its run was cancelled while
+	 * it ran (WF-AUD-K-02). Returns false when the worker no longer holds the lease (WF-AUD-K-08): then the caller
+	 * writes nothing more.
+	 */
+	private function finish( array $step, string $owner, string $state, array $change = array() ): bool {
+		if ( in_array( $state, self::OPEN_STEP_STATES, true ) && $this->cancelled( (int) $step['run_id'] ) ) {
+			$state = EngineStore::STEP_CANCELLED;
+		}
+		return $this->store->finish_step( (int) $step['id'], $owner, array( 'state' => $state ) + $change, $this->clock->mysql() );
+	}
+
+	/** A published version, read once per process() call (WF-AUD-O-09). */
+	private function version( int $id ): ?array {
+		if ( ! array_key_exists( $id, $this->versions ) ) {
+			$this->versions[ $id ] = $this->store->get_version( $id );
+		}
+		return $this->versions[ $id ];
 	}
 
 	/**

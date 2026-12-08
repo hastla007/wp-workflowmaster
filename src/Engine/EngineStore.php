@@ -147,7 +147,14 @@ interface EngineStore {
 	/** Extends the lease of a step the worker holds (heartbeat, WF-CORE-06). */
 	public function extend_lease( int $id, string $owner, string $lease_until, string $now ): bool;
 
-	public function set_run_state( int $id, string $state, ?string $last_error, string $now ): bool;
+	/**
+	 * Sets the state of a run. Without $from it writes unconditionally (a human's decision, an admin action). With $from
+	 * it writes only while the run is in one of these states (the worker, WF-AUD-K-02: a run cancelled or held while a
+	 * step ran keeps that state) and returns whether it wrote.
+	 *
+	 * @param string[]|null $from States the run may be in; null for any.
+	 */
+	public function set_run_state( int $id, string $state, ?string $last_error, string $now, ?array $from = null ): bool;
 
 	/**
 	 * Runs, newest first. "since" and "until" bound the start time (created_at, UTC, "Y-m-d H:i:s", both inclusive);
@@ -176,9 +183,6 @@ interface EngineStore {
 
 	/** Creates the step for a node of a run unless it exists (key unique, R-8.4). Returns the step ID. */
 	public function ensure_step( int $run_id, string $node_id, string $key, string $due_at, string $now ): int;
-
-	/** @return array<int,array<string,mixed>> Claimed steps (queued/retry_wait due, or running with expired lease). */
-	public function claim_steps( int $limit, string $now, string $owner, string $lease_until ): array;
 
 	/**
 	 * @param array{state:string,attempts?:int,due_at?:string,last_error?:?string,result?:?array,effect?:string} $change

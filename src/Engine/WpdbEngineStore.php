@@ -347,16 +347,27 @@ final class WpdbEngineStore implements EngineStore {
 		);
 	}
 
-	public function set_run_state( int $id, string $state, ?string $last_error, string $now ): bool {
-		return false !== $this->db->update(
-			$this->t( 'runs' ),
-			array(
-				'state'      => $state,
-				'last_error' => $last_error,
-				'updated_at' => $now,
-			),
-			array( 'id' => $id )
-		);
+	public function set_run_state( int $id, string $state, ?string $last_error, string $now, ?array $from = null ): bool {
+		if ( null === $from ) {
+			return false !== $this->db->update(
+				$this->t( 'runs' ),
+				array(
+					'state'      => $state,
+					'last_error' => $last_error,
+					'updated_at' => $now,
+				),
+				array( 'id' => $id )
+			);
+		}
+		if ( array() === $from ) {
+			return false;
+		}
+		$in   = implode( ',', array_fill( 0, count( $from ), '%s' ) );
+		$runs = $this->t( 'runs' );
+		$hit  = null === $last_error // prepare() cannot bind NULL.
+			? $this->db->query( $this->db->prepare( "UPDATE {$runs} SET state = %s, last_error = NULL, updated_at = %s WHERE id = %d AND state IN ({$in})", array_merge( array( $state, $now, $id ), array_values( $from ) ) ) )
+			: $this->db->query( $this->db->prepare( "UPDATE {$runs} SET state = %s, last_error = %s, updated_at = %s WHERE id = %d AND state IN ({$in})", array_merge( array( $state, $last_error, $now, $id ), array_values( $from ) ) ) );
+		return 1 === (int) $hit;
 	}
 
 	public function find_runs( array $filter, int $limit, int $offset ): array {
@@ -468,32 +479,6 @@ final class WpdbEngineStore implements EngineStore {
 			throw new \WorkflowCaptain\Consumer\TransientFailure( 'step_insert_failed' );
 		}
 		return (int) $id;
-	}
-
-	public function claim_steps( int $limit, string $now, string $owner, string $lease_until ): array {
-		$cond = "( ( state IN ('queued','retry_wait','waiting') AND due_at <= %s ) OR ( state = 'running' AND lease_until < %s ) )";
-		$ids  = $this->db->get_col( $this->db->prepare( "SELECT id FROM {$this->t( 'steps' )} WHERE {$cond} ORDER BY due_at ASC, id ASC LIMIT %d", $now, $now, $limit ) );
-		$out  = array();
-		foreach ( (array) $ids as $id ) {
-			$hit = $this->db->query(
-				$this->db->prepare(
-					"UPDATE {$this->t( 'steps' )} SET state = 'running', lease_owner = %s, lease_until = %s, updated_at = %s WHERE id = %d AND {$cond}",
-					$owner,
-					$lease_until,
-					$now,
-					(int) $id,
-					$now,
-					$now
-				)
-			);
-			if ( 1 === (int) $hit ) {
-				$step = $this->get_step( (int) $id );
-				if ( null !== $step ) {
-					$out[] = $step;
-				}
-			}
-		}
-		return $out;
 	}
 
 	public function finish_step( int $id, string $owner, array $change, string $now ): bool {
