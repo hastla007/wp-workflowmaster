@@ -427,6 +427,23 @@ check( 'notify.user mails the actor by user ID', array( 'person@example.com', 'H
 check( 'note added once with rendered text', 1 === count( $e->store->notes_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' ) ) && 'Eingecheckt über scanner' === $e->store->notes_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' )[0]['note'] );
 check( 'run context keeps the actor until the run ends (privacy handles it)', 17 === run_of( $e )['actor_user_id'] );
 
+// WF-AUD-K-13: a note on another object must not keep a user ID after that user's erasure.
+$e = engine_site();
+$g = sample_graph();
+$g['nodes'][3] = array( 'id' => 'tag', 'type' => 'action', 'action' => 'workflow.note.add', 'config' => array( 'text' => 'Kunde {{ data.customer_user_id }} über {{data.checkin_source}}' ) );
+list( $k13_id ) = $e->workflows->save( null, 'K-13', $g );
+$k13_errors     = $e->workflows->publish( $k13_id, 1 );
+check( 'K-13 a note with a …user_id placeholder is refused at publishing, with a sentence', in_array( 'node:tag:text:user_id_placeholder', $k13_errors, true ) && str_starts_with( (string) \WorkflowCaptain\Admin\ViolationTexts::text( 'node:tag:text:user_id_placeholder' ), 'Note must not contain a user ID' ) );
+check( 'K-13 other placeholders and modifiers stay allowed in notes', array() === $e->actions->get( 'workflow.note.add' )->validate_config( array( 'text' => '{{data.checkin_source}} {{occurred_at|date}} {{subject.id}}' ) ) && array( 'text:user_id_placeholder' ) === $e->actions->get( 'workflow.note.add' )->validate_config( array( 'text' => '{{data.author_user_id|number}}' ) ) );
+// A version published before the check renders the field empty.
+$g['nodes'][3]['config']['text'] = 'Kunde {{data.checkin_source}}';
+$k13_id = publish( $e, $g, 'K-13 old' );
+$e->pdo->exec( "UPDATE wp_workflow_captain_versions SET graph = REPLACE( graph, 'Kunde {{data.checkin_source}}', 'Kunde {{data.customer_user_id}} über {{data.checkin_source}}' )" );
+$e->consumer->capture( $e->adapter, checkin( '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'k13', array( 'customer_user_id' => 42 ) ) );
+drain( $e );
+$k13_notes = $e->store->notes_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' );
+check( 'K-13 an older published note renders no user ID', 1 === count( $k13_notes ) && 'Kunde  über scanner' === $k13_notes[0]['note'] );
+
 // ----- Privacy for runs (R-12.5, R-12.4) ------------------------------------------------------------------------
 
 $e = engine_site();

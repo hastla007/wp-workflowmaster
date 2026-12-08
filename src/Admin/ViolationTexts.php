@@ -98,7 +98,7 @@ final class ViolationTexts {
 			/* translators: %s: capability, e.g. activate_workflows */
 			return sprintf( __( 'You lack the capability %s that publishing this workflow needs.', 'workflow-captain' ), $m[1] );
 		}
-		if ( 1 !== preg_match( '/^(?:versions\.([A-Za-z_]{2,6})\.)?(subject|message|text):(required|too_long|unknown_modifier|invalid_modifier)$/', $rule, $m ) ) {
+		if ( 1 !== preg_match( '/^(?:versions\.([A-Za-z_]{2,6})\.)?(subject|message|text):(required|too_long|unknown_modifier|invalid_modifier|user_id_placeholder)$/', $rule, $m ) ) {
 			return null;
 		}
 		$names = array(
@@ -110,13 +110,15 @@ final class ViolationTexts {
 		$field = '' === $m[1] ? $names[ $m[2] ] : sprintf( __( '%1$s of the language version %2$s', 'workflow-captain' ), $names[ $m[2] ], $m[1] );
 		$texts = array(
 			/* translators: %s: field name */
-			'required'         => __( '%s is empty.', 'workflow-captain' ),
+			'required'            => __( '%s is empty.', 'workflow-captain' ),
 			/* translators: %s: field name */
-			'too_long'         => __( '%s is too long.', 'workflow-captain' ),
+			'too_long'            => __( '%s is too long.', 'workflow-captain' ),
 			/* translators: %s: field name */
-			'unknown_modifier' => __( '%s contains an unknown modifier. Allowed are |date, |day, |number and |money.', 'workflow-captain' ),
+			'unknown_modifier'    => __( '%s contains an unknown modifier. Allowed are |date, |day, |number and |money.', 'workflow-captain' ),
 			/* translators: %s: field name */
-			'invalid_modifier' => __( '%s contains a modifier with an invalid value, e.g. use |number:2 or |money:EUR.', 'workflow-captain' ),
+			'invalid_modifier'    => __( '%s contains a modifier with an invalid value, e.g. use |number:2 or |money:EUR.', 'workflow-captain' ),
+			/* translators: %s: field name (Note) */
+			'user_id_placeholder' => __( '%s must not contain a user ID ({{data.…user_id}}): the note stays on the object even after that person has their data deleted.', 'workflow-captain' ),
 		);
 		return sprintf( $texts[ $m[3] ], $field );
 	}
