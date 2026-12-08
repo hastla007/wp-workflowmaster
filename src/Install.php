@@ -259,13 +259,15 @@ final class Install {
 
 	/**
 	 * Data steps by the schema version they lead to. Each must be idempotent and must not delete history. Versions 1 to
-	 * 5 changed only tables (dbDelta); version 6 adds the indexes of INDEXES_6.
+	 * 5 changed only tables (dbDelta); version 6 adds the indexes of INDEXES_6, version 7 the column `product` of the
+	 * causes table (WF-AUD-K-11).
 	 *
 	 * @return array<int,callable>
 	 */
 	public static function migrations(): array {
 		return array(
 			6 => array( self::class, 'to_6' ),
+			7 => array( self::class, 'to_7_causes_product' ),
 		);
 	}
 
@@ -305,6 +307,23 @@ final class Install {
 					$wpdb->query( "ALTER TABLE {$table} ADD KEY {$key} ({$columns})" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- constants of the plugin, index of the upgrade.
 				}
 			}
+		}
+	}
+
+	/**
+	 * Schema 7 (WF-AUD-K-11): column `product` of the causes table. dbDelta in ensure_tables() adds it (DEFAULT '', so
+	 * entries remembered before match every product until they expire after seven days); this step only checks that
+	 * it is there, so a silently failed dbDelta does not move the version on. Idempotent, changes no row.
+	 *
+	 * @throws \RuntimeException When the column is missing; the upgrade is repeated by the next request.
+	 */
+	public static function to_7_causes_product(): void {
+		global $wpdb;
+		$errors = $wpdb->suppress_errors( true );
+		$ok     = $wpdb->query( 'SELECT product FROM ' . WpdbEventStore::causes_table( $wpdb ) . ' LIMIT 1' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table name, schema check.
+		$wpdb->suppress_errors( $errors );
+		if ( false === $ok ) {
+			throw new \RuntimeException( 'causes_product_missing' );
 		}
 	}
 
@@ -365,6 +384,7 @@ final class Install {
 		dbDelta(
 			"CREATE TABLE {$causes} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  product varchar(40) NOT NULL DEFAULT '',
   subject_type varchar(40) NOT NULL,
   subject_id varchar(191) NOT NULL,
   command_id char(36) NOT NULL,

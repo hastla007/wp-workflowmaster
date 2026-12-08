@@ -26,7 +26,7 @@ if ( array() !== \WorkflowCaptain\Requirements::unmet( PHP_VERSION, (string) get
 }
 
 define( 'WORKFLOW_CAPTAIN_VERSION', '0.3.0' );
-define( 'WORKFLOW_CAPTAIN_DB_VERSION', '6' );
+define( 'WORKFLOW_CAPTAIN_DB_VERSION', '7' );
 /*
  * Version of the interface at which adapters register (docs/SPEC-suite-events.md, R-13.7; name confirmed in F-03 on 30.11.2026).
  * Independent of the plugin version. MAJOR = generation of the adapter interface, MINOR rises when methods or hooks are

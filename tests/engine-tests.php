@@ -816,6 +816,29 @@ check( 'K-05 a stale lock is taken over with compare and set', 'done' === $wfc_k
 // The other request took the stale lock between this request's read ('100') and its compare and set.
 [ $wfc_k05_r, $wfc_k05_o ] = $wfc_k05_case( array( $db => '5', $lock => (string) ( $wfc_k05_now + 1 ) ), static fn( $n, $d = false ) => $n === $lock ? '100' : $d, $wfc_k05_now + 2 );
 check( 'K-05 the slower of two requests on the same stale lock reports busy and leaves the winner\'s lock', 'busy' === $wfc_k05_r['state'] && (string) ( $wfc_k05_now + 1 ) === $wfc_k05_o[ $lock ] && ! isset( $wfc_k05_o['schema_ran'] ) );
+// WF-AUD-K-11: schema 7 adds `product` to the causes table (dbDelta); data step 7 only checks the column is there.
+$wfc_k11_prev = $GLOBALS['wpdb'] ?? null;
+$wfc_k11_pdo  = FakeWpdb::memory();
+$GLOBALS['wpdb'] = new FakeWpdb( $wfc_k11_pdo, 'wp_' );
+$wfc_k11_pdo->exec( 'CREATE TABLE wp_workflow_captain_causes ( id INTEGER PRIMARY KEY AUTOINCREMENT, subject_type TEXT NOT NULL, subject_id TEXT NOT NULL )' );
+$wfc_k11_missing = '';
+try {
+	Install::to_7_causes_product();
+} catch ( \RuntimeException $ex ) {
+	$wfc_k11_missing = $ex->getMessage();
+}
+$wfc_k11_pdo->exec( "ALTER TABLE wp_workflow_captain_causes ADD COLUMN product TEXT NOT NULL DEFAULT ''" );
+$wfc_k11_ok = true;
+try {
+	Install::to_7_causes_product();
+	Install::to_7_causes_product(); // Idempotent.
+} catch ( \RuntimeException $ex ) {
+	$wfc_k11_ok = false;
+}
+$GLOBALS['wpdb'] = $wfc_k11_prev;
+$wfc_k11_install = (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Install.php' );
+check( 'K-11 data step 7 refuses to move on without the column and passes once dbDelta added it', 'causes_product_missing' === $wfc_k11_missing && $wfc_k11_ok && isset( Install::migrations()[7] ) && 1 === preg_match( "/define\( 'WORKFLOW_CAPTAIN_DB_VERSION', '([0-9]+)' \)/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), $wfc_k11_v ) && (int) $wfc_k11_v[1] >= 7 );
+check( 'K-11 the causes table of the schema has the product column with an empty default', 1 === preg_match( "/CREATE TABLE \{\\\$causes\} \(\n  id [^\n]+\n  product varchar\(40\) NOT NULL DEFAULT '',/", $wfc_k11_install ) );
 check( 'WF-CORE-07 pending steps are sorted and bounded', array( 5, 6 ) === \WorkflowCaptain\Migrator::pending_steps( 4, 6, array( 7, 6, 2, 5 ) ) );
 check( 'WF-CORE-07 lock state for diagnostics', 'free' === \WorkflowCaptain\Migrator::lock_state( false, 1000 ) && 'held' === \WorkflowCaptain\Migrator::lock_state( '900', 1000 ) && 'stale' === \WorkflowCaptain\Migrator::lock_state( '1', 1000 ) );
 preg_match( "/define\\( 'WORKFLOW_CAPTAIN_DB_VERSION', '([0-9]+)' \\)/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), $wfc_dbv6 );

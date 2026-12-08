@@ -45,7 +45,7 @@ final class FakeWpdb {
 		$this->pdo->exec( "CREATE INDEX {$p}events_state_updated ON {$p}workflow_captain_events (state, updated_at)" );
 		$this->pdo->exec(
 			"CREATE TABLE {$p}workflow_captain_causes (
-				id INTEGER PRIMARY KEY AUTOINCREMENT, subject_type TEXT NOT NULL, subject_id TEXT NOT NULL,
+				id INTEGER PRIMARY KEY AUTOINCREMENT, product TEXT NOT NULL DEFAULT '', subject_type TEXT NOT NULL, subject_id TEXT NOT NULL,
 				command_id TEXT NOT NULL, workflow_id INTEGER NOT NULL, correlation_id TEXT NOT NULL,
 				depth INTEGER NOT NULL, expires_at TEXT NOT NULL
 			)"

@@ -378,12 +378,14 @@ final class WpdbEventStore implements EventStore {
 		return $total;
 	}
 
-	public function remember_cause( string $subject_type, string $subject_id, Causation $cause, string $expires ): void {
+	public function remember_cause( string $subject_type, string $subject_id, Causation $cause, string $expires, string $product = '' ): void {
 		$table = self::causes_table( $this->db );
-		$this->db->query( $this->db->prepare( "DELETE FROM {$table} WHERE subject_type = %s AND subject_id = %s", $subject_type, $subject_id ) );
+		// Per product (WF-AUD-K-11): order 5 of Pass Captain is not WooCommerce order 5.
+		$this->db->query( $this->db->prepare( "DELETE FROM {$table} WHERE product = %s AND subject_type = %s AND subject_id = %s", $product, $subject_type, $subject_id ) );
 		$this->db->insert(
 			$table,
 			array(
+				'product'        => $product,
 				'subject_type'   => $subject_type,
 				'subject_id'     => $subject_id,
 				'command_id'     => $cause->command_id,
@@ -395,10 +397,11 @@ final class WpdbEventStore implements EventStore {
 		);
 	}
 
-	public function find_cause( string $subject_type, string $subject_id, string $now ): ?Causation {
+	public function find_cause( string $subject_type, string $subject_id, string $now, string $product = '' ): ?Causation {
 		$table = self::causes_table( $this->db );
-		$row   = $this->db->get_row(
-			$this->db->prepare( "SELECT * FROM {$table} WHERE subject_type = %s AND subject_id = %s AND expires_at > %s", $subject_type, $subject_id, $now ),
+		// The entry of this product first; one without product (remembered before WF-AUD-K-11) matches every product.
+		$row = $this->db->get_row(
+			$this->db->prepare( "SELECT * FROM {$table} WHERE product IN (%s, '') AND subject_type = %s AND subject_id = %s AND expires_at > %s ORDER BY product DESC LIMIT 1", $product, $subject_type, $subject_id, $now ),
 			ARRAY_A
 		);
 		return $row ? Causation::from_array( $row ) : null;

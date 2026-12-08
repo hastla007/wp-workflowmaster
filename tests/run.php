@@ -635,6 +635,20 @@ $own_keys = array( $caused['idempotency_key'] . '|12', $later['idempotency_key']
 check( 'C-8 workflow 12 never started by its own events', array() === array_intersect( $own_keys, array_keys( $s->dispatcher->runs ) ) );
 check( 'C-8 other workflows still start on caused events', isset( $s->dispatcher->runs[ $caused['idempotency_key'] . '|13' ] ) );
 
+// WF-AUD-K-11: the remembered cause belongs to one product; the same subject type and ID of another product is unrelated.
+$s = site();
+$s->consumer->remember_cause( 'ticket', 'dddd0000dddd0000dddd0000dddd0000', $cause, 'voucher-captain' );
+$s->consumer->capture( $s->adapter, checkin( 'dddd0000dddd0000dddd0000dddd0000', 'other-product' ) );
+$k11_other = $s->store->find( array(), 1, 0 )[0]['envelope'];
+$s->consumer->remember_cause( 'ticket', 'dddd0000dddd0000dddd0000dddd0000', $cause, 'pass-captain' );
+$s->consumer->capture( $s->adapter, checkin( 'dddd0000dddd0000dddd0000dddd0000', 'same-product' ) );
+$k11_same = $s->store->find( array(), 1, 0 )[0]['envelope'];
+check( 'K-11 a cause remembered for another product does not mark the event (R-7.14)', null === ( $k11_other['causation_id'] ?? null ) && 0 === $k11_other['chain_depth'] );
+check( 'K-11 a cause remembered for the event\'s product marks it; both entries are kept side by side', $cause->command_id === $k11_same['causation_id'] && 1 === $k11_same['chain_depth'] && 2 === (int) $s->db->get_var( "SELECT COUNT(*) FROM wp_workflow_captain_causes WHERE subject_id = 'dddd0000dddd0000dddd0000dddd0000'" ) );
+$s->consumer->remember_cause( 'ticket', 'eeee0000eeee0000eeee0000eeee0000', $cause );
+$s->consumer->capture( $s->adapter, checkin( 'eeee0000eeee0000eeee0000eeee0000', 'legacy' ) );
+check( 'K-11 a cause remembered without product (older add-on) still matches every product', $cause->command_id === $s->store->find( array(), 1, 0 )[0]['envelope']['causation_id'] );
+
 $deep = new Causation( \WorkflowCaptain\Envelope\Uuid::v4(), 13, $root['correlation_id'], 3 );
 $s    = site();
 $s->consumer->run_command(

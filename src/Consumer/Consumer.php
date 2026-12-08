@@ -97,7 +97,7 @@ final class Consumer {
 			$subject = (array) ( $event['subject'] ?? array() );
 			$cause   = $this->current_cause();
 			if ( null === $cause && isset( $subject['type'], $subject['id'] ) ) {
-				$cause = $this->store->find_cause( (string) $subject['type'], (string) $subject['id'], $this->clock->mysql() );
+				$cause = $this->store->find_cause( (string) $subject['type'], (string) $subject['id'], $this->clock->mysql(), $adapter->product() );
 			}
 			$envelope   = Builder::build(
 				$event,
@@ -145,9 +145,15 @@ final class Consumer {
 		}
 	}
 
-	/** Remembers that a command created or changed this object, for events that follow later (R-7.12, way 2). */
-	public function remember_cause( string $subject_type, string $subject_id, Causation $cause ): void {
-		$this->store->remember_cause( $subject_type, $subject_id, $cause, $this->clock->mysql( $this->clock->now() + self::CAUSE_TTL ) );
+	/**
+	 * Remembers that a command created or changed this object, for events that follow later (R-7.12, way 2).
+	 *
+	 * @param string $product Product whose events name the object (for example "pass-captain"), so the same subject
+	 *                        type and ID of another product is not taken for it (WF-AUD-K-11). Empty: every product,
+	 *                        as before.
+	 */
+	public function remember_cause( string $subject_type, string $subject_id, Causation $cause, string $product = '' ): void {
+		$this->store->remember_cause( $subject_type, $subject_id, $cause, $this->clock->mysql( $this->clock->now() + self::CAUSE_TTL ), $product );
 	}
 
 	/** A new causation for a command that a step of $workflow_id runs because of $envelope. */

@@ -124,11 +124,17 @@ interface EventStore {
 	 */
 	public function delete_older( array $states, string $before ): int;
 
-	/** Remembers that a command created or changed this object (R-7.12, way 2). */
-	public function remember_cause( string $subject_type, string $subject_id, Causation $cause, string $expires ): void;
+	/**
+	 * Remembers that a command created or changed this object of $product (R-7.12, way 2). An empty product (callers
+	 * before WF-AUD-K-11) matches events of every product.
+	 */
+	public function remember_cause( string $subject_type, string $subject_id, Causation $cause, string $expires, string $product = '' ): void;
 
-	/** The causation remembered for this object, if not expired. */
-	public function find_cause( string $subject_type, string $subject_id, string $now ): ?Causation;
+	/**
+	 * The causation remembered for this object of $product, if not expired: the entry of that product, else one
+	 * remembered without product (WF-AUD-K-11).
+	 */
+	public function find_cause( string $subject_type, string $subject_id, string $now, string $product = '' ): ?Causation;
 
 	/** Deletes expired causation entries. */
 	public function purge_causes( string $now ): int;
