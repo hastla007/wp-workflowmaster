@@ -17,7 +17,8 @@
 #      variations Single/Business/Agency (SKU WCP-SINGLE/-BUSINESS/-AGENCY, regular price 129.00/229.00/399.00);
 #   3. imports the plan mapping through the license catalog CSV of wp-license (docs/CATALOG-CSV.md there):
 #      product key workflow-captain-pro, plans single/business/agency, year, 1/5/25 live sites,
-#      support standard/standard/priority, the same nine workflow.* entitlements in every plan;
+#      support standard in every plan (owner 08.12.2026), the same eight workflow.* entitlements
+#      in every plan (no workflow.branding at launch);
 #   4. prints the three plans as wp-license stored them.
 # It changes no tax, currency, checkout or renewal setting.
 set -euo pipefail
@@ -25,7 +26,7 @@ set -euo pipefail
 WP=${WP:-wp}
 WP_USER=${WP_USER:-admin}
 STATUS=${STATUS:-draft}
-ENTITLEMENTS='{"workflow.suite_integrations":true,"workflow.webhooks":true,"workflow.event_correlation":true,"workflow.advanced_logic":true,"workflow.recipe_templates":true,"workflow.extended_logs":true,"workflow.custom_connectors":true,"workflow.multisite_network":true,"workflow.branding":true}'
+ENTITLEMENTS='{"workflow.suite_integrations":true,"workflow.webhooks":true,"workflow.event_correlation":true,"workflow.advanced_logic":true,"workflow.recipe_templates":true,"workflow.extended_logs":true,"workflow.custom_connectors":true,"workflow.multisite_network":true}'
 
 wp_() { $WP "$@"; } # word splitting of $WP is intended (command with arguments)
 die() { echo "ABBRUCH: $*" >&2; exit 1; }
@@ -62,7 +63,7 @@ json_csv=${ENTITLEMENTS//\"/\"\"}
 	echo 'product_id,variation_id,sku,product_key,plan_key,billing_interval,live_site_limit,support_level,entitlements_json'
 	echo "$pid,${vid[Single]},WCP-SINGLE,workflow-captain-pro,single,year,1,standard,\"$json_csv\""
 	echo "$pid,${vid[Business]},WCP-BUSINESS,workflow-captain-pro,business,year,5,standard,\"$json_csv\""
-	echo "$pid,${vid[Agency]},WCP-AGENCY,workflow-captain-pro,agency,year,25,priority,\"$json_csv\""
+	echo "$pid,${vid[Agency]},WCP-AGENCY,workflow-captain-pro,agency,year,25,standard,\"$json_csv\""
 } > "$csv"
 # The file lies on the machine WP-CLI runs on (mktemp path, no quotes in it).
 result=$(wp_ eval --user="$WP_USER" "echo wp_json_encode( \\WPLC\\Admin\\CatalogCsv::import_file( '$csv' ) );")
