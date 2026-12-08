@@ -699,6 +699,17 @@ $privacy = new Privacy( fn() => $s->store, $s->clock );
 $export  = $privacy->export( 'person@example.com' );
 check( 'C-13 export lists the events of the user', 1 === count( $export['data'] ) && $export['done'] );
 check( 'C-13 export of an unknown address is empty', array() === $privacy->export( 'nobody@example.com' )['data'] );
+// WF-AUD-K-12: an actor's export holds type, object and time, not the data of someone else's event.
+$k12 = site();
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com', 42 => 'customer@example.com' );
+$k12->consumer->capture( $k12->adapter, checkin( '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'k12', array( 'customer_user_id' => 42, 'author_user_id' => 99 ) ) );
+$k12_p     = new Privacy( fn() => $k12->store, $k12->clock );
+$k12_names = static fn( array $item ): array => array_column( $item['data'], 'name' );
+$k12_actor = $k12_p->export( 'person@example.com' )['data'][0] ?? array( 'data' => array() );
+$k12_cust  = $k12_p->export( 'customer@example.com' )['data'][0] ?? array( 'data' => array() );
+check( 'K-12 the actor\'s export has type, object, time and state, no data fields of the event', array( 'Event', 'Object', 'Timestamp (UTC)', 'State' ) === $k12_names( $k12_actor ) );
+check( 'K-12 the customer\'s export has the data, without the user ID fields of others', in_array( array( 'name' => 'customer_user_id', 'value' => '42' ), $k12_cust['data'], true ) && in_array( 'checkin_source', $k12_names( $k12_cust ), true ) && ! in_array( 'author_user_id', $k12_names( $k12_cust ), true ) );
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com' );
 $erased = $privacy->erase( 'person@example.com' );
 check( 'C-13 erasure removes the user from every event', $erased['items_removed'] && array() === $s->store->by_user( 17, 10, 0 ) && ! isset( only_row( $s )['envelope']['actor_user_id'] ) );
 check( 'C-13 erased envelope still valid', Validator::is_valid( only_row( $s )['envelope'] ) );

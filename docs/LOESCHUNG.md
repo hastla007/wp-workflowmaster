@@ -22,6 +22,8 @@ Jedes Plugin löscht nur, was es selbst gespeichert hat. Workflow Captain lösch
 | Workflow Captain Pro – Netzwerkläufe | Elternlauf mit minimalem Umschlag, ohne `actor_user_id` | Export und Löschung je Website | Netzwerk-Aufbewahrung |
 | Empfänger außerhalb (n8n, Webhook-Ziele) | was der Betreiber weitergibt (nur freigegebene Felder) | in der Verantwortung des Empfängers | – |
 
+Auskunft (Export) zu Ereignissen und Läufen: Ist der Benutzer Gegenstand des Ereignisses oder steht er in einem Datenfeld `…user_id`, enthält der Export die Datenfelder, ohne die `…user_id`-Felder anderer Benutzer. War er nur Handelnder (`actor_user_id`, z. B. ein Admin ändert die Bestellung eines Kunden), enthält er nur Ereignistyp, Objekt, Zeit und Zustand, keine Daten Dritter (WF-AUD-K-12).
+
 ## Abläufe
 
 1. **Benutzerkonto gelöscht** (`deleted_user`): Workflow Captain tut dasselbe wie sein Löscher: Ereignisse und Läufe werden anonymisiert (nur Auslöser: `actor_user_id` entfernt; Gegenstand oder Datenfeld `…_user_id`: auch `data` geleert), die Tageszähler (`sends`) sowie Markierungen und Notizen am Benutzer gelöscht. Der Abmeldevermerk geht mit dem Benutzerkonto. Der Kern entscheidet selbst über seine Daten.

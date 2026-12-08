@@ -483,6 +483,24 @@ $e->clock->advance( 2 * DAY_IN_SECONDS );
 drain( $e );
 check( 'C-13 after erasure the waiting notify.user sends nothing', array() === $e->dir->sent );
 
+// WF-AUD-K-12: in the export of a run, the actor gets no data of the event copy; the customer gets them.
+$e = engine_site();
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com', 42 => 'customer@example.com' );
+$g = sample_graph();
+$g['nodes'][] = array( 'id' => 'wait', 'type' => 'delay', 'unit' => 'weeks', 'amount' => 1 );
+$g['edges'][3] = array( 'from' => 'mail', 'to' => 'wait' );
+$g['edges'][] = array( 'from' => 'wait', 'to' => 'tag' );
+publish( $e, $g );
+$e->consumer->capture( $e->adapter, checkin( '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'k12-run', array( 'customer_user_id' => 42 ) ) );
+drain( $e );
+$privacy  = new \WorkflowCaptain\Privacy\Privacy( fn() => $e->events, $e->clock, fn() => $e->store );
+$k12_runs = static fn( string $mail ): array => array_values( array_filter( $privacy->export( $mail )['data'], fn( $i ) => 'workflow-captain-runs' === $i['group_id'] ) );
+$k12_a    = $k12_runs( 'person@example.com' );
+$k12_c    = $k12_runs( 'customer@example.com' );
+check( 'K-12 the actor\'s export of a run has no data of the event copy', 1 === count( $k12_a ) && array( 'Event', 'Object', 'State', 'Started (UTC)' ) === array_column( $k12_a[0]['data'], 'name' ) );
+check( 'K-12 the customer\'s export of the same run has its data', 1 === count( $k12_c ) && in_array( array( 'name' => 'customer_user_id', 'value' => '42' ), $k12_c[0]['data'], true ) );
+$GLOBALS['wfc_test_users'] = array();
+
 // ----- Diagnostics without personal data (P2) ------------------------------------------------------------------
 
 $e = engine_site();
