@@ -165,6 +165,74 @@ $e->clock->advance( 400 );
 drain( $e );
 check( 'WF-AUD-K-08 the next worker finds the started effect and asks a human (unclear outcome), action ran once', 1 === $probe->calls && 'unclear_outcome' === steps_of( $e )[0]['last_error'] && EngineStore::RUN_ACTION_REQUIRED === run_of( $e )['state'] );
 
+// WF-AUD-K-08 rest: notify.admin keeps its lease alive while it sends to many recipients.
+
+/** A site whose notify.admin step goes to three administrators. */
+function k08_mail_site(): object {
+	$e             = engine_site();
+	$e->dir->caps  = array(
+		1 => array( 'activate_workflows', 'manage_options' ),
+		2 => array( 'manage_options' ),
+		3 => array( 'manage_options' ),
+	);
+	$e->dir->emails = array( 1 => 'a1@example.com', 2 => 'a2@example.com', 3 => 'a3@example.com' );
+	$g              = tag_graph();
+	$g['nodes'][1]  = array( 'id' => 'tag', 'type' => 'action', 'action' => 'notify.admin', 'config' => array( 'subject' => 'S', 'message' => 'M', 'to' => 'manage_options' ) );
+	publish( $e, $g );
+	$e->consumer->capture( $e->adapter, checkin() );
+	$e->consumer->process();
+	return $e;
+}
+
+$e           = k08_mail_site();
+$e->intruder = array();
+$e->dir->on_mail = static function () use ( $e ) {
+	$e->clock->advance( 200 ); // Three mails take 600 s, twice the lease.
+	$e->intruder = array_merge( $e->intruder, claim_due( $e, 10, 'intruder' ) );
+};
+$e->engine->process( 1 );
+$e->dir->on_mail = null;
+drain( $e );
+check( 'WF-AUD-K-08 notify.admin beats per recipient: all three mails sent, no second worker takes the step', 3 === count( $e->dir->sent ) && array() === $e->intruder && EngineStore::RUN_SUCCEEDED === run_of( $e )['state'] );
+
+$e               = k08_mail_site();
+$e->intruder     = array();
+$e->dir->on_mail = static function () use ( $e ) {
+	if ( array() === $e->intruder ) {
+		$e->clock->advance( 400 ); // The lease runs out after the first mail and another worker takes the step.
+		$e->intruder = claim_due( $e, 10, 'intruder' );
+	}
+};
+$e->engine->process( 1 );
+$steps = steps_of( $e );
+check( 'WF-AUD-K-08 lease lost inside the loop: notify.admin stops sending and the first worker books nothing', 1 === count( $e->dir->sent ) && 1 === count( $e->intruder ) && EngineStore::STEP_RUNNING === $steps[0]['state'] && EngineStore::EFFECT_STARTED === $steps[0]['effect'] && EngineStore::RUN_RUNNING === run_of( $e )['state'] );
+$e->clock->advance( 400 );
+drain( $e );
+check( 'WF-AUD-K-08 after the interrupted loop the next worker asks a human; no mail is sent twice', 1 === count( $e->dir->sent ) && 'unclear_outcome' === steps_of( $e )[0]['last_error'] && EngineStore::RUN_ACTION_REQUIRED === run_of( $e )['state'] );
+
+$e     = engine_site();
+$calls = 0;
+$probe = new ProbeAction(
+	static function ( ActionContext $c ) use ( $e, &$calls ) {
+		$ok = true;
+		for ( $i = 0; $i < 5; $i++ ) {
+			$ok = $c->heartbeat() && $ok; // Five beats in the same second.
+		}
+		$before = (string) $e->pdo->query( 'SELECT lease_until FROM wp_workflow_captain_steps WHERE id = ' . (int) $c->step_id )->fetchColumn();
+		$e->clock->advance( \WorkflowCaptain\Engine\Engine::HEARTBEAT_SECONDS );
+		$ok    = $c->heartbeat() && $ok;
+		$calls = (int) ( $ok && (string) $e->pdo->query( 'SELECT lease_until FROM wp_workflow_captain_steps WHERE id = ' . (int) $c->step_id )->fetchColumn() > $before );
+		return array();
+	}
+);
+$e->actions->add( $probe );
+$g             = tag_graph();
+$g['nodes'][1] = array( 'id' => 'tag', 'type' => 'action', 'action' => $probe->key(), 'config' => array() );
+publish( $e, $g, 'Probe' );
+$e->consumer->capture( $e->adapter, checkin() );
+drain( $e );
+check( 'WF-AUD-K-08 heartbeat is throttled: beats within the same second succeed, the next one after the interval extends the lease', 1 === $calls );
+
 // ----- WF-AUD-O-16: claim_steps() without the pause filter is gone -------------------------------------------------
 
 check( 'WF-AUD-O-16 claim_steps() removed from the store and its interface', ! method_exists( WpdbEngineStore::class, 'claim_steps' ) && ! method_exists( EngineStore::class, 'claim_steps' ) );

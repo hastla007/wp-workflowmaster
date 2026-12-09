@@ -165,6 +165,8 @@ final class FakeDirectory implements \WorkflowCaptain\Engine\Directory, \Workflo
 	public array $sent = array();
 	public int $fail_mails = 0;
 	public bool $crash_after_send = false;
+	/** Called after each sent mail (tests of long loops). */
+	public ?\Closure $on_mail = null;
 
 	public function user_can( int $user_id, string $capability ): bool {
 		return in_array( $capability, $this->caps[ $user_id ] ?? array(), true );
@@ -201,6 +203,9 @@ final class FakeDirectory implements \WorkflowCaptain\Engine\Directory, \Workflo
 			return false;
 		}
 		$this->sent[] = array( $to, $subject, $message );
+		if ( null !== $this->on_mail ) {
+			( $this->on_mail )( $to );
+		}
 		if ( $this->crash_after_send ) {
 			throw new \LogicException( 'worker died after sending' );
 		}

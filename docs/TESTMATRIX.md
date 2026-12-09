@@ -39,7 +39,7 @@ Stand: Plugin 0.2.x, 16.11.2026. Aufgaben WF-INT-17, WF-BUILDER-12, WF-MS-23 und
 | Entzogene Berechtigung (R-8.8, A-10) | automatisch | `tests/engine-tests.php` |
 | Entwurf / Veröffentlichen / Version bleibt für laufende Läufe | automatisch | `tests/engine-tests.php` |
 | Parallelität, Fairness, Serialisierung | automatisch | `tests/engine-tests.php` |
-| Heartbeat, hängende Arbeit | automatisch | `tests/engine-tests.php` |
+| Heartbeat, hängende Arbeit | automatisch | `tests/engine-tests.php`, `tests/engine-audit-tests.php` (Schleife in `notify.admin`, Drosselung) |
 | Testlauf ohne Seiteneffekte, Providerverfügbarkeit | automatisch | `tests/engine-tests.php` |
 | Datenfluss ohne persönliche Daten (WF-SEC-04) | automatisch | `tests/engine-tests.php` |
 | Canvas: Knoten, Verbinden, Dann/Sonst, Tastatur, Rückgängig, Bedingungsformular, Platzhalter, Zoom | automatisch (Chromium) | `tests/builder.test.js` |

@@ -26,6 +26,9 @@ final class Engine implements Dispatcher {
 	/** Seconds a worker holds a claimed step (WF-CORE-06). */
 	const LEASE_SECONDS = 300;
 
+	/** A heartbeat writes the lease at most this often; calls in between succeed without a write (WF-AUD-K-08). */
+	const HEARTBEAT_SECONDS = 30;
+
 	/** A step overdue by more than this is not run on its own but shown for a decision (konzept 15.3). */
 	const CATCH_UP_SECONDS = DAY_IN_SECONDS;
 
@@ -546,7 +549,20 @@ final class Engine implements Dispatcher {
 			return;
 		}
 		$step_id   = (int) $step['id'];
-		$heartbeat = fn(): bool => $this->store->extend_lease( $step_id, $owner, $this->clock->mysql( $this->clock->now() + self::LEASE_SECONDS ), $this->clock->mysql() );
+		$beat_at   = $this->clock->now();
+		$heartbeat = function () use ( $step_id, $owner, &$beat_at ): bool {
+			// Throttled: an action may call it per item of a loop. Writing the same lease twice in one second would
+			// change no row, and wpdb reports that as 0 rows, which reads like a lost lease (WF-AUD-K-08).
+			$now = $this->clock->now();
+			if ( $now - $beat_at < self::HEARTBEAT_SECONDS ) {
+				return true;
+			}
+			if ( ! $this->store->extend_lease( $step_id, $owner, $this->clock->mysql( $now + self::LEASE_SECONDS ), $this->clock->mysql( $now ) ) ) {
+				return false;
+			}
+			$beat_at = $now;
+			return true;
+		};
 		$context   = new ActionContext( $envelope, (array) ( $node['config'] ?? array() ), (string) $step['step_key'], (int) $run['workflow_id'], (int) $run['id'], $step_id, $authorized_by, $heartbeat );
 		if ( ForeignRuns::is_foreign( $run ) ) {
 			// R-17.4: only network-safe actions, only while the add-on agrees (consent, license, site), and only when the

@@ -135,7 +135,16 @@ final class NotifyAdmin implements Action, NetworkSafe {
 		$subject = str_replace( array( "\r", "\n" ), ' ', Template::render( (string) $context->config['subject'], $context->envelope ) );
 		$message = Template::render( (string) $context->config['message'], $context->envelope );
 		$sent    = 0;
-		foreach ( $recipients as $address ) {
+		foreach ( $recipients as $i => $address ) {
+			if ( $i > 0 && ! $context->heartbeat() ) {
+				// WF-AUD-K-08: the lease is gone, another worker may hold the step. Stop sending; the engine books
+				// nothing more for this worker, and the next one sees the started effect and asks a human.
+				return array(
+					'sent'        => $sent,
+					'to'          => $to,
+					'interrupted' => 'lease_lost',
+				);
+			}
 			if ( $this->directory->mail( $address, $subject, $message ) ) {
 				++$sent;
 			}
