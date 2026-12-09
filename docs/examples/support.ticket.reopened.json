@@ -1,0 +1,33 @@
+{
+  "id": "9f5c6a7b-8d9e-4fa0-81b2-3d4e5f6a7b8c",
+  "type": "support.ticket.reopened",
+  "spec_version": "1.0",
+  "source": {
+    "product": "support-captain",
+    "core_version": "0.1.0-dev",
+    "contract_version": "1.0.0"
+  },
+  "occurred_at": "2026-12-11T09:15:40Z",
+  "site": {
+    "blog_id": 1
+  },
+  "subject": {
+    "type": "ticket",
+    "id": "42",
+    "id_kind": "record"
+  },
+  "data": {
+    "status": "open",
+    "status_base": "open",
+    "previous_status": "closed",
+    "previous_status_base": "closed",
+    "priority": "normal",
+    "has_account": true,
+    "customer_user_id": 17,
+    "assignee_user_id": 3
+  },
+  "idempotency_key": "3191659b631fef3f22ce6685d56778ea29f94f6feba7c4e13b87cf7cae82e4c2",
+  "correlation_id": "9f5c6a7b-8d9e-4fa0-81b2-3d4e5f6a7b8c",
+  "causation_id": null,
+  "chain_depth": 0
+}

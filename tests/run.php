@@ -827,6 +827,7 @@ require __DIR__ . '/contract-050-tests.php';
 require __DIR__ . '/engine-audit-tests.php';
 require __DIR__ . '/editor-audit-tests.php';
 require __DIR__ . '/audit-perf-tests.php';
+require __DIR__ . '/support-captain-tests.php';
 
 echo "\n{$passed} passed, {$failures} failed\n";
 exit( $failures > 0 ? 1 : 0 );

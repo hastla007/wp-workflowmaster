@@ -935,6 +935,16 @@ Auf jeder Site zeigt der lokale Workflow-Captain-Menüpunkt eine Netzwerk-Karte:
 
 **Szenarien:** Pass-Check-in oder Voucher-Serviceeinlösung → genau eine Experience-ID und Anfrage; Review Captain prüft Consent, Empfänger, Opt-out und Frequenzlimit vor Versand.
 
+### 17.8a Support Captain
+
+*Seit Spezifikation 1.1.0 (09.12.2026, Entscheidung E-S6 von Support Captain).* Normativ ist Abschnitt 4.6.5 von [`docs/SPEC-suite-events.md`](docs/SPEC-suite-events.md).
+
+**Auslöser:** Ticket angelegt, beantwortet (Kunde, Agent, System, interne Notiz), Status geändert, geschlossen, wieder geöffnet, gelöscht (`support.ticket.*`). Die Ereignisse tragen nur Kennungen, Status, Priorität, Quelle, Zähler und Zeitpunkte, nie Betreff, Text, Name oder E-Mail-Adresse. Importierte Tickets lösen nichts aus.
+
+**Aktionen:** In Version 1.1.0 keine Befehle. Ticket anlegen, Status setzen und Notiz hinzufügen (`support.ticket.create`, `.set_status`, `.add_note`) kommen mit einer eigenen MINOR-Version.
+
+**Szenarien:** Ticket mit hoher Priorität → Nachricht an den Betreiber (`notify.admin`). Ticket seit einer Woche `in_progress` ohne Antwort des Kunden → Warten, dann Erinnerung an den zuständigen Agenten. Ticket geschlossen → nach einer Verzögerung eine Bewertung anfragen (`review.request.plan`), ohne Bewertungs-Gating. SLA-Eskalation und automatisches Schließen laufen über Workflow Captain; Support Captain Pro baut keine zweite Engine.
+
 ### 17.9 Suite-Rezeptbibliothek für v1
 
 | Ablauf | Workflow | Daten-/Buchungseigentümer |
@@ -1145,6 +1155,7 @@ Alle Suite-Plugins bekommen einen gemeinsamen, versionierten Vertrag für native
 | Affiliate Captain | Integrationsvertrag 1.3, idempotente Verkaufs-/Refund-Quelle, Status-/Commission-APIs, Events nach Commit | Read-adapter und freigegebenes Eventpayload; eine kanonische Verkaufsquelle; adjustment nur mit Begründung/Freigabe; keine automatische Auszahlung |
 | Form Captain | Konzept für Submission- und Action-Registry; Review-Konzept schlägt form_captain_register_action_v1 vor | Öffentliche Core-Registry/Eventvertrag implementieren; Whitelist gemappter Felder, Consent/Spamstatus, Datenschutzlöschung und Idempotenz |
 | Review Captain | Konzept für Experience-/Request-/Widget-/Summary-Verträge und Review-Gating-Schutz | Request schedule/cancel, Empfängerresolver, Suppression/Frequenzlimit, IDs und Ergebnisstatus implementieren; dies ist noch kein bestätigter Codevertrag |
+| Support Captain | Ticket-Actions mit DTO (`support_captain_*_v1`), Vertragskonstante `SUPPORT_CAPTAIN_CONTRACT_VERSION` | Ereignis-Actions `support_captain_event_ticket_*_v1` mit Payload ohne personenbezogene Daten (gebaut am 09.12.2026, Katalog 4.6.5); Befehle offen |
 
 ### 18.7 Umsetzung und Abnahme
 

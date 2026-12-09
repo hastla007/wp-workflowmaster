@@ -1,6 +1,6 @@
 {
   "$comment": "Machine-readable part of docs/SPEC-suite-events.md (sections 4.2 to 4.10, 6, 11). The spec text is normative; this file must match it. Checked by bin/validate-spec-examples.py.",
-  "spec_version": "1.0.1",
+  "spec_version": "1.1.0",
   "catalog_version": "1.0",
   "products": {
     "pass-captain": {
@@ -1495,6 +1495,185 @@
             "experience_source": "string",
             "removal": "string"
           }
+        }
+      ]
+    },
+    "support-captain": {
+      "contract_constant": "SUPPORT_CAPTAIN_CONTRACT_VERSION",
+      "min_contract": "1.0.0",
+      "payload_schema": "support_captain.event.v1 (one array argument per action; built by the core from a positive list without personal data, src/Integrations/SuiteEvents.php of wp-supportmaster)",
+      "example_required": true,
+      "fields_complete": true,
+      "events": [
+        {
+          "type": "support.ticket.created",
+          "hook": "support_captain_event_ticket_created_v1",
+          "since": "1.0.0",
+          "subject_type": "ticket",
+          "id_kind": "record",
+          "data_fields": [
+            "status",
+            "status_base",
+            "priority",
+            "department",
+            "has_account",
+            "customer_user_id",
+            "assignee_user_id",
+            "source",
+            "form_id"
+          ],
+          "actor_user_id": "user_id_from_args_if_positive",
+          "after_commit": "autocommit",
+          "data_types": {
+            "status": "string",
+            "status_base": "string",
+            "priority": "string",
+            "department": "string",
+            "has_account": "boolean",
+            "customer_user_id": "integer",
+            "assignee_user_id": "integer",
+            "source": "string",
+            "form_id": "integer"
+          }
+        },
+        {
+          "type": "support.ticket.replied",
+          "hook": "support_captain_event_ticket_replied_v1",
+          "since": "1.0.0",
+          "subject_type": "ticket",
+          "id_kind": "record",
+          "data_fields": [
+            "status",
+            "status_base",
+            "priority",
+            "department",
+            "has_account",
+            "customer_user_id",
+            "assignee_user_id",
+            "message_id",
+            "author_type",
+            "is_internal",
+            "attachment_count"
+          ],
+          "actor_user_id": "user_id_from_args_if_positive",
+          "after_commit": "autocommit",
+          "data_types": {
+            "status": "string",
+            "status_base": "string",
+            "priority": "string",
+            "department": "string",
+            "has_account": "boolean",
+            "customer_user_id": "integer",
+            "assignee_user_id": "integer",
+            "message_id": "integer",
+            "author_type": "string",
+            "is_internal": "boolean",
+            "attachment_count": "integer"
+          }
+        },
+        {
+          "type": "support.ticket.status_changed",
+          "hook": "support_captain_event_ticket_status_changed_v1",
+          "since": "1.0.0",
+          "subject_type": "ticket",
+          "id_kind": "record",
+          "data_fields": [
+            "status",
+            "status_base",
+            "previous_status",
+            "previous_status_base",
+            "priority",
+            "department",
+            "has_account",
+            "customer_user_id",
+            "assignee_user_id"
+          ],
+          "actor_user_id": "user_id_from_args_if_positive",
+          "after_commit": "autocommit",
+          "data_types": {
+            "status": "string",
+            "status_base": "string",
+            "previous_status": "string",
+            "previous_status_base": "string",
+            "priority": "string",
+            "department": "string",
+            "has_account": "boolean",
+            "customer_user_id": "integer",
+            "assignee_user_id": "integer"
+          }
+        },
+        {
+          "type": "support.ticket.closed",
+          "hook": "support_captain_event_ticket_closed_v1",
+          "since": "1.0.0",
+          "subject_type": "ticket",
+          "id_kind": "record",
+          "data_fields": [
+            "status",
+            "status_base",
+            "previous_status",
+            "previous_status_base",
+            "priority",
+            "department",
+            "has_account",
+            "customer_user_id",
+            "assignee_user_id"
+          ],
+          "actor_user_id": "user_id_from_args_if_positive",
+          "after_commit": "autocommit",
+          "data_types": {
+            "status": "string",
+            "status_base": "string",
+            "previous_status": "string",
+            "previous_status_base": "string",
+            "priority": "string",
+            "department": "string",
+            "has_account": "boolean",
+            "customer_user_id": "integer",
+            "assignee_user_id": "integer"
+          }
+        },
+        {
+          "type": "support.ticket.reopened",
+          "hook": "support_captain_event_ticket_reopened_v1",
+          "since": "1.0.0",
+          "subject_type": "ticket",
+          "id_kind": "record",
+          "data_fields": [
+            "status",
+            "status_base",
+            "previous_status",
+            "previous_status_base",
+            "priority",
+            "department",
+            "has_account",
+            "customer_user_id",
+            "assignee_user_id"
+          ],
+          "actor_user_id": "user_id_from_args_if_positive",
+          "after_commit": "autocommit",
+          "data_types": {
+            "status": "string",
+            "status_base": "string",
+            "previous_status": "string",
+            "previous_status_base": "string",
+            "priority": "string",
+            "department": "string",
+            "has_account": "boolean",
+            "customer_user_id": "integer",
+            "assignee_user_id": "integer"
+          }
+        },
+        {
+          "type": "support.ticket.deleted",
+          "hook": "support_captain_event_ticket_deleted_v1",
+          "since": "1.0.0",
+          "subject_type": "ticket",
+          "id_kind": "record",
+          "data_fields": [],
+          "actor_user_id": "user_id_from_args_if_positive",
+          "after_commit": "autocommit",
+          "data_types": {}
         }
       ]
     },

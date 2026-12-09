@@ -1,6 +1,6 @@
 {
   "$comment": "Machine-readable part of docs/SPEC-suite-events.md 8.1 and 8.5 (WF-INT-01). Checked by tests/engine-tests.php against the action classes of the core. network_safe: the action may run in a run from another site of the same multisite network (spec section 17, R-17.4; Engine\\NetworkSafe). pause_reasons: fixed codes of the core for a paused run (state paused); action_required_reasons: fixed codes of the core for a run that needs a decision (state action_required). Both lists are checked in both directions against src/Engine. Not listed: codes an action or add-on chooses itself (Suspend, PauseException, run errors, the gate of an add-on in a network run).",
-  "spec_version": "1.0.1",
+  "spec_version": "1.1.0",
   "pause_reasons": [
     "action_unavailable",
     "not_authorized",

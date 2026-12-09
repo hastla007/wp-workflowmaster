@@ -20,9 +20,9 @@ final class Validator {
 
 	const UUID4 = '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
 
-	const TYPE = '/^(voucher|pass|affiliate|license|form|review|course|workflow|wordpress|woocommerce|x[a-z0-9]{2,39})\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/';
+	const TYPE = '/^(voucher|pass|affiliate|license|form|review|support|course|workflow|wordpress|woocommerce|x[a-z0-9]{2,39})\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/';
 
-	const PRODUCTS = array( 'voucher-captain', 'pass-captain', 'affiliate-captain', 'form-captain', 'review-captain', 'course-captain', 'workflow-captain', 'wp-license', 'wordpress', 'woocommerce' );
+	const PRODUCTS = array( 'voucher-captain', 'pass-captain', 'affiliate-captain', 'form-captain', 'review-captain', 'support-captain', 'course-captain', 'workflow-captain', 'wp-license', 'wordpress', 'woocommerce' );
 
 	/** Key of an own connector (F-22, 4.8): it is also source.product; its types use the prefix "x" + key without hyphens. */
 	const CONNECTOR_KEY = '/^[a-z0-9][a-z0-9-]{1,39}$/';
@@ -40,6 +40,7 @@ final class Validator {
 		'license'     => 'wp-license',
 		'form'        => 'form-captain',
 		'review'      => 'review-captain',
+		'support'     => 'support-captain',
 		'course'      => 'course-captain',
 		'wordpress'   => 'wordpress',
 		'woocommerce' => 'woocommerce',

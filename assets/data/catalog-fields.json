@@ -325,6 +325,64 @@
   "rating_scale_min": "number",
   "rating_scale_max": "number"
  },
+ "support.ticket.closed": {
+  "status": "string",
+  "status_base": "string",
+  "previous_status": "string",
+  "previous_status_base": "string",
+  "priority": "string",
+  "department": "string",
+  "has_account": "boolean",
+  "customer_user_id": "integer",
+  "assignee_user_id": "integer"
+ },
+ "support.ticket.created": {
+  "status": "string",
+  "status_base": "string",
+  "priority": "string",
+  "department": "string",
+  "has_account": "boolean",
+  "customer_user_id": "integer",
+  "assignee_user_id": "integer",
+  "source": "string",
+  "form_id": "integer"
+ },
+ "support.ticket.deleted": {},
+ "support.ticket.reopened": {
+  "status": "string",
+  "status_base": "string",
+  "previous_status": "string",
+  "previous_status_base": "string",
+  "priority": "string",
+  "department": "string",
+  "has_account": "boolean",
+  "customer_user_id": "integer",
+  "assignee_user_id": "integer"
+ },
+ "support.ticket.replied": {
+  "status": "string",
+  "status_base": "string",
+  "priority": "string",
+  "department": "string",
+  "has_account": "boolean",
+  "customer_user_id": "integer",
+  "assignee_user_id": "integer",
+  "message_id": "integer",
+  "author_type": "string",
+  "is_internal": "boolean",
+  "attachment_count": "integer"
+ },
+ "support.ticket.status_changed": {
+  "status": "string",
+  "status_base": "string",
+  "previous_status": "string",
+  "previous_status_base": "string",
+  "priority": "string",
+  "department": "string",
+  "has_account": "boolean",
+  "customer_user_id": "integer",
+  "assignee_user_id": "integer"
+ },
  "voucher.gift_card.topped_up": {
   "amount_minor": "integer",
   "currency": "currency",
