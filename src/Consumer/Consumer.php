@@ -47,15 +47,25 @@ final class Consumer {
 	/** @var callable(string[]):void */
 	private $on_reject;
 
+	/**
+	 * @param int|\Closure():int $blog_id The site, or a closure read on every capture: after switch_to_blog() the store
+	 *                                   writes into the tables of the switched site, so the envelope must name that
+	 *                                   site too (WF-AUD-K-04).
+	 */
 	public function __construct(
 		private EventStore $store,
 		private AdapterRegistry $adapters,
 		private Dispatcher $dispatcher,
 		private Clock $clock,
-		private int $blog_id,
+		private int|\Closure $blog_id,
 		?callable $on_reject = null
 	) {
 		$this->on_reject = $on_reject ?? static function ( array $codes ): void {};
+	}
+
+	/** The site the event belongs to, read at capture time (WF-AUD-K-04). */
+	private function blog_id(): int {
+		return $this->blog_id instanceof \Closure ? (int) ( $this->blog_id )() : $this->blog_id;
 	}
 
 	/**
@@ -87,7 +97,7 @@ final class Consumer {
 			$subject = (array) ( $event['subject'] ?? array() );
 			$cause   = $this->current_cause();
 			if ( null === $cause && isset( $subject['type'], $subject['id'] ) ) {
-				$cause = $this->store->find_cause( (string) $subject['type'], (string) $subject['id'], $this->clock->mysql() );
+				$cause = $this->store->find_cause( (string) $subject['type'], (string) $subject['id'], $this->clock->mysql(), $adapter->product() );
 			}
 			$envelope   = Builder::build(
 				$event,
@@ -96,7 +106,7 @@ final class Consumer {
 					'core_version'     => $adapter->core_version(),
 					'contract_version' => $adapter->contract_version(),
 				),
-				$this->blog_id,
+				$this->blog_id(),
 				$this->clock,
 				$cause
 			);
@@ -135,9 +145,15 @@ final class Consumer {
 		}
 	}
 
-	/** Remembers that a command created or changed this object, for events that follow later (R-7.12, way 2). */
-	public function remember_cause( string $subject_type, string $subject_id, Causation $cause ): void {
-		$this->store->remember_cause( $subject_type, $subject_id, $cause, $this->clock->mysql( $this->clock->now() + self::CAUSE_TTL ) );
+	/**
+	 * Remembers that a command created or changed this object, for events that follow later (R-7.12, way 2).
+	 *
+	 * @param string $product Product whose events name the object (for example "pass-captain"), so the same subject
+	 *                        type and ID of another product is not taken for it (WF-AUD-K-11). Empty: every product,
+	 *                        as before.
+	 */
+	public function remember_cause( string $subject_type, string $subject_id, Causation $cause, string $product = '' ): void {
+		$this->store->remember_cause( $subject_type, $subject_id, $cause, $this->clock->mysql( $this->clock->now() + self::CAUSE_TTL ), $product );
 	}
 
 	/** A new causation for a command that a step of $workflow_id runs because of $envelope. */
@@ -191,6 +207,10 @@ final class Consumer {
 		$envelope = $row['envelope'];
 		$attempts = (int) $row['attempts'] + 1;
 		$finish   = function ( string $state, array $extra = array() ) use ( $row, $owner, $attempts ): void {
+			if ( ! empty( $extra['minimize'] ) ) {
+				// The claimed envelope: finish() minimises it without reading the row again (WF-AUD-O-11).
+				$extra['envelope'] = $row['envelope'];
+			}
 			$this->store->finish(
 				(int) $row['id'],
 				$owner,

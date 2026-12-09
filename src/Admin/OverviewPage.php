@@ -54,11 +54,12 @@ final class OverviewPage {
 				'args'  => array( 'state' => EngineStore::RUN_RUNNING ),
 			),
 			array(
+				// Counts action_required and paused runs and opens the run list with exactly these (WF-AUD-O-19).
 				'label' => __( 'Need a decision', 'workflow-captain' ),
 				'value' => $wait,
 				'tone'  => $wait > 0 ? 'warn' : 'ok',
 				'page'  => WorkflowsPage::SLUG_RUNS,
-				'args'  => array( 'state' => EngineStore::RUN_ACTION_REQUIRED ),
+				'args'  => array( 'state' => WorkflowsPage::STATE_DECISION ),
 			),
 			array(
 				'label' => __( 'Failed events', 'workflow-captain' ),
@@ -203,7 +204,8 @@ final class OverviewPage {
 			echo self::provider_table( $status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- provider_table() escapes.
 		}
 		echo '<p><a href="' . esc_url( add_query_arg( array( 'page' => ProvidersPage::SLUG ), admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'All details on the “Providers” page', 'workflow-captain' ) . '</a></p>';
-		$runs = $store->find_runs( array( 'state' => EngineStore::RUN_ACTION_REQUIRED ), 10, 0 );
+		// The same runs as the card "Need a decision" (WF-AUD-O-19), each with its reason in words (WF-AUD-O-18).
+		$runs = $store->find_runs( array( 'states' => WorkflowsPage::DECISION_STATES ), 10, 0 );
 		if ( array() !== $runs ) {
 			echo '<h2>' . esc_html__( 'Runs that need a decision', 'workflow-captain' ) . '</h2><ul style="list-style:disc;margin-left:2em">';
 			foreach ( $runs as $run ) {
@@ -215,7 +217,7 @@ final class OverviewPage {
 						),
 						admin_url( 'admin.php' )
 					)
-				) . '">' . esc_html( sprintf( /* translators: 1: run number, 2: reason code */ __( 'Run %1$d – %2$s', 'workflow-captain' ), $run['id'], (string) $run['last_error'] ) ) . '</a></li>';
+				) . '">' . esc_html( sprintf( /* translators: 1: run number, 2: state */ __( 'Run %1$d: %2$s', 'workflow-captain' ), $run['id'], WorkflowsPage::run_label( $run['state'] ) ) ) . '</a> ' . WorkflowsPage::reason_html( $run['last_error'] ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- reason_html() escapes.
 			}
 			echo '</ul>';
 		}

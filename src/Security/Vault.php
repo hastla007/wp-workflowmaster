@@ -6,7 +6,9 @@
  * with a sub key derived for its own context ("connection:{blog_id}:{connection_id}:{field}"), so a ciphertext copied to
  * another connection or site does not decrypt. Master key: constant or environment variable
  * WORKFLOW_CAPTAIN_SECRET_KEY, else derived from the WordPress salts. Rotation: the old key in
- * WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS; values readable only with it are re-encrypted by reencrypt().
+ * WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS; values readable only with it are re-encrypted by reencrypt(). Without a previous
+ * key, an own key falls back to the key derived from the salts (WF-AUD-K-03): secrets stored before the operator set
+ * WORKFLOW_CAPTAIN_SECRET_KEY stay readable and are re-encrypted with the own key by `wp workflow-captain secrets`.
  *
  * Decrypted values are registered with Redact for the rest of the request.
  *
@@ -29,13 +31,21 @@ final class Vault {
 
 	/**
 	 * @param string|null $key      Master key material; null = from the environment (see class comment).
-	 * @param string|null $previous Previous master key material for rotation; null = from the environment.
+	 * @param string|null $previous Previous master key material for rotation; null = from the environment, and without
+	 *                              one there the key derived from the salts when an own key is in use (WF-AUD-K-03).
 	 */
 	public function __construct( ?string $key = null, ?string $previous = null ) {
 		$own              = $key ?? self::configured( 'WORKFLOW_CAPTAIN_SECRET_KEY' );
 		$this->from_salts = null === $own;
 		$this->key        = self::material( $own ?? self::from_salts() );
-		$this->previous   = self::material( $previous ?? self::configured( 'WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS' ) );
+		$before           = $previous ?? self::configured( 'WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS' );
+		if ( null === $before && ! $this->from_salts ) {
+			$before = self::from_salts();
+		}
+		$this->previous = self::material( $before );
+		if ( null !== $this->previous && $this->previous === $this->key ) {
+			$this->previous = null;
+		}
 	}
 
 	/** Whether secrets can be stored at all (libsodium and a key). Without, connections needing one stay inactive. */

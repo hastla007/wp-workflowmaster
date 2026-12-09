@@ -57,6 +57,9 @@ interface EngineStore {
 	const EFFECT_STARTED = 'started';
 	const EFFECT_DONE    = 'done';
 
+	/** Rows per batch of the retention clean-up (WF-AUD-O-12). */
+	const BATCH = 500;
+
 	public function create_workflow( string $name, array $graph, string $now ): int;
 
 	public function update_draft( int $id, string $name, array $graph, string $now ): bool;
@@ -64,11 +67,32 @@ interface EngineStore {
 	/** @return array<string,mixed>|null id, name, status, draft (graph), published_version_id, created_at, updated_at */
 	public function get_workflow( int $id ): ?array;
 
-	/** @return array<int,array<string,mixed>> */
+	/**
+	 * Workflows of this site, newest first, each with "published_version": the number of its current published version
+	 * or null, read in the same query (WF-AUD-O-17).
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
 	public function list_workflows( int $limit, int $offset ): array;
 
 	/** Number of workflows list_workflows() can return (pagination, konzept 10). */
 	public function count_workflows(): int;
+
+	/**
+	 * Number of workflows per status (network anchors left out), in one query (WF-AUD-O-05). Statuses without
+	 * workflows have no entry.
+	 *
+	 * @return array<string,int>
+	 */
+	public function count_workflows_by_status(): array;
+
+	/**
+	 * Name and status of the given workflows without their graph, for lists (WF-AUD-O-17). Unknown IDs have no entry.
+	 *
+	 * @param int[] $ids
+	 * @return array<int,array{id:int,name:string,status:string}>
+	 */
+	public function workflow_names( array $ids ): array;
 
 	public function set_workflow_status( int $id, string $status, string $now ): bool;
 
@@ -80,6 +104,14 @@ interface EngineStore {
 
 	/** @return array<int,array<string,mixed>> Current versions of active workflows whose trigger is $type. */
 	public function active_versions_for_trigger( string $type ): array;
+
+	/**
+	 * Number of active workflows per trigger type of their current version, in one query without the graphs
+	 * (WF-AUD-O-06). Types without an active workflow have no entry.
+	 *
+	 * @return array<string,int>
+	 */
+	public function active_counts_by_trigger(): array;
 
 	/**
 	 * Current published versions whose trigger is $type, of workflows that are not archived (active and paused), with
@@ -147,13 +179,20 @@ interface EngineStore {
 	/** Extends the lease of a step the worker holds (heartbeat, WF-CORE-06). */
 	public function extend_lease( int $id, string $owner, string $lease_until, string $now ): bool;
 
-	public function set_run_state( int $id, string $state, ?string $last_error, string $now ): bool;
+	/**
+	 * Sets the state of a run. Without $from it writes unconditionally (a human's decision, an admin action). With $from
+	 * it writes only while the run is in one of these states (the worker, WF-AUD-K-02: a run cancelled or held while a
+	 * step ran keeps that state) and returns whether it wrote.
+	 *
+	 * @param string[]|null $from States the run may be in; null for any.
+	 */
+	public function set_run_state( int $id, string $state, ?string $last_error, string $now, ?array $from = null ): bool;
 
 	/**
 	 * Runs, newest first. "since" and "until" bound the start time (created_at, UTC, "Y-m-d H:i:s", both inclusive);
-	 * a value in another format is ignored.
+	 * a value in another format is ignored. "states" (a list) keeps runs in any of these states (WF-AUD-O-19).
 	 *
-	 * @param array{workflow_id?:int,state?:string,correlation_id?:string,since?:string,until?:string} $filter
+	 * @param array{workflow_id?:int,state?:string,states?:string[],correlation_id?:string,since?:string,until?:string} $filter
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function find_runs( array $filter, int $limit, int $offset ): array;
@@ -161,9 +200,25 @@ interface EngineStore {
 	/**
 	 * Number of runs find_runs() would return without limit (pagination, konzept 10).
 	 *
-	 * @param array{workflow_id?:int,state?:string,correlation_id?:string,since?:string,until?:string} $filter
+	 * @param array{workflow_id?:int,state?:string,states?:string[],correlation_id?:string,since?:string,until?:string} $filter
 	 */
 	public function count_runs( array $filter ): int;
+
+	/**
+	 * Number of runs per state that find_runs() would return for $filter, in one GROUP BY query (WF-AUD-O-05/-08).
+	 * "state" and "states" of the filter are ignored. States without runs have no entry.
+	 *
+	 * @param array{workflow_id?:int,correlation_id?:string,since?:string,until?:string} $filter
+	 * @return array<string,int>
+	 */
+	public function count_runs_by_state( array $filter ): array;
+
+	/**
+	 * Number of runs in $state per reason (last_error; "" for none), in one query (WF-AUD-O-05).
+	 *
+	 * @return array<string,int>
+	 */
+	public function count_runs_by_error( string $state ): array;
 
 	/**
 	 * Last run and number of runs in failed or action_required since $since, per workflow (workflow list,
@@ -176,9 +231,6 @@ interface EngineStore {
 
 	/** Creates the step for a node of a run unless it exists (key unique, R-8.4). Returns the step ID. */
 	public function ensure_step( int $run_id, string $node_id, string $key, string $due_at, string $now ): int;
-
-	/** @return array<int,array<string,mixed>> Claimed steps (queued/retry_wait due, or running with expired lease). */
-	public function claim_steps( int $limit, string $now, string $owner, string $lease_until ): array;
 
 	/**
 	 * @param array{state:string,attempts?:int,due_at?:string,last_error?:?string,result?:?array,effect?:string} $change
@@ -258,7 +310,7 @@ interface EngineStore {
 	 */
 	public function anonymize_runs_of_user( int $user_id, string $now ): int;
 
-	/** Deletes finished runs (and their steps) last updated before $before. */
+	/** Deletes finished runs (and their steps) last updated before $before, in batches of BATCH runs (WF-AUD-O-12). */
 	public function delete_runs_older( array $states, string $before ): int;
 
 	// ----- Daily limit per recipient (SET-WC-08) ----------------------------------------------------------------

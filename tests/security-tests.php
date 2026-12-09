@@ -43,6 +43,14 @@ check( 'SEC-01 exception is bound to the port', $deny( 'http://n8n.lan:8080/', '
 check( 'SEC-01 exception is bound to the host', $deny( 'http://127.0.0.1:5678/', 'exception_not_for_this_target', $ex ) );
 check( 'SEC-01 exception is bound to the CIDR', $deny( 'http://n8n.lan:5678/', 'address_outside_exception', array( 'cidr' => array( '10.0.0.0/8' ) ) + $ex ) );
 check( 'SEC-01 metadata stays blocked with an exception', $deny( 'http://169.254.169.254:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '169.254.169.254', 'port' => 80, 'cidr' => array( '0.0.0.0/0' ) ) ) );
+// WF-AUD-K-10: NAT64 for local use, and IPv4 addresses embedded in NAT64, 6to4, Teredo and IPv4-compatible IPv6.
+check( 'K-10 NAT64 local-use prefix 64:ff9b:1::/48 is not public', $deny( 'https://[64:ff9b:1::1]/', 'private_address' ) );
+check( 'K-10 metadata through NAT64 is refused as metadata, also with an exception', $deny( 'https://[64:ff9b::a9fe:a9fe]/', 'metadata_address' ) && $deny( 'http://[64:ff9b::a9fe:a9fe]:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '64:ff9b::a9fe:a9fe', 'port' => 80, 'cidr' => array( '::/0' ) ) ) );
+check( 'K-10 metadata through the local NAT64 prefix (/48 and /96 layout) stays blocked with an exception', $deny( 'http://[64:ff9b:1:a9fe:a9:fe00::]:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '64:ff9b:1:a9fe:a9:fe00::', 'port' => 80, 'cidr' => array( '::/0' ) ) ) && $deny( 'http://[64:ff9b:1::a9fe:a9fe]:80/', 'metadata_address', array( 'allow_private' => true, 'host' => '64:ff9b:1::a9fe:a9fe', 'port' => 80, 'cidr' => array( '::/0' ) ) ) );
+check( 'K-10 6to4 with a metadata or private IPv4 refused, with a public one allowed', $deny( 'https://[2002:a9fe:a9fe::1]/', 'metadata_address' ) && $deny( 'https://[2002:7f00:1::1]/', 'private_address' ) && $policy->check( 'https://[2002:5db8:d822::1]/' )['ok'] );
+check( 'K-10 Teredo with an obscured private client refused', $deny( 'https://[2001:0:5db8:d822::80ff:fefe]/', 'private_address' ) && $deny( 'https://[2001:0:5db8:d822:0:0:5601:5601]/', 'metadata_address' ) );
+check( 'K-10 IPv4-compatible IPv6 carrying loopback refused', $deny( 'https://[::7f00:1]/', 'private_address' ) );
+check( 'K-10 embedded IPv4 read correctly', array( '169.254.169.254' ) === OutboundPolicy::embedded_ipv4( '64:ff9b::a9fe:a9fe' ) && array( '93.184.216.34' ) === OutboundPolicy::embedded_ipv4( '2002:5db8:d822::1' ) && array( '93.184.216.34', '127.0.1.1' ) === OutboundPolicy::embedded_ipv4( '2001:0:5db8:d822::80ff:fefe' ) && array() === OutboundPolicy::embedded_ipv4( '2606:4700::6810:84e5' ) && array() === OutboundPolicy::embedded_ipv4( '10.0.0.1' ) );
 check( 'SEC-01 CIDR match IPv6', OutboundPolicy::in_cidr( 'fe80::1', 'fe80::/10' ) && ! OutboundPolicy::in_cidr( '2001:db9::1', '2001:db8::/32' ) );
 check( 'SEC-01 checked IPs are returned for pinning', array( '93.184.216.34' ) === $policy->check( 'https://hooks.example.com/' )['ips'] );
 
@@ -211,6 +219,12 @@ $r       = $http->request( 'webhook', 'POST', 'https://hooks.example.com/x' );
 check( 'SafeHttp: redirect to a private address is refused, nothing sent there', ! $r['ok'] && str_starts_with( $r['error'], 'redirect:' ) && 1 === count( $sent ) );
 $replies = array( array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ), array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ), array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ), array( 'code' => 302, 'headers' => array( 'location' => '/y' ) ) );
 check( 'SafeHttp: at most 3 redirects', 'redirect:too_many' === $http->request( 'webhook', 'GET', 'https://hooks.example.com/x' )['error'] );
+// WF-AUD-K-09: several Location headers (an array from wp_remote_retrieve_header) are not followed, no "Array" URL.
+$sent    = array();
+$replies = array( array( 'code' => 302, 'headers' => array( 'location' => array( '/a', 'https://evil.example.com/b' ) ), 'body' => '' ) );
+$r       = $http->request( 'webhook', 'GET', 'https://hooks.example.com/x' );
+check( 'K-09 several Location headers: redirect:no_location, nothing followed', 'redirect:no_location' === $r['error'] && 1 === count( $sent ) );
+check( 'K-09 the WordPress transport passes several Location headers on as an array', str_contains( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Security/SafeHttp.php' ), "'location' => is_array( \$location ) ? array_values(" ) );
 $exc = array( 'allow_private' => true, 'host' => 'n8n', 'port' => 5678, 'cidr' => array( '172.18.0.0/16' ), 'allow_http' => true );
 check( 'SafeHttp n8n: local Docker target allowed with the exception of this connection', true === $http->allowed( 'n8n', 'http://n8n:5678/webhook/abc', $exc )['ok'] );
 check( 'SafeHttp n8n: without exception refused, HTTP needs allow_http', ! $http->allowed( 'n8n', 'https://n8n:5678/webhook/abc' )['ok'] && 'https_required' === $http->allowed( 'n8n', 'http://n8n:5678/webhook/abc', array( 'allow_private' => true, 'host' => 'n8n', 'port' => 5678, 'cidr' => array( '172.18.0.0/16' ) ) )['reason'] );
@@ -338,6 +352,14 @@ preg_match( '/foreach \( array\( self::DB_OPTION, Migrator::LOCK_OPTION, (.*?) \
 $wfc_uninstall_options = array_merge( array( 'workflow_captain_db_version', 'workflow_captain_upgrade_lock' ), array_map( static fn( $o ) => trim( $o, " '" ), explode( ',', $wfc_m[1] ?? '' ) ) );
 $wfc_options_md        = (string) file_get_contents( __DIR__ . '/../docs/OPTIONS.md' );
 check( 'P1-7 docs/OPTIONS.md lists every option the uninstall deletes', count( $wfc_uninstall_options ) > 15 && array() === array_filter( $wfc_uninstall_options, static fn( $o ) => ! str_contains( $wfc_options_md, '| `' . $o . '` |' ) ) );
+// WF-AUD-K-05: create-once options (unsubscribe key, upgrade lock) through a plain INSERT, not add_option().
+$wfc_k05_a = \WorkflowCaptain\AtomicOption::add( 'workflow_captain_unsubscribe_key', str_repeat( 'a', 64 ) );
+$wfc_k05_b = \WorkflowCaptain\AtomicOption::add( 'workflow_captain_unsubscribe_key', str_repeat( 'b', 64 ) ); // The slower parallel request.
+check( 'K-05 the second insert of a create-once option fails and keeps the first value', true === $wfc_k05_a && false === $wfc_k05_b && str_repeat( 'a', 64 ) === \WorkflowCaptain\AtomicOption::read( 'workflow_captain_unsubscribe_key' ) && 'off' === $wfc_pdo->query( "SELECT autoload FROM wp_options WHERE option_name = 'workflow_captain_unsubscribe_key'" )->fetchColumn() );
+check( 'K-05 compare and set replaces only the expected value', false === \WorkflowCaptain\AtomicOption::swap( 'workflow_captain_unsubscribe_key', 'stale', 'x' ) && true === \WorkflowCaptain\AtomicOption::swap( 'workflow_captain_unsubscribe_key', str_repeat( 'a', 64 ), 'x' ) && 'x' === \WorkflowCaptain\AtomicOption::read( 'workflow_captain_unsubscribe_key' ) && null === \WorkflowCaptain\AtomicOption::read( 'nope' ) );
+$wfc_k05_code = static fn( string $src ): string => implode( '', array_map( static fn( $t ) => is_array( $t ) ? ( in_array( $t[0], array( T_COMMENT, T_DOC_COMMENT ), true ) ? '' : $t[1] ) : $t, token_get_all( $src ) ) );
+$wfc_k05_src  = $wfc_k05_code( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Unsubscribe.php' ) ) . $wfc_k05_code( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Migrator.php' ) ) . (string) preg_replace( '/.*public static function upgrade\(\): array \{(.*?)\n\t\}.*/s', '$1', $wfc_k05_code( (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Install.php' ) ) );
+check( 'K-05 neither the unsubscribe key nor the upgrade lock uses add_option()', ! str_contains( $wfc_k05_src, 'add_option(' ) && str_contains( $wfc_k05_src, 'AtomicOption::add( self::KEY_OPTION' ) && str_contains( $wfc_k05_src, 'AtomicOption::add( $name' ) );
 $GLOBALS['wpdb'] = $wfc_prev_wpdb;
 unset( $GLOBALS['wfc_test_transients'], $GLOBALS['wfc_test_cache'], $GLOBALS['wfc_test_ext_cache'] );
 check( 'SEC-03 inbound: revoked or unknown connection refused, oversized body refused first', 'unknown_connection' === $guard->check( $req( array( 'connection' => 'old' ) ), $body, $now )['reason'] && 'unknown_connection' === $guard->check( $req( array( 'connection' => 'nope' ) ), $body, $now )['reason'] && 413 === $guard->check( $req(), str_repeat( 'a', InboundGuard::MAX_BYTES + 1 ), $now )['status'] );
@@ -374,6 +396,16 @@ unset( $GLOBALS['wfc_test_filters']['workflow_captain_setting_require_own_key'] 
 check( 'SET-WC-24 with "only own key" on, a key from the salts stores nothing new (own_key_required)', 'own_key_required' === $wfc_refused );
 check( 'SET-WC-24 an own key still stores, stored secrets stay readable', $wfc_own_ok && 'geheim' === $wfc_read );
 check( 'SET-WC-24 off by default: the salts key stores', str_starts_with( $wfc_salted->encrypt( 'x', 'connection:1:9:token' ), Vault::PREFIX ) );
+
+// WF-AUD-K-03: after setting WORKFLOW_CAPTAIN_SECRET_KEY, secrets stored with the salts key stay readable and are re-encrypted.
+$wfc_own    = new Vault( str_repeat( 'ef', 32 ) );
+$wfc_re     = $wfc_own->reencrypt( $wfc_stored, 'connection:1:9:token' );
+$wfc_saved3 = array( 's' => $wfc_stored );
+$wfc_rk     = SecretStores::rekey( $wfc_own, array( 'k03' => array( 'context' => 'connection:1:9:token', 'load' => function () use ( &$wfc_saved3 ) { return $wfc_saved3; }, 'save' => function ( $id, $v ) use ( &$wfc_saved3 ) { $wfc_saved3[ $id ] = $v; } ) ) );
+check( 'K-03 an own key without _PREVIOUS still reads secrets stored with the salts key', 'geheim' === $wfc_own->decrypt( $wfc_stored, 'connection:1:9:token' ) );
+check( 'K-03 the salts value is re-encrypted with the own key (readable without salts fallback afterwards)', null !== $wfc_re && 'geheim' === ( new Vault( str_repeat( 'ef', 32 ), 'unrelated' ) )->decrypt( $wfc_re, 'connection:1:9:token' ) && 1 === $wfc_rk['k03']['rekeyed'] );
+check( 'K-03 an explicit previous key replaces the salts fallback', null === ( new Vault( str_repeat( 'ef', 32 ), 'unrelated' ) )->decrypt( $wfc_stored, 'connection:1:9:token' ) );
+check( 'K-03 the salts key itself has no fallback (nothing to re-encrypt)', null === $wfc_salted->reencrypt( $wfc_stored, 'connection:1:9:token' ) );
 
 // ----- P4-3 (final review): entered values in settings errors are escaped (settings_errors() prints HTML) ----------
 if ( ! function_exists( 'add_settings_error' ) ) {

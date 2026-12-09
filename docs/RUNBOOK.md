@@ -1,6 +1,6 @@
 # Runbook: Betrieb und Wiederherstellung
 
-Stand: Plugin 0.2.x. Aufgabe WF-CORE-10. Für Betreiber und Support.
+Stand: Plugin 0.3.0 (zuletzt nachgezogen am 08.12.2026). Aufgabe WF-CORE-10. Für Betreiber und Support.
 
 ## Lagebild in einer Minute
 
@@ -49,6 +49,7 @@ Gemessen am 16.11.2026 auf einer echten Installation (WooCommerce mit HPOS, Mari
 
 1. Datenbank und `wp-config.php` gemeinsam zurückspielen. Ohne dieselbe `WORKFLOW_CAPTAIN_SECRET_KEY` (oder dieselben Salts) sind gespeicherte Geheimnisse nicht lesbar; die betroffenen Verbindungen pausieren.
    Nach einem gewollten Schlüsselwechsel: alten Schlüssel als `WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS` setzen, `wp workflow-captain secrets --dry-run`, dann `wp workflow-captain secrets`; danach den alten Schlüssel entfernen.
+   Übergang von den Salts auf einen eigenen Schlüssel (erstmaliges Setzen von `WORKFLOW_CAPTAIN_SECRET_KEY`): Solange `WORKFLOW_CAPTAIN_SECRET_KEY_PREVIOUS` leer ist, liest das Plugin bisher gespeicherte Geheimnisse weiter mit dem aus den Salts abgeleiteten Schlüssel (WF-AUD-K-03). Danach `wp workflow-captain secrets --dry-run` und `wp workflow-captain secrets` ausführen: Die Werte werden mit dem eigenen Schlüssel neu verschlüsselt, erst dann sind sie von einem späteren Salt-Wechsel unabhängig. Die Salts bis dahin nicht ändern. Ist `_PREVIOUS` gesetzt, gilt nur dieser alte Schlüssel, nicht die Salts.
 2. `wp workflow-captain migrate` stellt das Schema her (nur aufwärts), `wp workflow-captain verify` meldet Läufe ohne Version, Schritte ohne Lauf und aktive Workflows ohne Version.
 3. Läufe, die beim Backup offen waren, laufen weiter. Schritte, deren Nachricht schon vor dem Backup hinausging, erkennt das Plugin nicht. Bei Zweifel die offenen Läufe in **Läufe** prüfen und abbrechen. Ein Mail-Schritt, der beim Backup gerade sendete, wird nicht von selbst wiederholt („Aktion erforderlich“, `unclear_outcome`).
 4. Ereignisse, die zwischen Backup und Wiederherstellung entstanden, fehlen. Die Kerne wiederholen nicht für die Suite (R-7.3).
@@ -58,7 +59,7 @@ Geprüft auf einer echten Installation (mysqldump, Einspielen in eine Kopie, Wor
 
 ## Protokoll der Eingriffe
 
-Einstellungen → Status zeigt die letzten 50 Einträge (Option `workflow_captain_audit`): Rechte, Notfallpause, Einstellungen, Freigabe eigener Connectoren, erneut eingereihte Ereignisse (Admin, `requeue`, `reconcile --requeue`), abgebrochene Läufe, fortgesetzte Schritte, Veröffentlichen/Archivieren/Wiederherstellen/Pausieren/Fortsetzen von Workflows und wiederholte Datenbank-Aktualisierungen. Gespeichert werden Benutzer-ID, Zeit und Nummern, nie Inhalte von Ereignissen.
+Einstellungen → Status zeigt die aufbewahrten Einträge, 25 je Seite (Option `workflow_captain_audit`; aufbewahrt werden die letzten 50, einstellbar 10–500 mit `audit_keep` im Reiter „Datenschutz & Aufbewahrung“): Rechte, Notfallpause, Einstellungen, Freigabe eigener Connectoren, erneut eingereihte Ereignisse (Admin, `requeue`, `reconcile --requeue`), abgebrochene Läufe, fortgesetzte Schritte, Veröffentlichen/Archivieren/Wiederherstellen/Pausieren/Fortsetzen von Workflows und wiederholte Datenbank-Aktualisierungen. Gespeichert werden Benutzer-ID, Zeit und Nummern, nie Inhalte von Ereignissen.
 
 ## Grenzen, die man kennen muss
 

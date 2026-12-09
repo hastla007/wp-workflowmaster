@@ -248,7 +248,7 @@ final class Privacy {
 					'value' => $row['state'],
 				),
 			);
-			$fields   = array_merge( $fields, self::data_fields( $envelope ) );
+			$fields   = array_merge( $fields, self::data_fields( $envelope, (int) $user->ID ) );
 			$items[]  = array(
 				'group_id'    => 'workflow-captain-events',
 				'group_label' => __( 'Workflow Captain: Events', 'workflow-captain' ),
@@ -282,7 +282,7 @@ final class Privacy {
 							'value' => $run['created_at'],
 						),
 					),
-					self::data_fields( (array) $run['context'] )
+					self::data_fields( (array) $run['context'], (int) $user->ID )
 				),
 			);
 		}
@@ -296,13 +296,23 @@ final class Privacy {
 	}
 
 	/**
-	 * The data fields of an envelope as export fields (name, value). Lists and objects are written as JSON.
+	 * The data fields of an envelope as export fields (name, value), only where the envelope names $user_id as object
+	 * (WF-AUD-K-12). Lists and objects are written as JSON.
 	 *
 	 * @return list<array{name:string,value:string}>
 	 */
-	private static function data_fields( array $envelope ): array {
+	private static function data_fields( array $envelope, int $user_id ): array {
+		// WF-AUD-K-12: the data belong to the user only where the event is about them (object or data field). Where they
+		// only acted (an admin who changed a customer's order), the data describe someone else: type, object and time
+		// are enough. A "…user_id" field of another user is never exported.
+		if ( UserRef::OBJECT !== UserRef::find( $envelope, $user_id ) ) {
+			return array();
+		}
 		$fields = array();
 		foreach ( (array) ( $envelope['data'] ?? array() ) as $name => $value ) {
+			if ( UserRef::is_user_field( (string) $name ) && ( ! is_scalar( $value ) || (string) $value !== (string) $user_id ) ) {
+				continue;
+			}
 			if ( is_bool( $value ) ) {
 				$value = $value ? 'true' : 'false';
 			} elseif ( is_array( $value ) || is_object( $value ) ) {

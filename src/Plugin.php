@@ -72,6 +72,9 @@ final class Plugin {
 
 	private string $schema = Install::SCHEMA_CURRENT;
 
+	/** Diagnostics of this request (WF-AUD-O-04): Site Health, overview and status tab read them several times. */
+	private ?array $diagnostics = null;
+
 	public static function instance(): Plugin {
 		if ( null === self::$instance ) {
 			self::$instance = new self();
@@ -194,7 +197,8 @@ final class Plugin {
 				$this->adapters,
 				$dispatcher,
 				new Clock(),
-				get_current_blog_id(),
+				// Read on every capture: the singleton outlives switch_to_blog(), the tables follow the prefix (K-04).
+				static fn(): int => get_current_blog_id(),
 				array( self::class, 'record_rejection' )
 			);
 			// Also when an add-on wraps the engine (filter above): steps keep giving caused events their causation (C-9).
@@ -264,8 +268,11 @@ final class Plugin {
 	}
 
 	public function workflows(): \WorkflowCaptain\Engine\Workflows {
-		$engine = $this->engine();
-		return new \WorkflowCaptain\Engine\Workflows( $engine->store(), $engine->actions(), new \WorkflowCaptain\Engine\WpDirectory(), new Clock(), array( $this, 'available_event_types' ), array( $this, 'provider_contracts' ) );
+		$engine    = $this->engine();
+		$workflows = new \WorkflowCaptain\Engine\Workflows( $engine->store(), $engine->actions(), new \WorkflowCaptain\Engine\WpDirectory(), new Clock(), array( $this, 'available_event_types' ), array( $this, 'provider_contracts' ) );
+		// Cancel and resume of a network run in the run list reach the parent run (R-17.6, WF-AUD-K-07).
+		$workflows->set_foreign( $engine->foreign() );
+		return $workflows;
 	}
 
 	/** @return array<string,?string> Contract version per registered provider (WF-CORE-02). */
@@ -431,7 +438,7 @@ final class Plugin {
 		}
 		if ( 1 === Settings::get()['notify_daily'] ) {
 			$config = Notifications::config();
-			$mail   = Notifications::digest( $this->diagnostics(), admin_url( 'admin.php?page=workflow-captain' ), $config['kinds'] );
+			$mail   = Notifications::digest( $this->diagnostics( true ), admin_url( 'admin.php?page=workflow-captain' ), $config['kinds'] );
 			if ( null !== $mail ) {
 				wp_mail( Notifications::recipients( $config, (string) get_option( 'admin_email' ) ), $mail['subject'], $mail['message'], Notifications::headers() );
 			}
@@ -454,9 +461,20 @@ final class Plugin {
 		return method_exists( $wpdb, 'db_version' ) ? (string) $wpdb->db_version() : '';
 	}
 
-	/** Support diagnostics (Admin\Diagnostics) with versions and cron state of this site. */
-	public function diagnostics(): array {
+	/**
+	 * Support diagnostics (Admin\Diagnostics) with versions and cron state of this site. Built once per request and
+	 * then reused (WF-AUD-O-04: Site Health asked for them once per check); $fresh builds them anew (download, WP-CLI).
+	 */
+	public function diagnostics( bool $fresh = false ): array {
+		if ( null === $this->diagnostics || $fresh ) {
+			$this->diagnostics = $this->build_diagnostics();
+		}
+		return $this->diagnostics;
+	}
+
+	private function build_diagnostics(): array {
 		global $wp_version;
+		$next = Scheduler::next_run();
 		return \WorkflowCaptain\Admin\Diagnostics::report(
 			$this->store(),
 			$this->engine()->store(),
@@ -473,7 +491,7 @@ final class Plugin {
 				'database'           => self::database_server(),
 				'multisite'          => is_multisite(),
 				'wp_cron_disabled'   => defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON,
-				'next_worker_run'    => null !== Scheduler::next_run() ? gmdate( 'Y-m-d\TH:i:s\Z', (int) Scheduler::next_run() ) : null,
+				'next_worker_run'    => null !== $next ? gmdate( 'Y-m-d\TH:i:s\Z', (int) $next ) : null,
 				'scheduler'          => Scheduler::backend(),
 				'secret_key_own'     => \WorkflowCaptain\Security\Vault::own_key_configured(),
 				'emergency_pause'    => EmergencyPause::active(),
@@ -513,7 +531,7 @@ final class Plugin {
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="workflow-captain-diagnose.json"' );
-		echo wp_json_encode( $this->diagnostics(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON download.
+		echo wp_json_encode( $this->diagnostics( true ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON download.
 		exit;
 	}
 

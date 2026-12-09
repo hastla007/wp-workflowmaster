@@ -134,7 +134,7 @@ function provider_site(): object {
 		return $p->consumer->capture( $adapter, $event );
 	};
 	$p->wp = new WordPressAdapter( $sink, '7.1' );
-	$p->wc = new WooCommerceAdapter( $sink, '11.3.1' );
+	$p->wc = new WooCommerceAdapter( $sink, '11.3.1', $p->clock );
 	$p->registry->add( $p->wp );
 	$p->registry->add( $p->wc );
 	return $p;
@@ -227,7 +227,9 @@ foreach ( $p->events as $event ) {
 	$fail = AdapterConformance::check_event( 'wordpress' === strstr( $event['type'], '.', true ) ? $p->wp : $p->wc, $event );
 	check( 'A-3/A-6 conformance kit passes for ' . $event['type'], array() === $fail );
 }
-check( 'R-4.9 no personal data in any event (markers, @, IP, phone)', provider_clean( $p->events ) && provider_clean( provider_envelopes( $p ) ) );
+// The discriminator is only hashed (R-7.9a); a status change contains "@" before the second (IdempotencyKey::status_change()).
+check( 'R-4.9 no personal data in any event (markers, @, IP, phone)', provider_clean( array_map( static fn( $e ) => array_diff_key( $e, array( 'discriminator' => true ) ), $p->events ) ) && provider_clean( provider_envelopes( $p ) ) );
+check( 'R-4.9 no personal data in any discriminator (markers, IP, phone)', provider_clean( array_map( static fn( $e ) => str_replace( '@', ' ', (string) ( $e['discriminator'] ?? '' ) ), $p->events ) ) );
 
 $created = $stored['woocommerce.order.created'] ?? array( 'data' => array() );
 check(
@@ -303,9 +305,18 @@ $order = $GLOBALS['wfc_wc_orders'][5123];
 $p->wc->on_status_changed( 5123, 'pending', 'on-hold', $order );
 $p->wc->on_status_changed( 5123, 'on-hold', 'processing', $order );
 check( 'two status changes give two stored events', 2 === count( provider_envelopes( $p ) ) );
-check( 'status_changed discriminator is to_status', array( 'on-hold', 'processing' ) === array_column( $p->events, 'discriminator' ) );
+$second = substr( $p->clock->rfc3339(), 0, 19 );
+check( 'status_changed discriminator is old status, new status and the second (R-7.9)', array( 'pending>on-hold@' . $second, 'on-hold>processing@' . $second ) === array_column( $p->events, 'discriminator' ) );
+check( 'status_changed idempotency key from the envelope can be recomputed (R-7.8)', provider_envelopes( $p )[0]['idempotency_key'] === WorkflowCaptain\Envelope\IdempotencyKey::make( 1, 1, 'woocommerce.order.status_changed', 'order', '5123', 'on-hold>processing@' . substr( provider_envelopes( $p )[0]['occurred_at'], 0, 19 ) ) );
+$p->wc->on_status_changed( 5123, 'on-hold', 'processing', $order );
+check( 'the same transition again in the same second is a duplicate', 2 === count( provider_envelopes( $p ) ) );
+$p->clock->advance( 60 );
+$p->wc->on_status_changed( 5123, 'processing', 'on-hold', $order );
+$p->clock->advance( 60 );
+$p->wc->on_status_changed( 5123, 'on-hold', 'processing', $order );
+check( 'processing -> on-hold -> processing again later gives two new events (WF-AUD-L-02)', 4 === count( array_filter( provider_envelopes( $p ), static fn( $e ) => 'woocommerce.order.status_changed' === $e['type'] ) ) );
 $p->wc->on_status_changed( 5123, 'pending', 'processing', $order );
-check( 'the same transition again is a duplicate', 2 === count( provider_envelopes( $p ) ) );
+check( 'a different old status to the same new status in the same second is a new event', 5 === count( provider_envelopes( $p ) ) );
 $p->wc->on_refunded( 5123, 5140 );
 $p->wc->on_refunded( 5123, 5140 );
 check( 'the same refund twice gives one event', 1 === count( array_filter( provider_envelopes( $p ), static fn( $e ) => 'woocommerce.order.refunded' === $e['type'] ) ) );
@@ -318,7 +329,7 @@ $p->wc->on_payment_complete( 5123 );
 $p->wc->on_payment_complete( 5123 );
 $p->wp->on_user_register( 42 );
 $p->wp->on_user_register( 42 );
-check( 'created, paid and user.registered: one event per object', 7 === count( provider_envelopes( $p ) ) );
+check( 'created, paid and user.registered: one event per object', 3 === count( array_filter( provider_envelopes( $p ), static fn( $e ) => in_array( $e['type'], array( 'woocommerce.order.created', 'woocommerce.order.paid', 'wordpress.user.registered' ), true ) ) ) && 10 === count( provider_envelopes( $p ) ) );
 $fail = AdapterConformance::check_idempotency( $p->events[0], $p->events[0], $p->events[1] );
 check( 'A-7 conformance: same action same key, two changes two keys', array() === $fail );
 

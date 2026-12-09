@@ -2,9 +2,11 @@
 /**
  * Versioned upgrade of the schema and the stored data (WF-CORE-07), safe to repeat and to resume.
  *
- * - One upgrade at a time per site: a lock option taken with add_option(), which fails while another request holds it.
+ * - One upgrade at a time per site: a lock option taken with a plain INSERT on the unique option name (AtomicOption),
+ *   which fails while another request holds it. Not add_option(): it overwrites a parallel value (WF-AUD-K-05).
  * - An upgrade that stopped half-way (fatal error, timeout, deployment) leaves the lock behind; after STALE_SECONDS the
- *   next admin, cron or WP-CLI request takes it over and repeats the run. Every part is safe to run twice: the tables
+ *   next admin, cron or WP-CLI request takes it over (compare and set on the stale value, so only one request does)
+ *   and repeats the run. Every part is safe to run twice: the tables
  *   come from dbDelta (only adds what is missing), and each data step must be idempotent.
  * - The stored version moves forward one data step at a time, so a resumed run starts after the last finished step.
  * - Nothing is ever deleted, and a stored version newer than the code (downgrade) is left alone.
@@ -29,7 +31,9 @@ final class Migrator {
 	const NEWER   = 'newer';
 
 	/**
-	 * @param array{get:callable,add:callable,update:callable,delete:callable} $options Option accessors (add returns false when the option exists).
+	 * @param array{get:callable,add:callable,update:callable,delete:callable,swap?:callable} $options Option accessors: add returns false when
+	 *                                                                    the option exists (must be atomic); the optional swap( name, expected, value )
+	 *                                                                    replaces only the expected value and returns whether it did.
 	 * @param callable                    $schema     Creates or completes the tables; must be idempotent.
 	 * @param array<int,callable>         $migrations Data steps by the schema version they lead to; each must be idempotent.
 	 */
@@ -58,13 +62,22 @@ final class Migrator {
 			return $result;
 		}
 		if ( ! ( $this->options['add'] )( self::LOCK_OPTION, (string) $this->now ) ) {
-			$held = (int) ( $this->options['get'] )( self::LOCK_OPTION, 0 );
+			$raw  = ( $this->options['get'] )( self::LOCK_OPTION, 0 );
+			$held = (int) $raw;
 			if ( $this->now - $held < self::STALE_SECONDS ) {
 				$result['state'] = self::BUSY; // Another request upgrades right now; the worker waits until it is done.
 				return $result;
 			}
-			// The lock of an upgrade that stopped half-way: take it over and repeat the run.
-			( $this->options['update'] )( self::LOCK_OPTION, (string) $this->now );
+			// The lock of an upgrade that stopped half-way: take it over and repeat the run. With swap only the request
+			// that still sees the stale value takes it; a parallel one that was quicker keeps it (WF-AUD-K-05).
+			if ( isset( $this->options['swap'] ) ) {
+				if ( ! ( $this->options['swap'] )( self::LOCK_OPTION, (string) $raw, (string) $this->now ) ) {
+					$result['state'] = self::BUSY;
+					return $result;
+				}
+			} else {
+				( $this->options['update'] )( self::LOCK_OPTION, (string) $this->now );
+			}
 			$result['resumed'] = true;
 		}
 		try {

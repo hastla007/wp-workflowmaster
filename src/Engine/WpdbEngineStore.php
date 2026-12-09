@@ -73,13 +73,43 @@ final class WpdbEngineStore implements EngineStore {
 	}
 
 	public function list_workflows( int $limit, int $offset ): array {
-		// Anchors of runs from other sites (status "network") are not workflows of this site and are not listed.
-		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$this->t( 'workflows' )} WHERE status <> %s ORDER BY id DESC LIMIT %d OFFSET %d", self::WF_NETWORK, $limit, $offset ), ARRAY_A );
-		return array_map( array( self::class, 'workflow_row' ), (array) $rows );
+		// Anchors of runs from other sites (status "network") are not workflows of this site and are not listed. The
+		// number of the published version comes with the row (WF-AUD-O-17), not from one query per workflow.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT w.*, v.version AS published_version FROM {$this->t( 'workflows' )} w LEFT JOIN {$this->t( 'versions' )} v ON v.id = w.published_version_id WHERE w.status <> %s ORDER BY w.id DESC LIMIT %d OFFSET %d", self::WF_NETWORK, $limit, $offset ), ARRAY_A );
+		$out  = array();
+		foreach ( (array) $rows as $row ) {
+			$out[] = self::workflow_row( $row ) + array( 'published_version' => isset( $row['published_version'] ) ? (int) $row['published_version'] : null );
+		}
+		return $out;
 	}
 
 	public function count_workflows(): int {
 		return (int) $this->db->get_var( $this->db->prepare( "SELECT COUNT(*) FROM {$this->t( 'workflows' )} WHERE status <> %s", self::WF_NETWORK ) );
+	}
+
+	public function count_workflows_by_status(): array {
+		$out = array();
+		foreach ( (array) $this->db->get_results( $this->db->prepare( "SELECT status, COUNT(*) AS n FROM {$this->t( 'workflows' )} WHERE status <> %s GROUP BY status", self::WF_NETWORK ), ARRAY_A ) as $row ) {
+			$out[ (string) $row['status'] ] = (int) $row['n'];
+		}
+		return $out;
+	}
+
+	public function workflow_names( array $ids ): array {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ), static fn( int $id ): bool => $id > 0 ) ) );
+		if ( array() === $ids ) {
+			return array();
+		}
+		$in  = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$out = array();
+		foreach ( (array) $this->db->get_results( $this->db->prepare( "SELECT id, name, status FROM {$this->t( 'workflows' )} WHERE id IN ({$in})", $ids ), ARRAY_A ) as $row ) {
+			$out[ (int) $row['id'] ] = array(
+				'id'     => (int) $row['id'],
+				'name'   => (string) $row['name'],
+				'status' => (string) $row['status'],
+			);
+		}
+		return $out;
 	}
 
 	public function set_workflow_status( int $id, string $status, string $now ): bool {
@@ -135,6 +165,21 @@ final class WpdbEngineStore implements EngineStore {
 			ARRAY_A
 		);
 		return array_map( array( self::class, 'version_row' ), (array) $rows );
+	}
+
+	public function active_counts_by_trigger(): array {
+		$out = array();
+		foreach ( (array) $this->db->get_results(
+			$this->db->prepare(
+				"SELECT v.trigger_type, COUNT(*) AS n FROM {$this->t( 'versions' )} v JOIN {$this->t( 'workflows' )} w ON w.published_version_id = v.id
+				WHERE w.status = %s GROUP BY v.trigger_type",
+				self::WF_ACTIVE
+			),
+			ARRAY_A
+		) as $row ) {
+			$out[ (string) $row['trigger_type'] ] = (int) $row['n'];
+		}
+		return $out;
 	}
 
 	public function published_for_trigger( string $type ): array {
@@ -347,16 +392,27 @@ final class WpdbEngineStore implements EngineStore {
 		);
 	}
 
-	public function set_run_state( int $id, string $state, ?string $last_error, string $now ): bool {
-		return false !== $this->db->update(
-			$this->t( 'runs' ),
-			array(
-				'state'      => $state,
-				'last_error' => $last_error,
-				'updated_at' => $now,
-			),
-			array( 'id' => $id )
-		);
+	public function set_run_state( int $id, string $state, ?string $last_error, string $now, ?array $from = null ): bool {
+		if ( null === $from ) {
+			return false !== $this->db->update(
+				$this->t( 'runs' ),
+				array(
+					'state'      => $state,
+					'last_error' => $last_error,
+					'updated_at' => $now,
+				),
+				array( 'id' => $id )
+			);
+		}
+		if ( array() === $from ) {
+			return false;
+		}
+		$in   = implode( ',', array_fill( 0, count( $from ), '%s' ) );
+		$runs = $this->t( 'runs' );
+		$hit  = null === $last_error // prepare() cannot bind NULL.
+			? $this->db->query( $this->db->prepare( "UPDATE {$runs} SET state = %s, last_error = NULL, updated_at = %s WHERE id = %d AND state IN ({$in})", array_merge( array( $state, $now, $id ), array_values( $from ) ) ) )
+			: $this->db->query( $this->db->prepare( "UPDATE {$runs} SET state = %s, last_error = %s, updated_at = %s WHERE id = %d AND state IN ({$in})", array_merge( array( $state, $last_error, $now, $id ), array_values( $from ) ) ) );
+		return 1 === (int) $hit;
 	}
 
 	public function find_runs( array $filter, int $limit, int $offset ): array {
@@ -371,6 +427,26 @@ final class WpdbEngineStore implements EngineStore {
 		list( $where, $args ) = self::run_where( $filter );
 		$sql                  = "SELECT COUNT(*) FROM {$this->t( 'runs' )} WHERE {$where}";
 		return (int) $this->db->get_var( array() === $args ? $sql : $this->db->prepare( $sql, $args ) );
+	}
+
+	public function count_runs_by_state( array $filter ): array {
+		unset( $filter['state'], $filter['states'] );
+		list( $where, $args ) = self::run_where( $filter );
+		$sql                  = "SELECT state, COUNT(*) AS n FROM {$this->t( 'runs' )} WHERE {$where} GROUP BY state";
+		$out                  = array();
+		foreach ( (array) $this->db->get_results( array() === $args ? $sql : $this->db->prepare( $sql, $args ), ARRAY_A ) as $row ) {
+			$out[ (string) $row['state'] ] = (int) $row['n'];
+		}
+		return $out;
+	}
+
+	public function count_runs_by_error( string $state ): array {
+		$out = array();
+		foreach ( (array) $this->db->get_results( $this->db->prepare( "SELECT last_error, COUNT(*) AS n FROM {$this->t( 'runs' )} WHERE state = %s GROUP BY last_error", $state ), ARRAY_A ) as $row ) {
+			$key         = (string) ( $row['last_error'] ?? '' );
+			$out[ $key ] = ( $out[ $key ] ?? 0 ) + (int) $row['n'];
+		}
+		return $out;
 	}
 
 	public function workflow_run_summary( array $workflow_ids, string $since ): array {
@@ -415,6 +491,12 @@ final class WpdbEngineStore implements EngineStore {
 		if ( ! empty( $filter['state'] ) ) {
 			$where[] = 'state = %s';
 			$args[]  = (string) $filter['state'];
+		}
+		if ( isset( $filter['states'] ) && is_array( $filter['states'] ) ) {
+			$states = array_values( array_unique( array_map( 'strval', $filter['states'] ) ) );
+			// An empty list matches nothing, like a state no run has.
+			$where[] = array() === $states ? '1=0' : 'state IN (' . implode( ',', array_fill( 0, count( $states ), '%s' ) ) . ')';
+			$args    = array_merge( $args, $states );
 		}
 		// Time range of the run list (docs/UI-ENTWUERFE.md, section 1); MySQL datetime strings compare in order.
 		foreach ( array(
@@ -468,32 +550,6 @@ final class WpdbEngineStore implements EngineStore {
 			throw new \WorkflowCaptain\Consumer\TransientFailure( 'step_insert_failed' );
 		}
 		return (int) $id;
-	}
-
-	public function claim_steps( int $limit, string $now, string $owner, string $lease_until ): array {
-		$cond = "( ( state IN ('queued','retry_wait','waiting') AND due_at <= %s ) OR ( state = 'running' AND lease_until < %s ) )";
-		$ids  = $this->db->get_col( $this->db->prepare( "SELECT id FROM {$this->t( 'steps' )} WHERE {$cond} ORDER BY due_at ASC, id ASC LIMIT %d", $now, $now, $limit ) );
-		$out  = array();
-		foreach ( (array) $ids as $id ) {
-			$hit = $this->db->query(
-				$this->db->prepare(
-					"UPDATE {$this->t( 'steps' )} SET state = 'running', lease_owner = %s, lease_until = %s, updated_at = %s WHERE id = %d AND {$cond}",
-					$owner,
-					$lease_until,
-					$now,
-					(int) $id,
-					$now,
-					$now
-				)
-			);
-			if ( 1 === (int) $hit ) {
-				$step = $this->get_step( (int) $id );
-				if ( null !== $step ) {
-					$out[] = $step;
-				}
-			}
-		}
-		return $out;
 	}
 
 	public function finish_step( int $id, string $owner, array $change, string $now ): bool {
@@ -782,14 +838,21 @@ final class WpdbEngineStore implements EngineStore {
 		if ( array() === $states ) {
 			return 0;
 		}
-		$in  = implode( ',', array_fill( 0, count( $states ), '%s' ) );
-		$ids = (array) $this->db->get_col( $this->db->prepare( "SELECT id FROM {$this->t( 'runs' )} WHERE state IN ($in) AND updated_at < %s", array_merge( $states, array( $before ) ) ) );
-		foreach ( array_chunk( array_map( 'intval', $ids ), 200 ) as $chunk ) {
-			$list = implode( ',', $chunk );
+		$in    = implode( ',', array_fill( 0, count( $states ), '%s' ) );
+		$total = 0;
+		// In batches (index state_updated): read BATCH IDs, delete their steps and the runs, until none is left
+		// (WF-AUD-O-12; before, every ID was loaded at once).
+		do {
+			$ids = array_map( 'intval', (array) $this->db->get_col( $this->db->prepare( "SELECT id FROM {$this->t( 'runs' )} WHERE state IN ($in) AND updated_at < %s ORDER BY id ASC LIMIT %d", array_merge( $states, array( $before, self::BATCH ) ) ) ) );
+			if ( array() === $ids ) {
+				break;
+			}
+			$list = implode( ',', $ids );
 			$this->db->query( "DELETE FROM {$this->t( 'steps' )} WHERE run_id IN ($list)" );
 			$this->db->query( "DELETE FROM {$this->t( 'runs' )} WHERE id IN ($list)" );
-		}
-		return count( $ids );
+			$total += count( $ids );
+		} while ( count( $ids ) === self::BATCH ); // phpcs:ignore Squiz.PHP.DisallowSizeFunctionsInLoops.Found -- size of the batch just read in the loop body.
+		return $total;
 	}
 
 	// ----- Rows -----------------------------------------------------------------------------------------------

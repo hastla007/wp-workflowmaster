@@ -5,15 +5,20 @@
  *     wp workflow-captain status
  *     wp workflow-captain process [--limit=<n>]
  *     wp workflow-captain requeue <event-id>
+ *     wp workflow-captain reconcile [--requeue]
  *     wp workflow-captain migrate
  *     wp workflow-captain diagnostics
  *     wp workflow-captain verify
  *     wp workflow-captain pause <on|off>
+ *     wp workflow-captain secrets [--dry-run]
  *     wp workflow-captain export <id> | import <file>
  *     wp workflow-captain settings <list|get|set|export|import|reset|undo> (SET-WC-12)
  *     wp workflow-captain settings profile <DE|AT|CH|EU|OTHER> [--apply=<keys>] [--dry-run] (SET-WC-17)
  *
- * Read-only except process, requeue and migrate; requeue is the same human decision as in the admin (7.4).
+ * Read-only: status, diagnostics, verify, export, reconcile without --requeue, secrets --dry-run, settings list|get|
+ * export, settings import --dry-run and settings profile without --apply. All others write (process, requeue,
+ * reconcile --requeue, migrate, pause, import, secrets, settings set|import|reset|undo, settings profile --apply);
+ * requeue is the same human decision as in the admin (7.4).
  *
  * @package WorkflowCaptain
  */
@@ -48,7 +53,7 @@ final class Command {
 	 *
 	 * [--limit=<n>]
 	 * : Events and steps per pass. Default: the setting "Events and steps per worker pass" (batch, 25 out of the box;
-	 * SET-WC-36, decided 23.11.2026). Before 0.4 the default was a fixed 100; set --limit=100 to keep that.
+	 * SET-WC-36, decided 23.11.2026). Before 0.3.0 the default was a fixed 100; set --limit=100 to keep that.
 	 */
 	public function process( array $args, array $assoc ): void {
 		$limit = max( 1, min( 1000, (int) ( $assoc['limit'] ?? \WorkflowCaptain\Settings::get()['batch'] ) ) );
@@ -229,7 +234,7 @@ final class Command {
 	 * Prints the support diagnostics as JSON (no personal data, no secrets).
 	 */
 	public function diagnostics(): void {
-		\WP_CLI::line( (string) wp_json_encode( Plugin::instance()->diagnostics(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+		\WP_CLI::line( (string) wp_json_encode( Plugin::instance()->diagnostics( true ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 	}
 
 	/**

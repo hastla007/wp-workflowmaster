@@ -18,7 +18,7 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 
 * stores every event once per site and detects duplicates
 * retries temporary failures on a fixed schedule; failed events can be queued again from the admin
-* prevents loops between workflows (causation chain, depth at most 3)
+* prevents loops between workflows (causation chain, depth 3 by default, adjustable from 1 to 8)
 * offers the interface where adapters from add-ons register
 
 **Workflows**
@@ -35,7 +35,7 @@ Workflow Captain connects events from the plugins of the Captain Suite with work
 
 * WordPress: user registered, post published (public post types only). Only IDs and status are passed on, never name, email address, login, title or content.
 * WooCommerce (version 11.2.2 or later, HPOS and legacy order tables): order created, paid, status changed, refunded, cancelled. Status, amounts in the smallest currency unit, currency and IDs are passed on, never addresses, email, names, IP address, customer note or coupon codes. "Order paid" fires only when a payment provider reports the payment: bank transfer, check and cash on delivery never fire it, not even when the order is set to "Processing" by hand. For these payment methods use "status changed" with the condition data.to_status = processing.
-* Schedule: daily, weekly or monthly at a time in the site's time zone. A missed time is caught up at most once.
+* Schedule: daily, weekly or monthly at a time in the time zone of Workflow Captain (setting, empty = the site's time zone). A missed time is caught up at most once.
 * Inbound triggers: an add-on can register triggers with fixed, typed fields. Workflow Captain checks every call again and stores it like any other event. Accepting calls from outside (signed webhooks, n8n) is not part of the free plugin.
 
 **Captain Suite (with Workflow Captain Pro) and custom connectors**
@@ -116,7 +116,7 @@ None. Workflow Captain does not call any external service.
 == Screenshots ==
 
 1. Visual editor: condition with a group ("A and (B or C)"), origin at the node, header with trigger, provider and last run.
-2. Schedule as trigger: weekly, with the next three times in the site's time zone.
+2. Schedule as trigger: weekly, with the next three times in the time zone of Workflow Captain.
 3. Overview: runs of the last 30 days, decisions, errors, worker state, provider status and emergency pause.
 4. Workflows with their last run and the errors of the last 30 days.
 5. Runs with filters by state and period, with paging.
@@ -128,9 +128,13 @@ None. Workflow Captain does not call any external service.
 == Changelog ==
 
 = 0.3.0 =
+* Fixes from the review of 01.12.2026: a message action is no longer sent twice when the next step cannot be stored; a cancelled run stays cancelled while one of its steps is still running; a worker whose lease ran out writes nothing more; a repeated change to the same order status starts workflows again.
+* Fixes in the editor: invalid JSON in "Flow (JSON)" no longer replaces the saved draft; after a test run the editor keeps the unsaved flow; leaving the editor with unsaved changes asks first; Ctrl+Z/Ctrl+Y undo and redo; moving and deleting nodes is announced to screen readers.
+* Security and privacy: setting WORKFLOW_CAPTAIN_SECRET_KEY keeps stored secrets readable (fallback to the salt key until `wp workflow-captain secrets` re-encrypts them); outbound checks also block IPv4 addresses embedded in NAT64, 6to4 and Teredo addresses; several Location headers end a redirect; the personal data export shows other people's data only where the person is the subject; notes cannot contain user ID placeholders; events record the current site after switch_to_blog; network-wide deactivation unschedules the worker on every site.
+* Faster admin pages and worker: diagnostics built once per request, counts per state in one query, fewer queries per event, new database indexes (schema 6) and chunked deletion of old data; the cause memory of a workflow is kept per product (schema 7).
 * "Message to user" has a kind: transaction (default, also for existing workflows) or promotional. Promotional messages are sent only when another plugin confirms consent through the filter workflow_captain_has_consent_v1, never after an unsubscribe, and always with a signed unsubscribe link and List-Unsubscribe headers. The unsubscribe line and page are in the recipient's language.
 * English source strings; German translations de_DE (du) and de_DE_formal (Sie) included, also used for de_AT, de_CH and other German locales.
-* "Delete all data when the plugin is deleted" can only be switched on by typing the confirmation word (LÖSCHEN or DELETE), in WP-CLI with --confirm; undo, import and other tools never switch it on.
+* "Delete all data when the plugin is deleted" can only be switched on by typing the confirmation word (LÖSCHEN, LOESCHEN or DELETE), in WP-CLI with --confirm; undo, import and other tools never switch it on.
 * `wp workflow-captain process` without `--limit` now uses the setting "Events and steps per worker pass" (default 25) instead of a fixed 100. Add `--limit=100` to your system cron to keep the previous throughput.
 * Saving the settings pages now needs the capability manage_workflow_captain (like import, reset and undo).
 * Privacy: the personal data export and erasure of WordPress now cover addresses in the notice recipients and in the settings backup.
@@ -158,7 +162,7 @@ None. Workflow Captain does not call any external service.
 * Fixes: the first save of the settings no longer logs every field as changed; sender settings appear in the change log, sender and reply-to addresses are masked there; a daily-limit slot of a failed mail goes back to the day it was taken; schedule list and undo show times in the Workflow Captain time zone; reset knows the sections General and Messages.
 * Fix: the daily notice mail uses the singular or plural per line ("1 run needs a decision") and sets a From name only when WooCommerce has one.
 * Security: invalid addresses and values entered in the settings are shown escaped in the error messages.
-* Security (for add-ons): SafeHttp drops Authorization, Cookie, signature and other secret headers on a redirect to another host, port or scheme, follows 301/302 after POST as GET without body, and refuses with transport:no_curl when cURL cannot pin the checked IP. InboundGuard counts the rate limit only for correctly signed requests (failed attempts separately, answered with too_many_failures), stores nonces atomically, and its transients are named workflow_captain_* so the uninstall removes them.
+* Security (for add-ons): SafeHttp drops Authorization, Cookie, signature and other secret headers on a redirect to another host, port or scheme, follows 301/302/303 after POST as GET without body, and refuses with transport:no_curl when cURL cannot pin the checked IP. InboundGuard counts the rate limit only for correctly signed requests (failed attempts separately, answered with too_many_failures), stores nonces atomically, and its transients are named workflow_captain_* so the uninstall removes them.
 * Sending rules for messages to customers: quiet time, sending days and a limit of messages per customer and day. Outside the window a message waits; over the limit it waits for the next day or is skipped (setting).
 * Sender name, sender address, reply-to address and a footer for messages (Settings → Messages); empty fields keep the previous behavior.
 * Own time zone of Workflow Captain for schedules, delays in days, the quiet time, the daily limit and the times shown in the admin (empty: the time zone of WordPress).

@@ -144,7 +144,34 @@ final class Install {
 		}
 	}
 
-	public static function deactivate(): void {
+	/**
+	 * Clears the worker plan and the daily maintenance; when network-deactivated on every site of the network, like
+	 * activate() (WF-AUD-K-06). Before, the other sites kept both plans (with Action Scheduler a failed action a minute).
+	 *
+	 * @param bool $network_wide Passed by WordPress to the deactivation hook.
+	 */
+	public static function deactivate( $network_wide = false ): void {
+		if ( function_exists( 'is_multisite' ) && is_multisite() && $network_wide ) {
+			foreach ( get_sites(
+				array(
+					'fields' => 'ids',
+					'number' => 0,
+				)
+			) as $blog_id ) {
+				switch_to_blog( (int) $blog_id );
+				try {
+					self::deactivate_site();
+				} finally {
+					restore_current_blog();
+				}
+			}
+			return;
+		}
+		self::deactivate_site();
+	}
+
+	/** The plans of the current site. */
+	public static function deactivate_site(): void {
 		Scheduler::clear();
 		wp_clear_scheduled_hook( self::CRON_DAILY );
 	}
@@ -189,8 +216,11 @@ final class Install {
 	public static function upgrade(): array {
 		$result = ( new Migrator(
 			array(
-				'get'    => static fn( $name, $fallback = false ) => get_option( $name, $fallback ),
-				'add'    => static fn( $name, $value ) => add_option( $name, $value, '', in_array( $name, self::AUTOLOADED, true ) ),
+				// The lock straight from the table: a cached "does not exist" would make a held lock look stale.
+				'get'    => static fn( $name, $fallback = false ) => Migrator::LOCK_OPTION === $name ? ( AtomicOption::read( $name ) ?? $fallback ) : get_option( $name, $fallback ),
+				// Only the lock is added; add_option() would overwrite a parallel lock (WF-AUD-K-05).
+				'add'    => static fn( $name, $value ) => AtomicOption::add( $name, (string) $value ),
+				'swap'   => static fn( $name, $expected, $value ) => AtomicOption::swap( $name, (string) $expected, (string) $value ),
 				'update' => static fn( $name, $value ) => update_option( $name, $value, in_array( $name, self::AUTOLOADED, true ) ),
 				'delete' => static fn( $name ) => delete_option( $name ),
 			),
@@ -229,12 +259,72 @@ final class Install {
 
 	/**
 	 * Data steps by the schema version they lead to. Each must be idempotent and must not delete history. Versions 1 to
-	 * 5 changed only tables (dbDelta), so there is no data step yet; a later version adds e.g. 6 => [ self::class, 'to_6' ].
+	 * 5 changed only tables (dbDelta); version 6 adds the indexes of INDEXES_6, version 7 the column `product` of the
+	 * causes table (WF-AUD-K-11).
 	 *
 	 * @return array<int,callable>
 	 */
 	public static function migrations(): array {
-		return array();
+		return array(
+			6 => array( self::class, 'to_6' ),
+			7 => array( self::class, 'to_7_causes_product' ),
+		);
+	}
+
+	/**
+	 * Indexes of schema version 6, by table name without prefix (WF-AUD-O-12, -20, -21): the retention clean-up of
+	 * events by state and age, the run list and card "Runs · 30 days" by start time, export, erasure and retention of
+	 * tags and notes by object and age. The same keys stand in the CREATE TABLE statements of ensure_tables().
+	 */
+	const INDEXES_6 = array(
+		'events' => array( 'state_updated' => 'state,updated_at' ),
+		'runs'   => array( 'created' => 'created_at' ),
+		'tags'   => array(
+			'subj'    => 'subject_type,subject_id(64)',
+			'created' => 'created_at',
+		),
+		'notes'  => array(
+			'subj'    => 'subject_type,subject_id(64)',
+			'created' => 'created_at',
+		),
+	);
+
+	/**
+	 * Schema step 6: adds each index of INDEXES_6 that is still missing. dbDelta in ensure_tables() normally adds them
+	 * already; this step makes sure of it and is safe to repeat (it only adds, never drops, and skips missing tables).
+	 */
+	public static function to_6(): void {
+		global $wpdb;
+		foreach ( self::INDEXES_6 as $name => $keys ) {
+			$table = 'events' === $name ? WpdbEventStore::events_table( $wpdb ) : \WorkflowCaptain\Engine\WpdbEngineStore::table( $wpdb, $name );
+			if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- schema check of the plugin's own table during an upgrade.
+				continue;
+			}
+			foreach ( $keys as $key => $columns ) {
+				// Table, key and columns are the plugin's own constants, never input.
+				$found = $wpdb->get_var( $wpdb->prepare( "SHOW INDEX FROM {$table} WHERE Key_name = %s", $key ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table name.
+				if ( null === $found ) {
+					$wpdb->query( "ALTER TABLE {$table} ADD KEY {$key} ({$columns})" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- constants of the plugin, index of the upgrade.
+				}
+			}
+		}
+	}
+
+	/**
+	 * Schema 7 (WF-AUD-K-11): column `product` of the causes table. dbDelta in ensure_tables() adds it (DEFAULT '', so
+	 * entries remembered before match every product until they expire after seven days); this step only checks that
+	 * it is there, so a silently failed dbDelta does not move the version on. Idempotent, changes no row.
+	 *
+	 * @throws \RuntimeException When the column is missing; the upgrade is repeated by the next request.
+	 */
+	public static function to_7_causes_product(): void {
+		global $wpdb;
+		$errors = $wpdb->suppress_errors( true );
+		$ok     = $wpdb->query( 'SELECT product FROM ' . WpdbEventStore::causes_table( $wpdb ) . ' LIMIT 1' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table name, schema check.
+		$wpdb->suppress_errors( $errors );
+		if ( false === $ok ) {
+			throw new \RuntimeException( 'causes_product_missing' );
+		}
 	}
 
 	/** Administrators get capabilities added by an update without reactivation (only missing ones are added). */
@@ -287,12 +377,14 @@ final class Install {
   KEY due (state,next_attempt_at),
   KEY actor (actor_user_id),
   KEY product_state (product,state),
-  KEY subject (subject_type,subject_id(64))
+  KEY subject (subject_type,subject_id(64)),
+  KEY state_updated (state,updated_at)
 ) {$charset};"
 		);
 		dbDelta(
 			"CREATE TABLE {$causes} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  product varchar(40) NOT NULL DEFAULT '',
   subject_type varchar(40) NOT NULL,
   subject_id varchar(191) NOT NULL,
   command_id char(36) NOT NULL,
@@ -353,7 +445,8 @@ final class Install {
   KEY serial (workflow_id,serial_key),
   KEY workflow_state (workflow_id,state),
   KEY actor (actor_user_id),
-  KEY state_updated (state,updated_at)
+  KEY state_updated (state,updated_at),
+  KEY created (created_at)
 ) {$charset};"
 		);
 		dbDelta(
@@ -388,7 +481,9 @@ final class Install {
   workflow_id bigint(20) unsigned NOT NULL,
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
-  UNIQUE KEY subject_tag (product,subject_type,subject_id(64),tag)
+  UNIQUE KEY subject_tag (product,subject_type,subject_id(64),tag),
+  KEY subj (subject_type,subject_id(64)),
+  KEY created (created_at)
 ) {$charset};"
 		);
 		// Daily limit per recipient (SET-WC-08): one row per calendar day of the site and user, kept a few days.
@@ -414,7 +509,9 @@ final class Install {
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY note_key (note_key),
-  KEY subject (product,subject_type,subject_id(64))
+  KEY subject (product,subject_type,subject_id(64)),
+  KEY subj (subject_type,subject_id(64)),
+  KEY created (created_at)
 ) {$charset};"
 		);
 	}
@@ -443,7 +540,7 @@ final class Install {
 	public static function uninstall_site(): void {
 		if ( ! self::remove_data_wanted() ) {
 			// Keep tables, options and capabilities (E-S6); only the worker plan goes with the plugin.
-			self::deactivate();
+			self::deactivate_site();
 			return;
 		}
 		global $wpdb;
@@ -468,6 +565,6 @@ final class Install {
 				$role->remove_cap( $cap );
 			}
 		}
-		self::deactivate();
+		self::deactivate_site();
 	}
 }

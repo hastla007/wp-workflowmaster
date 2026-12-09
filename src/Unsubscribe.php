@@ -152,18 +152,23 @@ final class Unsubscribe {
 
 	/** The plugin's own signing key of this site, created on first use (not autoloaded). */
 	private static function key(): string {
-		if ( ! function_exists( 'get_option' ) || ! function_exists( 'add_option' ) ) {
+		if ( ! function_exists( 'get_option' ) || ! function_exists( 'add_option' ) || ! isset( $GLOBALS['wpdb'] ) ) {
 			return 'workflow-captain-test-key';
 		}
 		$key = get_option( self::KEY_OPTION, '' );
-		if ( ! is_string( $key ) || strlen( $key ) < 64 ) {
-			$key = bin2hex( random_bytes( 32 ) );
-			if ( ! add_option( self::KEY_OPTION, $key, '', false ) ) {
-				// Another request created it at the same moment: use that one.
-				$key = (string) get_option( self::KEY_OPTION, $key );
-			}
+		if ( is_string( $key ) && strlen( $key ) >= 64 ) {
+			return $key;
 		}
-		return $key;
+		// Created once with a plain INSERT, then read back: add_option() overwrote the key of a parallel request, whose
+		// links stayed invalid for good (WF-AUD-K-05). A broken value is replaced only if it is still the same.
+		$fresh  = bin2hex( random_bytes( 32 ) );
+		$stored = AtomicOption::read( self::KEY_OPTION );
+		if ( null === $stored ) {
+			AtomicOption::add( self::KEY_OPTION, $fresh );
+		} elseif ( strlen( $stored ) < 64 ) {
+			AtomicOption::swap( self::KEY_OPTION, $stored, $fresh );
+		}
+		return AtomicOption::read( self::KEY_OPTION ) ?? $fresh;
 	}
 
 	/** A deleted site of a network takes its unsubscribe records with it (round 2, P1). */

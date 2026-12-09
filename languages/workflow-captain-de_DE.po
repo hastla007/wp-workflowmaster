@@ -1254,10 +1254,6 @@ msgstr "Regelgruppen"
 msgid "Rule in group"
 msgstr "Regel in Gruppe"
 
-#. translators: 1: run number, 2: reason code
-#: src/Admin/OverviewPage.php:150
-msgid "Run %1$d – %2$s"
-msgstr "Lauf %1$d – %2$s"
 
 #: src/Admin/WorkflowsPage.php:507
 msgid "Run %1$d, %2$s"
@@ -3715,3 +3711,111 @@ msgstr "Beginn der Verbindung"
 #: src/Admin/WorkflowsPage.php
 msgid "Cancel connecting"
 msgstr "Verbinden abbrechen"
+
+msgid "%s must not contain a user ID ({{data.…user_id}}): the note stays on the object even after that person has their data deleted."
+msgstr "%s darf keine Benutzer-ID enthalten ({{data.…user_id}}): Die Notiz bleibt am Objekt, auch nachdem diese Person ihre Daten hat löschen lassen."
+
+msgid "A condition stops the run."
+msgstr "Eine Bedingung beendet den Lauf."
+
+msgid "A connection leads to a step that does not exist."
+msgstr "Eine Verbindung führt zu einem Schritt, den es nicht gibt."
+
+msgid "Action: %s"
+msgstr "Aktion: %s"
+
+msgid "Adapters"
+msgstr "Adapter"
+
+msgid "Approve connector %s"
+msgstr "Connector freigeben: %s"
+
+msgid "Condition met"
+msgstr "Bedingung erfüllt"
+
+msgid "Condition not met"
+msgstr "Bedingung nicht erfüllt"
+
+msgid "Database server"
+msgstr "Datenbankserver"
+
+msgid "Expected database schema"
+msgstr "Erwartetes Datenbankschema"
+
+msgid "Multisite"
+msgstr "Multisite"
+
+msgid "No adapter for this product is registered (add-on missing, inactive or unlicensed). Activate it, then queue the event again."
+msgstr "Für dieses Produkt ist kein Adapter angemeldet (Add-on fehlt, ist inaktiv oder ohne Lizenz). Aktiviere es und reihe das Ereignis dann erneut ein."
+
+msgid "Node deleted: %s. Undo (Ctrl+Z) restores it."
+msgstr "Knoten gelöscht: %s. Rückgängig (Strg+Z) stellt ihn wieder her."
+
+msgid "Not saved: the flow is not valid JSON. Your text is still in the field “Flow (JSON)”; correct it there and save again."
+msgstr "Nicht gespeichert: Der Ablauf ist kein gültiges JSON. Dein Text steht weiter im Feld „Ablauf (JSON)“; korrigiere ihn dort und speichere erneut."
+
+msgid "PHP version"
+msgstr "PHP-Version"
+
+msgid "Position: x %1$d, y %2$d."
+msgstr "Position: x %1$d, y %2$d."
+
+msgid "Redone."
+msgstr "Wiederhergestellt."
+
+msgid "Registered connectors and their approval"
+msgstr "Angemeldete Connectoren und ihre Freigabe"
+
+msgid "Save approval of %s"
+msgstr "Speichern: Freigabe von %s"
+
+msgid "State of the database schema"
+msgstr "Stand des Datenbankschemas"
+
+msgid "Stopped after %d steps: the flow is too long or contains a loop."
+msgstr "Nach %d Schritten angehalten: Der Ablauf ist zu lang oder enthält eine Schleife."
+
+msgid "Text"
+msgstr "Text"
+
+msgid "The adapter does not know this event type; the event was stored but starts nothing."
+msgstr "Der Adapter kennt diesen Ereignistyp nicht; das Ereignis ist gespeichert, startet aber nichts."
+
+msgid "The connector is switched off. Approve it under Custom connectors, then queue the event again."
+msgstr "Der Connector ist ausgeschaltet. Gib ihn unter „Eigene Connectoren“ frei und reihe das Ereignis dann erneut ein."
+
+msgid "The current data at the provider no longer matches the event, so it was discarded. Nothing to do."
+msgstr "Die aktuellen Daten beim Anbieter passen nicht mehr zum Ereignis, deshalb wurde es verworfen. Nichts zu tun."
+
+msgid "The editor shows the flow of the test run. It is not saved yet: save it as a draft to keep it."
+msgstr "Der Editor zeigt den Ablauf des Testlaufs. Er ist noch nicht gespeichert: Speichere ihn als Entwurf, um ihn zu behalten."
+
+msgid "The field “Flow (JSON)” does not contain valid JSON. Correct it there; the builder shows the flow again after that."
+msgstr "Das Feld „Ablauf (JSON)“ enthält kein gültiges JSON. Korrigiere es dort; danach zeigt der Builder den Ablauf wieder."
+
+msgid "The flow from the field “Flow (JSON)” was taken over."
+msgstr "Der Ablauf aus dem Feld „Ablauf (JSON)“ wurde übernommen."
+
+msgid "The flow has no trigger."
+msgstr "Der Ablauf hat keinen Auslöser."
+
+msgid "The run reaches its end."
+msgstr "Der Lauf erreicht sein Ende."
+
+msgid "The stored event does not match the event schema. It is not processed; ask the provider of the add-on."
+msgstr "Das gespeicherte Ereignis passt nicht zum Ereignisschema. Es wird nicht verarbeitet; frag beim Anbieter des Add-ons nach."
+
+msgid "Undone."
+msgstr "Rückgängig gemacht."
+
+msgid "Wait: %s"
+msgstr "Warten: %s"
+
+msgid "WordPress version"
+msgstr "WordPress-Version"
+
+msgid "Workflows triggered each other too often in a row (loop protection). Check which workflows trigger each other."
+msgstr "Workflows haben sich zu oft hintereinander gegenseitig ausgelöst (Schutz vor Schleifen). Prüfe, welche Workflows sich gegenseitig auslösen."
+
+msgid "yes"
+msgstr "ja"

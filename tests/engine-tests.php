@@ -100,6 +100,19 @@ function steps_of( object $e ): array {
 	return array() === $run ? array() : $e->store->steps_for_run( $run['id'] );
 }
 
+/** Claims up to $limit due steps for another worker, one at a time as the engine does (claim_step, WF-AUD-O-16). */
+function claim_due( object $e, int $limit, string $owner ): array {
+	$now = $e->clock->mysql();
+	$out = array();
+	foreach ( $e->store->due_steps( $limit, $now ) as $due ) {
+		$step = $e->store->claim_step( $due['id'], $now, $owner, $e->clock->mysql( $e->clock->now() + 300 ) );
+		if ( null !== $step ) {
+			$out[] = $step;
+		}
+	}
+	return $out;
+}
+
 // ----- Graph validation (WF-BUILDER-06) -----------------------------------------------------------------------
 
 $e = engine_site();
@@ -323,7 +336,7 @@ $e = engine_site();
 publish( $e, sample_graph() );
 $e->consumer->capture( $e->adapter, checkin() );
 $e->consumer->process();
-$claimed = $e->store->claim_steps( 10, $e->clock->mysql(), 'dead-worker', $e->clock->mysql( $e->clock->now() + 300 ) );
+$claimed = claim_due( $e, 10, 'dead-worker' );
 check( 'WF-CORE-06 claimed step is not taken by another worker during the lease', 1 === count( $claimed ) && 0 === $e->engine->process() );
 $e->clock->advance( 301 );
 drain( $e );
@@ -414,6 +427,23 @@ check( 'notify.user mails the actor by user ID', array( 'person@example.com', 'H
 check( 'note added once with rendered text', 1 === count( $e->store->notes_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' ) ) && 'Eingecheckt über scanner' === $e->store->notes_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' )[0]['note'] );
 check( 'run context keeps the actor until the run ends (privacy handles it)', 17 === run_of( $e )['actor_user_id'] );
 
+// WF-AUD-K-13: a note on another object must not keep a user ID after that user's erasure.
+$e = engine_site();
+$g = sample_graph();
+$g['nodes'][3] = array( 'id' => 'tag', 'type' => 'action', 'action' => 'workflow.note.add', 'config' => array( 'text' => 'Kunde {{ data.customer_user_id }} über {{data.checkin_source}}' ) );
+list( $k13_id ) = $e->workflows->save( null, 'K-13', $g );
+$k13_errors     = $e->workflows->publish( $k13_id, 1 );
+check( 'K-13 a note with a …user_id placeholder is refused at publishing, with a sentence', in_array( 'node:tag:text:user_id_placeholder', $k13_errors, true ) && str_starts_with( (string) \WorkflowCaptain\Admin\ViolationTexts::text( 'node:tag:text:user_id_placeholder' ), 'Note must not contain a user ID' ) );
+check( 'K-13 other placeholders and modifiers stay allowed in notes', array() === $e->actions->get( 'workflow.note.add' )->validate_config( array( 'text' => '{{data.checkin_source}} {{occurred_at|date}} {{subject.id}}' ) ) && array( 'text:user_id_placeholder' ) === $e->actions->get( 'workflow.note.add' )->validate_config( array( 'text' => '{{data.author_user_id|number}}' ) ) );
+// A version published before the check renders the field empty.
+$g['nodes'][3]['config']['text'] = 'Kunde {{data.checkin_source}}';
+$k13_id = publish( $e, $g, 'K-13 old' );
+$e->pdo->exec( "UPDATE wp_workflow_captain_versions SET graph = REPLACE( graph, 'Kunde {{data.checkin_source}}', 'Kunde {{data.customer_user_id}} über {{data.checkin_source}}' )" );
+$e->consumer->capture( $e->adapter, checkin( '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'k13', array( 'customer_user_id' => 42 ) ) );
+drain( $e );
+$k13_notes = $e->store->notes_for( 'pass-captain', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d' );
+check( 'K-13 an older published note renders no user ID', 1 === count( $k13_notes ) && 'Kunde  über scanner' === $k13_notes[0]['note'] );
+
 // ----- Privacy for runs (R-12.5, R-12.4) ------------------------------------------------------------------------
 
 $e = engine_site();
@@ -470,6 +500,24 @@ $e->clock->advance( 2 * DAY_IN_SECONDS );
 drain( $e );
 check( 'C-13 after erasure the waiting notify.user sends nothing', array() === $e->dir->sent );
 
+// WF-AUD-K-12: in the export of a run, the actor gets no data of the event copy; the customer gets them.
+$e = engine_site();
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com', 42 => 'customer@example.com' );
+$g = sample_graph();
+$g['nodes'][] = array( 'id' => 'wait', 'type' => 'delay', 'unit' => 'weeks', 'amount' => 1 );
+$g['edges'][3] = array( 'from' => 'mail', 'to' => 'wait' );
+$g['edges'][] = array( 'from' => 'wait', 'to' => 'tag' );
+publish( $e, $g );
+$e->consumer->capture( $e->adapter, checkin( '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'k12-run', array( 'customer_user_id' => 42 ) ) );
+drain( $e );
+$privacy  = new \WorkflowCaptain\Privacy\Privacy( fn() => $e->events, $e->clock, fn() => $e->store );
+$k12_runs = static fn( string $mail ): array => array_values( array_filter( $privacy->export( $mail )['data'], fn( $i ) => 'workflow-captain-runs' === $i['group_id'] ) );
+$k12_a    = $k12_runs( 'person@example.com' );
+$k12_c    = $k12_runs( 'customer@example.com' );
+check( 'K-12 the actor\'s export of a run has no data of the event copy', 1 === count( $k12_a ) && array( 'Event', 'Object', 'State', 'Started (UTC)' ) === array_column( $k12_a[0]['data'], 'name' ) );
+check( 'K-12 the customer\'s export of the same run has its data', 1 === count( $k12_c ) && in_array( array( 'name' => 'customer_user_id', 'value' => '42' ), $k12_c[0]['data'], true ) );
+$GLOBALS['wfc_test_users'] = array();
+
 // ----- Diagnostics without personal data (P2) ------------------------------------------------------------------
 
 $e = engine_site();
@@ -524,7 +572,7 @@ for ( $i = 0; $i < 7; $i++ ) {
 	$e->consumer->capture( $e->adapter, checkin( str_pad( (string) $i, 32, 'b' ), 'k' . $i ) );
 }
 $e->consumer->process( 100 );
-$held = $e->store->claim_steps( 5, $e->clock->mysql(), 'other-worker', $e->clock->mysql( $e->clock->now() + 300 ) );
+$held = claim_due( $e, 5, 'other-worker' );
 check( 'WF-CORE-05 site limit: with 5 steps held elsewhere nothing more runs', 5 === count( $held ) && 0 === $e->engine->process( 25 ) );
 
 $e = engine_site();
@@ -596,7 +644,7 @@ $slow = new class( $e ) implements \WorkflowCaptain\Engine\Action {
 		$this->e->clock->advance( 280 );           // almost the whole lease
 		$this->beat = $c->heartbeat();
 		$this->e->clock->advance( 100 );           // past the original lease
-		$this->e->other = $this->e->store->claim_steps( 10, $this->e->clock->mysql(), 'intruder', $this->e->clock->mysql( $this->e->clock->now() + 300 ) );
+		$this->e->other = claim_due( $this->e, 10, 'intruder' );
 		return array();
 	}
 };
@@ -612,7 +660,7 @@ $e = engine_site();
 publish( $e, tag_graph() );
 $e->consumer->capture( $e->adapter, checkin() );
 $e->consumer->process();
-$e->store->claim_steps( 10, $e->clock->mysql(), 'dead', $e->clock->mysql( $e->clock->now() + 300 ) );
+claim_due( $e, 10, 'dead' );
 $e->clock->advance( 2 * DAY_IN_SECONDS );
 $stuck = \WorkflowCaptain\Admin\Diagnostics::stuck( $e->store, $e->clock->now() );
 check( 'WF-CORE-06 a lease expired for over a day is reported', 1 === $stuck['expired_leases'] );
@@ -781,9 +829,55 @@ check( 'WF-CORE-07 downgrade: newer stored schema is left alone', 'newer' === $r
 check( 'WF-CORE-07 current schema: nothing runs', 'current' === $r['state'] && array() === $l );
 [ $r, $o, $l ] = migrator_case( array( $db => '4' ), $steps, 1000, function () { throw new \RuntimeException( 'disk full' ); } );
 check( 'WF-CORE-07 a failed upgrade keeps the old version and frees the lock for the next request', 'exception' === $r['state'] && '4' === $o[ $db ] && ! isset( $o[ $lock ] ) );
+// WF-AUD-K-05: two requests find the same stale lock; only the one whose compare and set succeeds takes it over.
+$wfc_k05_case = static function ( array $opts, callable $get, int $now ): array {
+	$m = new \WorkflowCaptain\Migrator(
+		array(
+			'get'    => $get,
+			'add'    => function ( $n, $v ) use ( &$opts ) { if ( isset( $opts[ $n ] ) ) { return false; } $opts[ $n ] = $v; return true; },
+			'swap'   => function ( $n, $e, $v ) use ( &$opts ) { if ( ( $opts[ $n ] ?? null ) !== $e ) { return false; } $opts[ $n ] = $v; return true; },
+			'update' => function ( $n, $v ) use ( &$opts ) { $opts[ $n ] = $v; return true; },
+			'delete' => function ( $n ) use ( &$opts ) { unset( $opts[ $n ] ); return true; },
+		),
+		function () use ( &$opts ) { $opts['schema_ran'] = true; },
+		array(),
+		$now
+	);
+	return array( $m->run( '6' ), $opts );
+};
+$wfc_k05_now = 100 + \WorkflowCaptain\Migrator::STALE_SECONDS;
+[ $wfc_k05_r, $wfc_k05_o ] = $wfc_k05_case( array( $db => '5', $lock => '100' ), static fn( $n, $d = false ) => $n === $lock ? '100' : $d, $wfc_k05_now );
+check( 'K-05 a stale lock is taken over with compare and set', 'done' === $wfc_k05_r['state'] && $wfc_k05_r['resumed'] && isset( $wfc_k05_o['schema_ran'] ) );
+// The other request took the stale lock between this request's read ('100') and its compare and set.
+[ $wfc_k05_r, $wfc_k05_o ] = $wfc_k05_case( array( $db => '5', $lock => (string) ( $wfc_k05_now + 1 ) ), static fn( $n, $d = false ) => $n === $lock ? '100' : $d, $wfc_k05_now + 2 );
+check( 'K-05 the slower of two requests on the same stale lock reports busy and leaves the winner\'s lock', 'busy' === $wfc_k05_r['state'] && (string) ( $wfc_k05_now + 1 ) === $wfc_k05_o[ $lock ] && ! isset( $wfc_k05_o['schema_ran'] ) );
+// WF-AUD-K-11: schema 7 adds `product` to the causes table (dbDelta); data step 7 only checks the column is there.
+$wfc_k11_prev = $GLOBALS['wpdb'] ?? null;
+$wfc_k11_pdo  = FakeWpdb::memory();
+$GLOBALS['wpdb'] = new FakeWpdb( $wfc_k11_pdo, 'wp_' );
+$wfc_k11_pdo->exec( 'CREATE TABLE wp_workflow_captain_causes ( id INTEGER PRIMARY KEY AUTOINCREMENT, subject_type TEXT NOT NULL, subject_id TEXT NOT NULL )' );
+$wfc_k11_missing = '';
+try {
+	Install::to_7_causes_product();
+} catch ( \RuntimeException $ex ) {
+	$wfc_k11_missing = $ex->getMessage();
+}
+$wfc_k11_pdo->exec( "ALTER TABLE wp_workflow_captain_causes ADD COLUMN product TEXT NOT NULL DEFAULT ''" );
+$wfc_k11_ok = true;
+try {
+	Install::to_7_causes_product();
+	Install::to_7_causes_product(); // Idempotent.
+} catch ( \RuntimeException $ex ) {
+	$wfc_k11_ok = false;
+}
+$GLOBALS['wpdb'] = $wfc_k11_prev;
+$wfc_k11_install = (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Install.php' );
+check( 'K-11 data step 7 refuses to move on without the column and passes once dbDelta added it', 'causes_product_missing' === $wfc_k11_missing && $wfc_k11_ok && isset( Install::migrations()[7] ) && 1 === preg_match( "/define\( 'WORKFLOW_CAPTAIN_DB_VERSION', '([0-9]+)' \)/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), $wfc_k11_v ) && (int) $wfc_k11_v[1] >= 7 );
+check( 'K-11 the causes table of the schema has the product column with an empty default', 1 === preg_match( "/CREATE TABLE \{\\\$causes\} \(\n  id [^\n]+\n  product varchar\(40\) NOT NULL DEFAULT '',/", $wfc_k11_install ) );
 check( 'WF-CORE-07 pending steps are sorted and bounded', array( 5, 6 ) === \WorkflowCaptain\Migrator::pending_steps( 4, 6, array( 7, 6, 2, 5 ) ) );
 check( 'WF-CORE-07 lock state for diagnostics', 'free' === \WorkflowCaptain\Migrator::lock_state( false, 1000 ) && 'held' === \WorkflowCaptain\Migrator::lock_state( '900', 1000 ) && 'stale' === \WorkflowCaptain\Migrator::lock_state( '1', 1000 ) );
-check( 'WF-CORE-07 the shipped data steps lead at most to the current schema version', array() === array_filter( array_keys( Install::migrations() ), fn( $v ) => (int) $v > (int) WORKFLOW_CAPTAIN_DB_VERSION ) );
+preg_match( "/define\\( 'WORKFLOW_CAPTAIN_DB_VERSION', '([0-9]+)' \\)/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'workflow-captain.php' ), $wfc_dbv6 );
+check( 'WF-CORE-07 the shipped data steps lead at most to the current schema version', isset( $wfc_dbv6[1] ) && array() === array_filter( array_keys( Install::migrations() ), fn( $v ) => (int) $v > (int) $wfc_dbv6[1] ) );
 
 // ----- Site Health ---------------------------------------------------------------------------------------------
 
@@ -1333,13 +1427,48 @@ foreach ( $acat['actions'] as $row ) {
 $core_keys = array_column( array_filter( $acat['actions'], fn( $r ) => 'workflow-captain' === $r['owner'] ), 'key' );
 check( 'WF-INT-01 action catalog: every core action listed with capability and idempotency as in the code', $ok && 5 === count( $core_keys ) );
 $engine_code = (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Engine/Engine.php' );
-check( 'WF-INT-01 action catalog: every documented pause reason exists in the engine', array() === array_filter( $acat['pause_reasons'], fn( $r ) => ! str_contains( $engine_code, "'" . $r . "'" ) ) );
+// Fixed reason codes of the core per run state (WF-AUD-L-05): read from the code, compared with the catalog both ways.
+$reason_codes = static function ( string $state_const ) use ( $engine_code ): array {
+	$codes = array();
+	foreach ( explode( "\n", $engine_code ) as $line ) {
+		// stop()/run_state() with this run state and a literal code; the literal pause of an action that is not network-safe.
+		if ( str_contains( $line, 'EngineStore::' . $state_const . ',' ) || ( 'RUN_PAUSED' === $state_const && str_contains( $line, 'instanceof NetworkSafe ?' ) ) ) {
+			preg_match_all( "/'([a-z_]+)'/", $line, $m );
+			$codes = array_merge( $codes, $m[1] );
+		}
+	}
+	if ( 'RUN_PAUSED' === $state_const ) {
+		// ForeignRuns: the code without resolver and the code of a failing gate; network_check() of the core actions.
+		preg_match_all( "/(?:const [A-Z_]+ = |return )'([a-z_]+)'/", (string) file_get_contents( WORKFLOW_CAPTAIN_PATH . 'src/Engine/ForeignRuns.php' ), $m );
+		$codes = array_merge( $codes, $m[1] );
+		foreach ( glob( WORKFLOW_CAPTAIN_PATH . 'src/Engine/Actions/*.php' ) as $file ) {
+			if ( preg_match( '/function network_check\(.*?\n\t}/s', (string) file_get_contents( $file ), $body ) ) {
+				preg_match_all( "/'([a-z_]+)'/", $body[0], $m );
+				$codes = array_merge( $codes, $m[1] );
+			}
+		}
+	} else {
+		$codes[] = \WorkflowCaptain\Engine\Workflows::ARCHIVED_WHILE_PAUSED; // Runs held when a paused workflow is archived.
+	}
+	$codes = array_values( array_unique( $codes ) );
+	sort( $codes );
+	return $codes;
+};
+$sorted = static function ( array $list ): array {
+	sort( $list );
+	return $list;
+};
+$paused_codes   = $reason_codes( 'RUN_PAUSED' );
+$required_codes = $reason_codes( 'RUN_ACTION_REQUIRED' );
+check( 'WF-INT-01 action catalog: pause reasons are exactly the fixed codes of a paused run in the code (both directions)', $sorted( $acat['pause_reasons'] ) === $paused_codes && in_array( 'foreign_unavailable', $paused_codes, true ) && in_array( 'user_not_member', $paused_codes, true ) );
+check( 'WF-INT-01 action catalog: action_required reasons are exactly the fixed codes of a run that needs a decision (both directions)', $sorted( $acat['action_required_reasons'] ) === $required_codes && in_array( 'overdue', $required_codes, true ) && in_array( 'unclear_outcome', $required_codes, true ) );
+check( 'WF-INT-01 action catalog: no reason is listed for both states', array() === array_intersect( $acat['pause_reasons'], $acat['action_required_reasons'] ) );
 
 // ----- WF-INT-14: test event per provider (test run without side effects)
 $e   = engine_site();
 publish( $e, sample_graph() );
 $smp = \WorkflowCaptain\Admin\ProvidersPage::sample_event( 'pass.ticket.checked_in', array( 'checkin_source' => 'string', 'device_id' => 'integer', 'reentry' => 'boolean' ) );
-check( 'WF-INT-14 sample event: values per data type, no personal data', 'beispiel' === $smp['data']['checkin_source'] && 1 === $smp['data']['device_id'] && false === $smp['data']['reentry'] );
+check( 'WF-INT-14 sample event: values per data type, no personal data', 'sample' === $smp['data']['checkin_source'] && 1 === $smp['data']['device_id'] && false === $smp['data']['reentry'] );
 $rep = \WorkflowCaptain\Admin\ProvidersPage::test_event( 'pass.ticket.checked_in', array( 'checkin_source' => 'string' ), $e->store, $e->actions );
 check( 'WF-INT-14 test event: every active workflow of the type runs as a test run, nothing executed', 1 === count( $rep ) && 0 === count( $e->store->find_runs( array(), 10, 0 ) ) && 0 === count( $e->dir->mails ?? array() ) );
 
@@ -1459,6 +1588,21 @@ $dst->dir->members = array( 1, 17 );
 ForeignRuns::resume( $dst->store, $k3, $dst->clock->mysql() );
 drain( $dst );
 check( 'R-17.4 notify.user: a member of the target site gets the message', $sent_before + 1 === count( $dst->dir->sent ) && 'person@example.com' === end( $dst->dir->sent )[0] );
+// WF-AUD-K-07: "Resume" and "Cancel run" in the run list of the target site reach the parent run through the observer.
+$k07_key = hash( 'sha256', 'network-run-k07|target-3' );
+$k07_q   = ForeignRuns::enqueue( $dst->store, $g2, $source_env, array( 'workflow_id' => 13 ) + $wrapper, $k07_key, 'network:13', 'Netzwerk: B', $dst->clock->mysql() );
+drain( $dst ); // test.write is not network-safe: the step pauses.
+$dst->workflows->set_foreign( $dst->engine->foreign() );
+$seen      = array();
+$k07_step  = $dst->store->steps_for_run( $k07_q['run_id'] )[0];
+$k07_cont  = $dst->workflows->continue_step( (int) $k07_step['id'], false );
+check( 'K-07 resuming a paused network run in the run list is reported to the observer', EngineStore::STEP_PAUSED === $k07_step['state'] && $k07_cont && array( 'running' ) === $seen );
+drain( $dst );
+$seen     = array();
+$k07_ok   = $dst->workflows->cancel_run( $k07_q['run_id'] );
+check( 'K-07 cancelling a network run in the run list is reported to the observer (R-17.6)', $k07_ok && array( 'cancelled:cancelled' ) === $seen && EngineStore::RUN_CANCELLED === $dst->store->get_run( $k07_q['run_id'] )['state'] );
+$seen = array();
+check( 'K-07 a finished network run cannot be cancelled and reports nothing', ! $dst->workflows->cancel_run( $q['run_id'] ) && array() === $seen && EngineStore::RUN_SUCCEEDED === $dst->store->get_run( $q['run_id'] )['state'] );
 check( 'network_safe in the action catalog matches the classes', array() === array_filter( $acat['actions'], fn( $r ) => 'workflow-captain' === $r['owner'] && ( $e->actions->get( $r['key'] ) instanceof \WorkflowCaptain\Engine\NetworkSafe ) !== ( true === ( $r['network_safe'] ?? null ) ) ) );
 
 // R-17.7: an event caused by a step on the target site continues the chain of the source site.

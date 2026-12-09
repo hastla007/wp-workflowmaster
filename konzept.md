@@ -144,7 +144,7 @@ Workflow Captain übernimmt dieses Muster als allgemeine, versionierte Projekt-C
 
 **Lokaler WordPress-Connector**
 - Ein kundenspezifisches Projekt wird über ein separates Connector-Plugin angebunden. Dieses Plugin passt vorhandene Projekt-Hooks oder öffentliche APIs an Workflow-Captain-Ereignisse an; kundenspezifische Felder und Geschäftsregeln kommen nicht in den Workflow-Captain-Kern.
-- Der Connector registriert einen stabilen Schlüssel, Name, eigene Version, Workflow-Contract-Major, Abhängigkeiten/Mindestversion, Trigger, Aktionen, typisierte Schemas, Datenklassen, nötige Capabilities/Entitlements, Idempotenz, Retryverhalten und Seiteneffekte über `workflow_captain_connectors_v1`.
+- Der Connector registriert einen stabilen Schlüssel, Name, eigene Version, Workflow-Contract-Major, Abhängigkeiten/Mindestversion, Trigger, Aktionen, typisierte Schemas, Datenklassen, nötige Capabilities/Entitlements, Idempotenz, Retryverhalten und Seiteneffekte über `workflow_captain_connectors_v1`. *[Gebaut heißt die Action `workflow_captain_register_connectors_v1` (`src/Plugin.php:313`, `init`, Priorität 20); Manifest und Ablauf: [`docs/CONNECTOR-CONTRACT.md`](docs/CONNECTOR-CONTRACT.md).]*
 - Ein öffentlicher Event-Dispatcher übergibt Events erst nach dem fachlichen Commit mit stabiler Event-ID. Actions gehen als typisierte Commands zurück an den Connector; der Connector validiert erneut und ruft ausschließlich die API seines eigenen Projekts auf.
 - Es gibt ein Starter-Plugin mit minimalem Beispiel für Trigger, Action, Statusmeldung und Integrationstest. Die öffentliche Schnittstelle bleibt dokumentiert und versioniert; der Workflow-Ausführungszugriff auf eigene Connectoren ist Pro.
 
@@ -251,7 +251,7 @@ Jede Vorlage muss Voraussetzungen, beteiligte Plugins, ausgelöste E-Mails/Daten
 
 ## 8. Admin-Navigation und Seiteninhalte
 
-Hauptmenü: **Workflow Captain**. Navigation wird nach verfügbaren Kernfunktionen aufgebaut. Lizenzseite kommt nur vom Pro-Add-on und wird analog zu bestehenden Add-ons unter das Kernmenü gehängt. *[Umsetzung 0.2: Übersicht, Workflows (mit Builder und Testlauf), Läufe, Ereignisse, Provider, Einstellungen. Vorlagen und Integrationen fehlen noch; Beispiel-Workflows liegen in `docs/recipes/`. Capabilities wie in Abschnitt 9: `manage_workflow_captain`, `edit_workflows`, `activate_workflows`, `view_workflow_logs`, `retry_workflow_runs`; `manage_workflow_integrations` kommt mit den Integrationen.]*
+Hauptmenü: **Workflow Captain**. Navigation wird nach verfügbaren Kernfunktionen aufgebaut. Lizenzseite kommt nur vom Pro-Add-on und wird analog zu bestehenden Add-ons unter das Kernmenü gehängt. *[Umsetzung 0.2: Übersicht, Workflows (mit Builder und Testlauf), Läufe, Ereignisse, Provider, Einstellungen. Vorlagen und Integrationen fehlen noch; Beispiel-Workflows liegen in `docs/recipes/`. Capabilities wie in Abschnitt 9: `manage_workflow_captain`, `edit_workflows`, `activate_workflows`, `view_workflow_logs`, `retry_workflow_runs`; `manage_workflow_integrations` kommt mit den Integrationen.]* *[Stand 0.3.0 (08.12.2026): Menü mit Übersicht, Workflows, Läufe, Ereignisse, Zeitpläne, Vorlagen, Provider, Eigene Connectoren, Einstellungen, Einrichtung und Hilfe. `manage_workflow_integrations` ist gebaut (Seite „Eigene Connectoren“, `src/Admin/ConnectorsPage.php`) und wird wie die anderen fünf Rechte bei der Aktivierung an Administratoren vergeben (`src/Install.php:19`).]*
 
 ### 8.1 Übersicht / Dashboard
 
@@ -559,8 +559,8 @@ Ein Workflow besteht aus einem Einstieg (ein Event oder alternative Events), Bed
 - Manuelles Replay nutzt denselben Idempotenzschlüssel. Ein Replay, das bewusst erneut wirken soll, ist ein neuer Lauf mit neuem Schlüssel und braucht eine eigene Bestätigung.
 
 **Zeitplansemantik (WF-CORE-04, festgelegt am 16.11.2026)**
-- **Speicherung:** Jede Wartezeit speichert die Zielzeit in UTC und zusätzlich, wie sie entstanden ist (Dauer oder lokaler Zeitpunkt mit Zeitzone der Website zum Planungszeitpunkt), damit die Oberfläche beides zeigen kann.
-- **„Nach Dauer“:** Minuten und Stunden sind absolute Dauern (UTC plus Dauer; eine Sommerzeitumstellung verlängert oder verkürzt nichts). Tage und Wochen sind Kalendertage in der Zeitzone der Website und behalten die lokale Uhrzeit (eine Erinnerung „1 Tag später“ um 10:00 bleibt 10:00).
+- **Speicherung:** Jede Wartezeit speichert die Zielzeit in UTC und zusätzlich, wie sie entstanden ist (Dauer oder lokaler Zeitpunkt mit Zeitzone von Workflow Captain zum Planungszeitpunkt; Einstellung `timezone`, leer = Zeitzone der Website, SET-WC-22), damit die Oberfläche beides zeigen kann.
+- **„Nach Dauer“:** Minuten und Stunden sind absolute Dauern (UTC plus Dauer; eine Sommerzeitumstellung verlängert oder verkürzt nichts). Tage und Wochen sind Kalendertage in der Zeitzone von Workflow Captain (leer = Zeitzone der Website) und behalten die lokale Uhrzeit (eine Erinnerung „1 Tag später“ um 10:00 bleibt 10:00).
 - **„Zu Zeitpunkt“ (lokal):** Fällt der Zeitpunkt in die Sommerzeitlücke, wird er um die Länge der Lücke nach hinten verschoben (02:30 wird 03:30, wenn die Uhr von 02:00 auf 03:00 springt; so rechnet auch PHP `DateTime`). Kommt er in der doppelten Stunde zweimal vor, gilt das erste Vorkommen.
 - **Zeitzonenwechsel der Website:** Bereits geplante Schritte behalten ihre UTC-Zielzeit; die Oberfläche rechnet die lokale Anzeige um (wie oben unter „Queue, Verzögerung und Wiederholung“).
 - **Nie zu früh:** Ein Schritt läuft nie vor seiner Zielzeit. Die Verspätung (Ist minus Ziel) wird je Schritt gespeichert und im Lauf angezeigt.

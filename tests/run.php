@@ -225,7 +225,7 @@ define( "WORKFLOW_CAPTAIN_DB_VERSION", "4" );
 define( "HOUR_IN_SECONDS", 3600 ); define( "MINUTE_IN_SECONDS", 60 );
 spl_autoload_register( static function ( $c ) { $f = ' . var_export( dirname( __DIR__ ) . '/src/', true ) . ' . str_replace( "\\\\", "/", substr( $c, 16 ) ) . ".php"; if ( str_starts_with( $c, "WorkflowCaptain\\\\" ) && is_readable( $f ) ) { require_once $f; } } );
 $GLOBALS["log"] = array(); $GLOBALS["blog"] = 1; $GLOBALS["network"] = array( "workflow-captain/workflow-captain.php" => 1 );
-final class Stub_Db { public $prefix = "wp_"; public function get_charset_collate() { return ""; } }
+final class Stub_Db { public $prefix = "wp_"; public $options = "wp_options"; public function get_charset_collate() { return ""; } public function suppress_errors( $s = true ) { return false; } public function insert( $t, $d ) { $GLOBALS["log"][] = "insert:" . $d["option_name"] . "@" . $GLOBALS["blog"]; return 1; } public function prepare( $q, ...$a ) { return $q; } public function get_var( $q ) { return null; } public function query( $q ) { return 0; } }
 final class Stub_Role { public function has_cap( $c ) { return false; } public function add_cap( $c ) { $GLOBALS["log"][] = "cap:" . $c; } }
 $wpdb = new Stub_Db();
 function is_multisite() { return true; }
@@ -257,6 +257,38 @@ $wfc_log2 = json_decode( (string) end( $wfc_out2 ), true );
 $wfc_cut  = is_array( $wfc_log2 ) ? array_search( '--', $wfc_log2, true ) : false;
 check( 'WF-MS new site while network-active: tables, schema option, caps and worker plan on that site; nothing when not network-active', 0 === $wfc_code2 && false !== $wfc_cut && in_array( 'table:wp_7_workflow_captain_events', $wfc_log2, true ) && in_array( 'option:workflow_captain_db_version@7', $wfc_log2, true ) && in_array( 'cap:manage_workflow_captain', $wfc_log2, true ) && in_array( 'cron:workflow_captain_daily_maintenance@7', $wfc_log2, true ) && count( $wfc_log2 ) - 1 === $wfc_cut && str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/workflow-captain.php' ), "add_action( 'wp_initialize_site', array( '\\WorkflowCaptain\\Install', 'initialize_site' )" ) );
 
+// WF-AUD-K-06: network-wide deactivation clears worker plan and maintenance on every site, a single one only its own.
+$wfc_k06 = sys_get_temp_dir() . '/wfc-netdeact-' . bin2hex( random_bytes( 4 ) ) . '.php';
+file_put_contents(
+	$wfc_k06,
+	'<?php
+define( "ABSPATH", "/" );
+spl_autoload_register( static function ( $c ) { $f = ' . var_export( dirname( __DIR__ ) . '/src/', true ) . ' . str_replace( "\\\\", "/", substr( $c, 16 ) ) . ".php"; if ( str_starts_with( $c, "WorkflowCaptain\\\\" ) && is_readable( $f ) ) { require_once $f; } } );
+$GLOBALS["log"] = array(); $GLOBALS["blog"] = 1;
+function is_multisite() { return true; }
+function get_sites( $a ) { return array( 1, 2, 5 ); }
+function switch_to_blog( $id ) { $GLOBALS["blog"] = $id; }
+function restore_current_blog() { $GLOBALS["blog"] = 1; }
+function wp_clear_scheduled_hook( $h ) { $GLOBALS["log"][] = $h . "@" . $GLOBALS["blog"]; return 0; }
+function as_unschedule_all_actions( $h, $a = array(), $g = "" ) { $GLOBALS["log"][] = "as:" . $h . "@" . $GLOBALS["blog"]; }
+\\WorkflowCaptain\\Install::deactivate( true );
+$GLOBALS["log"][] = "--";
+\\WorkflowCaptain\\Install::deactivate( false );
+echo json_encode( $GLOBALS["log"] );
+'
+);
+exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( $wfc_k06 ) . ' 2>&1', $wfc_out6, $wfc_code6 );
+unlink( $wfc_k06 );
+$wfc_log6 = json_decode( (string) end( $wfc_out6 ), true );
+$wfc_cut6 = is_array( $wfc_log6 ) ? array_search( '--', $wfc_log6, true ) : false;
+$wfc_net6 = false === $wfc_cut6 ? array() : array_slice( $wfc_log6, 0, $wfc_cut6 );
+check(
+	'K-06 network-wide deactivation clears worker (WP-Cron and Action Scheduler) and maintenance on every site; single deactivation only the current one' . ( 0 === $wfc_code6 ? '' : ': ' . implode( ' ', $wfc_out6 ) ),
+	0 === $wfc_code6 && array() === array_diff( array( 'workflow_captain_process_events@2', 'as:workflow_captain_process_events@5', 'workflow_captain_daily_maintenance@5', 'workflow_captain_daily_maintenance@1' ), $wfc_net6 ) && 9 === count( $wfc_net6 )
+	&& array( 'workflow_captain_process_events@1', 'as:workflow_captain_process_events@1', 'workflow_captain_daily_maintenance@1' ) === array_slice( $wfc_log6, $wfc_cut6 + 1 )
+	&& str_contains( (string) file_get_contents( dirname( __DIR__ ) . '/workflow-captain.php' ), "register_deactivation_hook( __FILE__, array( '\\WorkflowCaptain\\Install', 'deactivate' ) );" )
+);
+
 // WF-CORE-07: "wp workflow-captain migrate" reports what the upgrade did, although boot() already ran it while WP-CLI
 // loaded the plugin. Found in the E2E third run (docs/E2E-RESULTS.md): a resumed upgrade (stale lock) and the upgrade
 // from an older schema were done silently; migrate only said "Schema 4 in place".
@@ -272,7 +304,8 @@ define( "WORKFLOW_CAPTAIN_DB_VERSION", "4" );
 spl_autoload_register( static function ( $c ) { $f = ' . var_export( dirname( __DIR__ ) . '/src/', true ) . ' . str_replace( "\\\\", "/", substr( $c, 16 ) ) . ".php"; if ( str_starts_with( $c, "WorkflowCaptain\\\\" ) && is_readable( $f ) ) { require_once $f; } } );
 $GLOBALS["opt"] = array( "workflow_captain_db_version" => "3", "workflow_captain_upgrade_lock" => (string) ( time() - 700 ) );
 $GLOBALS["cli"] = array();
-final class Stub_Db { public $prefix = "wp_"; public function get_charset_collate() { return ""; } }
+// Options table of the upgrade lock (AtomicOption, WF-AUD-K-05): INSERT fails on an existing name, UPDATE compares.
+final class Stub_Db { public $prefix = "wp_"; public $options = "wp_options"; public function get_charset_collate() { return ""; } public function suppress_errors( $s = true ) { return false; } public function insert( $t, $d ) { if ( isset( $GLOBALS["opt"][ $d["option_name"] ] ) ) { return false; } $GLOBALS["opt"][ $d["option_name"] ] = $d["option_value"]; return 1; } public function prepare( $q, ...$a ) { return array( $q, $a ); } public function get_var( $p ) { return $GLOBALS["opt"][ $p[1][0] ] ?? null; } public function query( $p ) { list( $v, $n, $e ) = $p[1]; if ( ( $GLOBALS["opt"][ $n ] ?? null ) !== $e ) { return 0; } $GLOBALS["opt"][ $n ] = $v; return 1; } }
 final class WP_CLI { public static function line( $m ) { $GLOBALS["cli"][] = "line:" . $m; } public static function warning( $m ) { $GLOBALS["cli"][] = "warning:" . $m; } public static function success( $m ) { $GLOBALS["cli"][] = "success:" . $m; } public static function error( $m ) { $GLOBALS["cli"][] = "error:" . $m; throw new RuntimeException( $m ); } }
 $wpdb = new Stub_Db();
 function get_option( $o, $d = false ) { return $GLOBALS["opt"][ $o ] ?? $d; }
@@ -602,6 +635,20 @@ $own_keys = array( $caused['idempotency_key'] . '|12', $later['idempotency_key']
 check( 'C-8 workflow 12 never started by its own events', array() === array_intersect( $own_keys, array_keys( $s->dispatcher->runs ) ) );
 check( 'C-8 other workflows still start on caused events', isset( $s->dispatcher->runs[ $caused['idempotency_key'] . '|13' ] ) );
 
+// WF-AUD-K-11: the remembered cause belongs to one product; the same subject type and ID of another product is unrelated.
+$s = site();
+$s->consumer->remember_cause( 'ticket', 'dddd0000dddd0000dddd0000dddd0000', $cause, 'voucher-captain' );
+$s->consumer->capture( $s->adapter, checkin( 'dddd0000dddd0000dddd0000dddd0000', 'other-product' ) );
+$k11_other = $s->store->find( array(), 1, 0 )[0]['envelope'];
+$s->consumer->remember_cause( 'ticket', 'dddd0000dddd0000dddd0000dddd0000', $cause, 'pass-captain' );
+$s->consumer->capture( $s->adapter, checkin( 'dddd0000dddd0000dddd0000dddd0000', 'same-product' ) );
+$k11_same = $s->store->find( array(), 1, 0 )[0]['envelope'];
+check( 'K-11 a cause remembered for another product does not mark the event (R-7.14)', null === ( $k11_other['causation_id'] ?? null ) && 0 === $k11_other['chain_depth'] );
+check( 'K-11 a cause remembered for the event\'s product marks it; both entries are kept side by side', $cause->command_id === $k11_same['causation_id'] && 1 === $k11_same['chain_depth'] && 2 === (int) $s->db->get_var( "SELECT COUNT(*) FROM wp_workflow_captain_causes WHERE subject_id = 'dddd0000dddd0000dddd0000dddd0000'" ) );
+$s->consumer->remember_cause( 'ticket', 'eeee0000eeee0000eeee0000eeee0000', $cause );
+$s->consumer->capture( $s->adapter, checkin( 'eeee0000eeee0000eeee0000eeee0000', 'legacy' ) );
+check( 'K-11 a cause remembered without product (older add-on) still matches every product', $cause->command_id === $s->store->find( array(), 1, 0 )[0]['envelope']['causation_id'] );
+
 $deep = new Causation( \WorkflowCaptain\Envelope\Uuid::v4(), 13, $root['correlation_id'], 3 );
 $s    = site();
 $s->consumer->run_command(
@@ -652,6 +699,17 @@ $privacy = new Privacy( fn() => $s->store, $s->clock );
 $export  = $privacy->export( 'person@example.com' );
 check( 'C-13 export lists the events of the user', 1 === count( $export['data'] ) && $export['done'] );
 check( 'C-13 export of an unknown address is empty', array() === $privacy->export( 'nobody@example.com' )['data'] );
+// WF-AUD-K-12: an actor's export holds type, object and time, not the data of someone else's event.
+$k12 = site();
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com', 42 => 'customer@example.com' );
+$k12->consumer->capture( $k12->adapter, checkin( '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'k12', array( 'customer_user_id' => 42, 'author_user_id' => 99 ) ) );
+$k12_p     = new Privacy( fn() => $k12->store, $k12->clock );
+$k12_names = static fn( array $item ): array => array_column( $item['data'], 'name' );
+$k12_actor = $k12_p->export( 'person@example.com' )['data'][0] ?? array( 'data' => array() );
+$k12_cust  = $k12_p->export( 'customer@example.com' )['data'][0] ?? array( 'data' => array() );
+check( 'K-12 the actor\'s export has type, object, time and state, no data fields of the event', array( 'Event', 'Object', 'Timestamp (UTC)', 'State' ) === $k12_names( $k12_actor ) );
+check( 'K-12 the customer\'s export has the data, without the user ID fields of others', in_array( array( 'name' => 'customer_user_id', 'value' => '42' ), $k12_cust['data'], true ) && in_array( 'checkin_source', $k12_names( $k12_cust ), true ) && ! in_array( 'author_user_id', $k12_names( $k12_cust ), true ) );
+$GLOBALS['wfc_test_users'] = array( 17 => 'person@example.com' );
 $erased = $privacy->erase( 'person@example.com' );
 check( 'C-13 erasure removes the user from every event', $erased['items_removed'] && array() === $s->store->by_user( 17, 10, 0 ) && ! isset( only_row( $s )['envelope']['actor_user_id'] ) );
 check( 'C-13 erased envelope still valid', Validator::is_valid( only_row( $s )['envelope'] ) );
@@ -726,6 +784,24 @@ $a->consumer->capture( $a->adapter, checkin() );
 check( 'C-16 site B sees no event of site A', array() === $b->store->find( array(), 10, 0 ) && 1 === count( $a->store->find( array(), 10, 0 ) ) );
 check( 'C-16 the same event on site B is not a duplicate', Consumer::CAPTURED === $b->consumer->capture( $b->adapter, checkin() ) );
 
+// WF-AUD-K-04: one consumer for the request; after switch_to_blog() the store follows the prefix, so must site.blog_id.
+$pdo     = FakeWpdb::memory();
+$k04_db  = new FakeWpdb( $pdo, 'wp_' );
+$k04_db->create_tables();
+( new FakeWpdb( $pdo, 'wp_3_' ) )->create_tables();
+$k04_blog = 1;
+$k04_s    = site();
+$k04_c    = new Consumer( new WpdbEventStore( $k04_db ), $k04_s->registry, $k04_s->dispatcher, $k04_s->clock, static function () use ( &$k04_blog ): int { return $k04_blog; } );
+$k04_c->capture( $k04_s->adapter, checkin() );
+$k04_db->prefix = 'wp_3_';
+$k04_blog       = 3;
+$k04_r          = $k04_c->capture( $k04_s->adapter, checkin() );
+$k04_row        = ( new WpdbEventStore( $k04_db ) )->find( array(), 10, 0 )[0] ?? array();
+$k04_db->prefix = 'wp_';
+$k04_first      = ( new WpdbEventStore( $k04_db ) )->find( array(), 10, 0 )[0] ?? array();
+check( 'K-04 after switch_to_blog the event names the switched site (row and envelope)', Consumer::CAPTURED === $k04_r && 3 === (int) ( $k04_row['envelope']['site']['blog_id'] ?? 0 ) && 1 === (int) ( $k04_first['envelope']['site']['blog_id'] ?? 0 ) );
+check( 'K-04 the idempotency key is that of the switched site', isset( $k04_row['envelope'] ) && IdempotencyKey::make( 1, 3, 'pass.ticket.checked_in', 'ticket', '8f3a1c0d9e7b4a2f6c5d1e0b9a8f7c6d', 'scan-1' ) === $k04_row['envelope']['idempotency_key'] );
+
 require __DIR__ . '/engine-tests.php';
 require __DIR__ . '/security-tests.php';
 require __DIR__ . '/provider-tests.php';
@@ -748,6 +824,9 @@ require __DIR__ . '/final-settings-tests.php';
 require __DIR__ . '/recheck-minor-tests.php';
 require __DIR__ . '/screenreader-tests.php';
 require __DIR__ . '/contract-050-tests.php';
+require __DIR__ . '/engine-audit-tests.php';
+require __DIR__ . '/editor-audit-tests.php';
+require __DIR__ . '/audit-perf-tests.php';
 
 echo "\n{$passed} passed, {$failures} failed\n";
 exit( $failures > 0 ? 1 : 0 );

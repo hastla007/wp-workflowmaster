@@ -14,6 +14,7 @@
 namespace WorkflowCaptain\Providers;
 
 use WorkflowCaptain\Consumer\TransientFailure;
+use WorkflowCaptain\Envelope\IdempotencyKey;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -121,7 +122,9 @@ final class WooCommerceAdapter extends CoreAdapter {
 	}
 
 	/**
-	 * Hook "woocommerce_order_status_changed". Discriminator: the new status (4.7).
+	 * Hook "woocommerce_order_status_changed". Discriminator: old status, new status and the moment to the second
+	 * (R-7.9, 4.7), so processing -> on-hold -> processing gives two events while a repeated hook call in the same
+	 * second stays one. WooCommerce passes no id of the change, so the second is the fallback of R-7.9a.
 	 *
 	 * @param int|string     $order_id
 	 * @param string         $from
@@ -132,6 +135,7 @@ final class WooCommerceAdapter extends CoreAdapter {
 		try {
 			$order = self::order( $order_id, $order );
 			$to    = self::status( $to );
+			$from  = self::status( $from );
 			if ( null === $order || '' === $to ) {
 				return;
 			}
@@ -140,13 +144,13 @@ final class WooCommerceAdapter extends CoreAdapter {
 					'type'          => self::ORDER_STATUS_CHANGED,
 					'subject'       => self::subject( $order ),
 					'data'          => array(
-						'from_status' => self::status( $from ),
+						'from_status' => $from,
 						'to_status'   => $to,
 						'currency'    => self::currency( $order ),
 						'total_minor' => self::minor( $order->get_total(), $order ),
 					),
 					'actor_user_id' => self::current_actor(),
-					'discriminator' => $to,
+					'discriminator' => IdempotencyKey::status_change( $from, $to, $this->clock->rfc3339() ),
 				)
 			);
 		} catch ( \Throwable $e ) {

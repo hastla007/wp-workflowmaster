@@ -204,7 +204,13 @@
 			// when the first message comes (screen reader protocol F7).
 			this.live = el( 'div', { class: 'screen-reader-text wfc-live', 'aria-live': 'polite' } );
 			textarea.parentNode.insertBefore( this.live, textarea );
+			// Unsaved changes: set by every change, by an edit of the JSON field and by a page that shows a flow that is not
+			// saved (test run, rejected save); the warning before leaving uses it (WF-AUD-O-03).
+			this.dirty = !! this.config.unsaved;
+			this.submitting = false;
+			this.text = textarea.value;
 			this.read();
+			this.watchPage();
 			this.focusNode = this.config.focusNode || null;
 			if ( this.focusNode && this.node( this.focusNode ) ) {
 				this.selected = this.focusNode;
@@ -216,6 +222,82 @@
 			this.render();
 			this.showFocus();
 			this.interceptNotice();
+		}
+
+		/**
+		 * Listens outside the builder: an edit of the JSON field is read back (WF-AUD-O-07); typing a name marks the page
+		 * as changed, sending the form does not warn; leaving with unsaved changes asks first, like the settings page
+		 * (settings.js, WF-AUD-O-03).
+		 */
+		watchPage() {
+			const textarea = this.textarea;
+			textarea.addEventListener( 'change', () => this.readBack() );
+			const form = textarea.form;
+			if ( form ) {
+				form.addEventListener( 'input', ( ev ) => {
+					if ( ev.target && 'name' === ev.target.name ) {
+						this.dirty = true;
+					}
+				} );
+				form.addEventListener( 'submit', () => {
+					// A move by the arrow keys that is not written yet goes into the field before the form data is read.
+					this.flushMove();
+					this.submitting = true;
+				} );
+			}
+			const win = textarea.ownerDocument.defaultView;
+			win.addEventListener( 'beforeunload', ( ev ) => {
+				this.flushMove();
+				if ( ! this.dirty || this.submitting ) {
+					return undefined;
+				}
+				const text = this.t( 'unsaved', 'There are unsaved changes. Leave the page anyway?' );
+				ev.preventDefault();
+				ev.returnValue = text;
+				return text;
+			} );
+		}
+
+		/**
+		 * The JSON field was edited by hand: take the text over (one step of the undo history), or show why not. With
+		 * invalid JSON the builder shows only the error, so no builder action can overwrite the text (WF-AUD-O-07).
+		 */
+		readBack() {
+			if ( this.textarea.value === this.text ) {
+				return;
+			}
+			this.flushMove();
+			this.history.push( this.text );
+			if ( this.history.length > 50 ) {
+				this.history.shift();
+			}
+			this.future = [];
+			this.text = this.textarea.value;
+			this.dirty = true;
+			this.serverViolations = {};
+			this.connectFrom = null;
+			this.connectBranch = null;
+			this.read();
+			if ( this.selected && ! this.node( this.selected ) ) {
+				this.selected = null;
+			}
+			this.render();
+			this.announce( this.error || this.t( 'jsonApplied', 'The flow from the field “Flow (JSON)” was taken over.' ) );
+		}
+
+		/** Writes a move by the arrow keys that is still waiting (one commit per series of key presses, WF-AUD-O-13). */
+		flushMove() {
+			if ( ! this.moveTimer ) {
+				return;
+			}
+			clearTimeout( this.moveTimer );
+			this.moveTimer = null;
+			const doc = this.textarea.ownerDocument;
+			const g = doc.activeElement && doc.activeElement.closest ? doc.activeElement.closest( '.wfc-node' ) : null;
+			if ( g && this.root && this.root.contains( g ) ) {
+				this.focusTarget = g.getAttribute( 'data-id' );
+			}
+			this.commit();
 		}
 
 		/**
@@ -360,12 +442,16 @@
 		}
 
 		read() {
+			this.error = null;
 			try {
 				const g = JSON.parse( this.textarea.value || '{}' );
+				if ( ! g || 'object' !== typeof g || Array.isArray( g ) ) {
+					throw new Error( 'not an object' );
+				}
 				this.graph = { nodes: Array.isArray( g.nodes ) ? g.nodes : [], edges: Array.isArray( g.edges ) ? g.edges : [] };
 			} catch ( e ) {
 				this.graph = { nodes: [], edges: [] };
-				this.error = this.t( 'invalidJson', 'Invalid JSON.' );
+				this.error = this.t( 'invalidJsonField', 'The field “Flow (JSON)” does not contain valid JSON. Correct it there; the builder shows the flow again after that.' );
 			}
 			this.layoutMissing();
 		}
@@ -397,6 +483,10 @@
 		}
 
 		commit() {
+			// A waiting move by the arrow keys is part of this change.
+			clearTimeout( this.moveTimer );
+			this.moveTimer = null;
+			this.dirty = true;
 			this.serverViolations = {};
 			this.history.push( this.textarea.value );
 			if ( this.history.length > 50 ) {
@@ -408,6 +498,7 @@
 
 		write() {
 			this.textarea.value = JSON.stringify( this.graph, null, 2 );
+			this.text = this.textarea.value;
 			this.textarea.dispatchEvent( new Event( 'input' ) );
 			// A text field fires "change" while Tab is moving the focus on: rebuild after the move, so the focus lands
 			// on the next field instead of the page start (WF-BUILDER-09).
@@ -423,23 +514,37 @@
 		}
 
 		undo() {
+			this.flushMove();
 			if ( ! this.history.length ) {
 				return;
 			}
 			this.future.push( this.textarea.value );
 			this.textarea.value = this.history.pop();
-			this.read();
-			this.render();
+			this.restoreText( this.t( 'undone', 'Undone.' ) );
 		}
 
 		redo() {
+			this.flushMove();
 			if ( ! this.future.length ) {
 				return;
 			}
 			this.history.push( this.textarea.value );
 			this.textarea.value = this.future.pop();
+			this.restoreText( this.t( 'redone', 'Redone.' ) );
+		}
+
+		/** After undo or redo: read the restored text, rebuild and say what happened (Ctrl+Z gives no other feedback). */
+		restoreText( message ) {
+			this.text = this.textarea.value;
+			this.dirty = true;
+			this.connectFrom = null;
+			this.connectBranch = null;
 			this.read();
+			if ( this.selected && ! this.node( this.selected ) ) {
+				this.selected = null;
+			}
 			this.render();
+			this.announce( message );
 		}
 
 		node( id ) {
@@ -512,6 +617,7 @@
 		}
 
 		remove( id ) {
+			const gone = this.node( id );
 			const before = this.graph.edges.find( ( e ) => e.to === id );
 			const trigger = this.graph.nodes.find( ( n ) => 'trigger' === n.type && n.id !== id );
 			// The focus goes to the node before the deleted one (or the trigger), never back to the page start.
@@ -520,6 +626,8 @@
 			this.graph.edges = this.graph.edges.filter( ( e ) => e.from !== id && e.to !== id );
 			this.selected = null;
 			this.commit();
+			// Said with the way back, since the node is gone without a trace on the canvas (WF-AUD-O-15).
+			this.announce( this.t( 'removed', 'Node deleted: %s. Undo (Ctrl+Z) restores it.' ).replace( '%s', gone ? this.label( gone ) : id ) );
 		}
 
 		/** Connects from → to; a condition asks for the branch (Dann/Sonst, WF-BUILDER-03). */
@@ -699,18 +807,35 @@
 					if ( 'Escape' === ev.key && this.connectFrom ) {
 						ev.preventDefault();
 						this.cancelConnect();
+						return;
+					}
+					// Ctrl+Z / Ctrl+Y (Cmd on a Mac, Ctrl+Shift+Z too) undo and redo in the builder; in a text field they keep
+					// their own meaning (WF-AUD-O-15).
+					const key = ev.key ? ev.key.toLowerCase() : '';
+					if ( ! ( ev.ctrlKey || ev.metaKey ) || ev.altKey || ! [ 'z', 'y' ].includes( key ) || ( ev.target.closest && ev.target.closest( 'input, textarea, select, [contenteditable]' ) ) ) {
+						return;
+					}
+					ev.preventDefault();
+					if ( 'z' === key && ! ev.shiftKey ) {
+						this.undo();
+					} else {
+						this.redo();
 					}
 				} );
 			}
 			this.root.innerHTML = '';
+			this.markTextarea();
+			if ( this.error ) {
+				// Invalid JSON in the field: only the error, no canvas and no buttons, so nothing overwrites the text before
+				// it is corrected (WF-AUD-O-01, -07).
+				this.root.appendChild( el( 'div', { class: 'notice notice-error inline wfc-json-error', id: 'wfc-builder-error' }, [ el( 'p', { text: this.error } ) ] ) );
+				return;
+			}
 			const reach = this.reachable();
 			this.issues = {};
 			this.graph.nodes.forEach( ( n ) => {
 				this.issues[ n.id ] = this.problems( n, reach );
 			} );
-			if ( this.error ) {
-				this.root.appendChild( el( 'div', { class: 'notice notice-error inline' }, [ el( 'p', { text: this.error } ) ] ) );
-			}
 			this.root.appendChild( this.toolbar() );
 			const body = el( 'div', { class: 'wfc-builder-body' } );
 			body.appendChild( this.canvas() );
@@ -719,6 +844,72 @@
 			this.root.appendChild( this.list() );
 			this.fitNodeTexts();
 			this.restoreFocus( restore );
+		}
+
+		/**
+		 * The JSON field names its error: aria-invalid and the builder's error (and the server's after a rejected save)
+		 * in aria-describedby; both go when the text is valid again (WCAG 3.3.1).
+		 */
+		markTextarea() {
+			const t = this.textarea;
+			const ids = ( t.getAttribute( 'aria-describedby' ) || '' ).split( /\s+/ ).filter( ( x ) => x && 'wfc-builder-error' !== x && ( this.error || 'wfc-graph-error' !== x ) );
+			if ( this.error ) {
+				ids.push( 'wfc-builder-error' );
+				t.setAttribute( 'aria-invalid', 'true' );
+			} else {
+				t.removeAttribute( 'aria-invalid' );
+				const server = t.ownerDocument.getElementById( 'wfc-graph-error' );
+				if ( server ) {
+					server.remove();
+				}
+			}
+			if ( ids.length ) {
+				t.setAttribute( 'aria-describedby', ids.join( ' ' ) );
+			} else {
+				t.removeAttribute( 'aria-describedby' );
+			}
+		}
+
+		/** Path of an edge and the place of its branch label, null when a node is missing. */
+		edgeGeometry( e ) {
+			const a = this.node( e.from );
+			const b = this.node( e.to );
+			if ( ! a || ! b ) {
+				return null;
+			}
+			const ax = a.x + ( 'else' === e.branch ? W * 0.75 : ( 'then' === e.branch ? W * 0.25 : W / 2 ) );
+			const ay = a.y + H;
+			const bx = b.x + W / 2;
+			const by = b.y;
+			const mid = ( ay + by ) / 2;
+			return { d: `M ${ ax } ${ ay } C ${ ax } ${ mid }, ${ bx } ${ mid }, ${ bx } ${ by }`, lx: 'else' === e.branch ? ax + 8 : ax - 8, ly: ay + 14 };
+		}
+
+		/** Shows a node at its new place with its edges, without rebuilding (arrow keys and dragging, WF-AUD-O-13). */
+		moveNode( n ) {
+			if ( ! this.root ) {
+				return;
+			}
+			const g = this.root.querySelector( `.wfc-node[data-id="${ n.id }"]` );
+			if ( g ) {
+				g.setAttribute( 'transform', `translate(${ n.x },${ n.y })` );
+			}
+			this.root.querySelectorAll( '.wfc-edge, .wfc-edge-label' ).forEach( ( x ) => {
+				const e = { from: x.getAttribute( 'data-from' ), to: x.getAttribute( 'data-to' ), branch: x.getAttribute( 'data-branch' ) || undefined };
+				if ( e.from !== n.id && e.to !== n.id ) {
+					return;
+				}
+				const geo = this.edgeGeometry( e );
+				if ( ! geo ) {
+					return;
+				}
+				if ( x.classList.contains( 'wfc-edge' ) ) {
+					x.setAttribute( 'd', geo.d );
+				} else {
+					x.setAttribute( 'x', geo.lx );
+					x.setAttribute( 'y', geo.ly );
+				}
+			} );
 		}
 
 		/**
@@ -860,20 +1051,18 @@
 			s.appendChild( defs );
 
 			this.graph.edges.forEach( ( e ) => {
-				const a = this.node( e.from );
-				const b = this.node( e.to );
-				if ( ! a || ! b ) {
+				const geo = this.edgeGeometry( e );
+				if ( ! geo ) {
 					return;
 				}
-				const ax = a.x + ( 'else' === e.branch ? W * 0.75 : ( 'then' === e.branch ? W * 0.25 : W / 2 ) );
-				const ay = a.y + H;
-				const bx = b.x + W / 2;
-				const by = b.y;
-				const mid = ( ay + by ) / 2;
-				const path = svg( 'path', { d: `M ${ ax } ${ ay } C ${ ax } ${ mid }, ${ bx } ${ mid }, ${ bx } ${ by }`, class: 'wfc-edge wfc-edge-' + ( e.branch || 'plain' ), 'marker-end': 'url(#wfc-arrow)' } );
+				const ends = { 'data-from': e.from, 'data-to': e.to };
+				if ( e.branch ) {
+					ends[ 'data-branch' ] = e.branch;
+				}
+				const path = svg( 'path', Object.assign( { d: geo.d, class: 'wfc-edge wfc-edge-' + ( e.branch || 'plain' ), 'marker-end': 'url(#wfc-arrow)' }, ends ) );
 				s.appendChild( path );
 				if ( e.branch ) {
-					const t = svg( 'text', { x: 'else' === e.branch ? ax + 8 : ax - 8, y: ay + 14, class: 'wfc-edge-label', 'text-anchor': 'else' === e.branch ? 'start' : 'end' } );
+					const t = svg( 'text', Object.assign( { x: geo.lx, y: geo.ly, class: 'wfc-edge-label', 'text-anchor': 'else' === e.branch ? 'start' : 'end' }, ends ) );
 					t.textContent = 'then' === e.branch ? this.t( 'then', 'Then' ) : this.t( 'else', 'Else' );
 					s.appendChild( t );
 				}
@@ -1000,15 +1189,17 @@
 		keyNode( ev, n ) {
 			const step = ev.shiftKey ? 50 : 10;
 			const moves = { ArrowLeft: [ -step, 0 ], ArrowRight: [ step, 0 ], ArrowUp: [ 0, -step ], ArrowDown: [ 0, step ] };
-			if ( moves[ ev.key ] ) {
+			if ( moves[ ev.key ] && ! ev.ctrlKey && ! ev.metaKey && ! ev.altKey ) {
+				// The node moves at once without a rebuild; the change is written once the keys rest, so a series of
+				// presses is one step of the undo history; the new position is said (WF-AUD-O-13).
 				ev.preventDefault();
 				n.x = Math.max( 0, n.x + moves[ ev.key ][ 0 ] );
 				n.y = Math.max( 0, n.y + moves[ ev.key ][ 1 ] );
-				this.commit();
-				const g = this.root.querySelector( `.wfc-node[data-id="${ n.id }"]` );
-				if ( g ) {
-					g.focus();
-				}
+				this.dirty = true;
+				this.moveNode( n );
+				clearTimeout( this.moveTimer );
+				this.moveTimer = setTimeout( () => this.flushMove(), 700 );
+				this.announce( this.t( 'moved', 'Position: x %1$d, y %2$d.' ).replace( '%1$d', n.x ).replace( '%2$d', n.y ) );
 			} else if ( 'Delete' === ev.key || 'Backspace' === ev.key ) {
 				ev.preventDefault();
 				this.remove( n.id );
@@ -1033,10 +1224,7 @@
 			n.x = Math.max( 0, Math.round( ( ev.clientX / this.zoom - this.drag.dx ) / 10 ) * 10 );
 			n.y = Math.max( 0, Math.round( ( ev.clientY / this.zoom - this.drag.dy ) / 10 ) * 10 );
 			this.drag.moved = true;
-			const g = this.root.querySelector( `.wfc-node[data-id="${ n.id }"]` );
-			if ( g ) {
-				g.setAttribute( 'transform', `translate(${ n.x },${ n.y })` );
-			}
+			this.moveNode( n );
 		}
 
 		endDrag() {

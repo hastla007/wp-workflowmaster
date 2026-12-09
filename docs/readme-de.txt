@@ -19,7 +19,7 @@ Workflow Captain verbindet Ereignisse aus den Plugins der Captain Suite mit Abl�
 
 * speichert jedes Ereignis einmal je Website und erkennt Doppelte
 * wiederholt bei vorübergehenden Fehlern nach einem festen Plan; fehlgeschlagene Ereignisse lassen sich im Admin gezielt erneut einreihen
-* verhindert Schleifen zwischen Abläufen (Kausalkette, Tiefe höchstens 3)
+* verhindert Schleifen zwischen Abläufen (Kausalkette, Tiefe ab Werk 3, einstellbar von 1 bis 8)
 * bietet die Schnittstelle, an der sich Adapter aus Add-ons anmelden
 
 **Workflows**
@@ -36,7 +36,7 @@ Workflow Captain verbindet Ereignisse aus den Plugins der Captain Suite mit Abl�
 
 * WordPress: Benutzer registriert, Beitrag veröffentlicht (nur öffentliche Inhaltstypen). Übergeben werden Kennungen und Status, nie Name, E-Mail-Adresse, Login, Titel oder Inhalt.
 * WooCommerce (ab Version 11.2.2, HPOS und klassische Bestelltabellen): Bestellung angelegt, bezahlt, Statuswechsel, erstattet, storniert. Übergeben werden Status, Beträge in kleinster Einheit, Währung und Kennungen, nie Adressen, E-Mail, Namen, IP-Adresse, Kundennotiz oder Gutscheincodes. „Bestellung bezahlt“ löst nur aus, wenn ein Zahlungsanbieter die Zahlung meldet: Überweisung, Scheck und Nachnahme lösen es nie aus, auch nicht beim manuellen Wechsel auf „In Bearbeitung“. Für diese Zahlarten den „Statuswechsel“ mit der Bedingung data.to_status = processing verwenden.
-* Zeitplan: täglich, wöchentlich oder monatlich zu einer Uhrzeit in der Zeitzone der Website. Ein verpasster Termin wird höchstens einmal nachgeholt.
+* Zeitplan: täglich, wöchentlich oder monatlich zu einer Uhrzeit in der Zeitzone von Workflow Captain (Einstellung, leer = Zeitzone der Website). Ein verpasster Termin wird höchstens einmal nachgeholt.
 * Eingehende Auslöser: Ein Add-on kann Auslöser mit festen, typisierten Feldern anmelden. Workflow Captain prüft jeden Aufruf noch einmal und speichert ihn wie jedes andere Ereignis. Die Annahme von außen (signierte Webhooks, n8n) gehört nicht zum kostenlosen Plugin.
 
 **Captain Suite (mit Workflow Captain Pro) und eigene Connectoren**
@@ -115,7 +115,7 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 == Screenshots ==
 
 1. Visueller Editor: Bedingung mit Gruppe („A und (B oder C)“), Herkunft am Knoten, Kopfzeile mit Auslöser, Provider und letztem Lauf.
-2. Zeitplan als Auslöser: wöchentlich, mit den nächsten drei Terminen in der Zeitzone der Website.
+2. Zeitplan als Auslöser: wöchentlich, mit den nächsten drei Terminen in der Zeitzone von Workflow Captain.
 3. Übersicht: Läufe der letzten 30 Tage, Entscheidungen, Fehler, Zustand des Workers, Providerstatus und Notfallpause.
 4. Workflows mit letztem Lauf und den Fehlern der letzten 30 Tage.
 5. Läufe mit Filtern nach Zustand und Zeitraum und mit Blättern.
@@ -127,9 +127,13 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 == Changelog ==
 
 = 0.3.0 =
+* Korrekturen aus der Prüfung vom 01.12.2026: Eine Nachricht geht nicht mehr doppelt hinaus, wenn der nächste Schritt nicht gespeichert werden kann; ein abgebrochener Lauf bleibt abgebrochen, auch wenn einer seiner Schritte noch läuft; ein Worker, dessen Sperre abgelaufen ist, schreibt nichts mehr; ein erneuter Wechsel in denselben Bestellstatus startet wieder Workflows.
+* Korrekturen im Editor: Ungültiges JSON im Feld „Ablauf (JSON)“ ersetzt nicht mehr den gespeicherten Entwurf; nach einem Testlauf bleibt der ungespeicherte Ablauf stehen; beim Verlassen mit ungespeicherten Änderungen kommt eine Rückfrage; Strg+Z/Strg+Y machen rückgängig und wiederholen; Verschieben und Löschen von Knoten wird für Screenreader angesagt.
+* Sicherheit und Datenschutz: Nach dem Setzen von WORKFLOW_CAPTAIN_SECRET_KEY bleiben gespeicherte Geheimnisse lesbar (Rückgriff auf den Salt-Schlüssel, bis `wp workflow-captain secrets` neu verschlüsselt); ausgehende Prüfungen sperren auch IPv4-Adressen in NAT64-, 6to4- und Teredo-Adressen; mehrere Location-Kopfzeilen beenden eine Weiterleitung; der Datenexport zeigt Daten anderer Personen nicht mehr; Notizen dürfen keine Platzhalter für Benutzer-IDs enthalten; Ereignisse nach switch_to_blog tragen die richtige Website; netzwerkweites Deaktivieren entfernt den Worker auf allen Websites.
+* Schnellere Admin-Seiten und Worker: Diagnose einmal je Aufruf, Zählungen je Zustand in einer Abfrage, weniger Abfragen je Ereignis, neue Datenbank-Indizes (Schema 6) und Löschen alter Daten in Stücken; die Ursachen-Erinnerung eines Workflows gilt je Produkt (Schema 7).
 * „Nachricht an Benutzer“ hat eine Art: Transaktion (Vorgabe, auch für bestehende Workflows) oder Werbung. Werbenachrichten gehen nur hinaus, wenn ein anderes Plugin die Einwilligung über den Filter workflow_captain_has_consent_v1 bestätigt, nie nach einer Abmeldung und immer mit signiertem Abmeldelink und List-Unsubscribe-Kopfzeilen. Abmeldezeile und Abmeldeseite erscheinen in der Sprache des Empfängers.
 * Englische Quelltexte; deutsche Übersetzungen de_DE (du) und de_DE_formal (Sie) liegen bei und gelten auch für de_AT, de_CH und andere deutsche Sprachvarianten.
-* „Beim Löschen des Plugins alle Daten entfernen“ lässt sich nur mit dem eingetippten Bestätigungswort (LÖSCHEN oder DELETE) einschalten, in WP-CLI mit --confirm; Rückgängig, Import und andere Werkzeuge schalten es nie ein.
+* „Beim Löschen des Plugins alle Daten entfernen“ lässt sich nur mit dem eingetippten Bestätigungswort (LÖSCHEN, LOESCHEN oder DELETE) einschalten, in WP-CLI mit --confirm; Rückgängig, Import und andere Werkzeuge schalten es nie ein.
 * `wp workflow-captain process` ohne `--limit` nutzt jetzt die Einstellung „Ereignisse und Schritte je Worker-Durchlauf“ (Vorgabe 25) statt fest 100. Mit `--limit=100` im System-Cron bleibt der bisherige Durchsatz.
 * Das Speichern der Einstellungsseiten braucht jetzt das Recht manage_workflow_captain (wie Import, Zurücksetzen und Rückgängig).
 * Datenschutz: Export und Löschung personenbezogener Daten von WordPress erfassen jetzt Adressen in den Empfängern der Hinweise und in der Sicherung der Einstellungen.
@@ -156,7 +160,7 @@ Keine. Workflow Captain ruft keinen externen Dienst auf.
 * Laufansichten: Schritte, die wegen der Ruhezeit oder der Tagesgrenze zurückgestellt sind, sagen das mit der Zeit, bis zu der sie warten; Gründe und Fehler wie mail_failed werden in Worten erklärt (der Code bleibt sichtbar); „Eingetreten“ steht in der Zeitzone von Workflow Captain.
 * Korrektur: Die tägliche Hinweis-Mail nutzt je Zeile Einzahl oder Mehrzahl („1 Lauf braucht eine Entscheidung“) und setzt einen Absendernamen nur, wenn WooCommerce einen hat.
 * Sicherheit: Ungültige Adressen und Werte, die in den Einstellungen eingegeben wurden, erscheinen in den Fehlermeldungen als reiner Text (escaped).
-* Sicherheit (für Add-ons): SafeHttp lässt Authorization, Cookie, Signatur und andere geheime Kopfzeilen bei einer Weiterleitung auf einen anderen Host, Port oder ein anderes Schema weg, folgt 301/302 nach POST als GET ohne Body und lehnt mit transport:no_curl ab, wenn cURL die geprüfte IP nicht festhalten kann. InboundGuard zählt die Ratenbegrenzung nur für korrekt signierte Anfragen (Fehlversuche getrennt, beantwortet mit too_many_failures), speichert Nonces atomar, und seine Transients heißen workflow_captain_*, damit die Deinstallation sie entfernt.
+* Sicherheit (für Add-ons): SafeHttp lässt Authorization, Cookie, Signatur und andere geheime Kopfzeilen bei einer Weiterleitung auf einen anderen Host, Port oder ein anderes Schema weg, folgt 301/302/303 nach POST als GET ohne Body und lehnt mit transport:no_curl ab, wenn cURL die geprüfte IP nicht festhalten kann. InboundGuard zählt die Ratenbegrenzung nur für korrekt signierte Anfragen (Fehlversuche getrennt, beantwortet mit too_many_failures), speichert Nonces atomar, und seine Transients heißen workflow_captain_*, damit die Deinstallation sie entfernt.
 * Korrekturen: Das erste Speichern der Einstellungen protokolliert nicht mehr jedes Feld als geändert; Absender-Einstellungen erscheinen im Änderungsprotokoll, Absender- und Antwortadresse sind dort maskiert; ein Platz der Tagesgrenze geht bei einer fehlgeschlagenen Mail an den Tag zurück, an dem er genommen wurde; Zeitplanliste und Rückgängig zeigen Zeiten in der Zeitzone von Workflow Captain; Zurücksetzen kennt die Bereiche Allgemein und Nachrichten.
 * Versandregeln für Nachrichten an Kunden: Ruhezeit, Versandtage und eine Grenze für Nachrichten je Kunde und Tag. Außerhalb des Fensters wartet eine Nachricht; über der Grenze wartet sie auf den nächsten Tag oder wird übersprungen (Einstellung).
 * Absendername, Absenderadresse, Antwortadresse und eine Fußzeile für Nachrichten (Einstellungen → Nachrichten); leere Felder behalten das bisherige Verhalten.

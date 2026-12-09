@@ -41,9 +41,11 @@ final class FakeWpdb {
 				UNIQUE (blog_id, idempotency_key)
 			)"
 		);
+		// Index of schema 6 (Install::INDEXES_6): retention clean-up by state and age.
+		$this->pdo->exec( "CREATE INDEX {$p}events_state_updated ON {$p}workflow_captain_events (state, updated_at)" );
 		$this->pdo->exec(
 			"CREATE TABLE {$p}workflow_captain_causes (
-				id INTEGER PRIMARY KEY AUTOINCREMENT, subject_type TEXT NOT NULL, subject_id TEXT NOT NULL,
+				id INTEGER PRIMARY KEY AUTOINCREMENT, product TEXT NOT NULL DEFAULT '', subject_type TEXT NOT NULL, subject_id TEXT NOT NULL,
 				command_id TEXT NOT NULL, workflow_id INTEGER NOT NULL, correlation_id TEXT NOT NULL,
 				depth INTEGER NOT NULL, expires_at TEXT NOT NULL
 			)"
@@ -60,6 +62,12 @@ final class FakeWpdb {
 		$this->pdo->exec( "CREATE TABLE {$p}tags ( id INTEGER PRIMARY KEY AUTOINCREMENT, product TEXT NOT NULL, subject_type TEXT NOT NULL, subject_id TEXT NOT NULL, tag TEXT NOT NULL, workflow_id INTEGER NOT NULL, created_at TEXT NOT NULL, UNIQUE (product, subject_type, subject_id, tag) )" );
 		$this->pdo->exec( "CREATE TABLE {$p}notes ( id INTEGER PRIMARY KEY AUTOINCREMENT, note_key TEXT NOT NULL UNIQUE, product TEXT NOT NULL, subject_type TEXT NOT NULL, subject_id TEXT NOT NULL, note TEXT NOT NULL, workflow_id INTEGER NOT NULL, run_id INTEGER NOT NULL, created_at TEXT NOT NULL )" );
 		$this->pdo->exec( "CREATE TABLE {$p}sends ( day TEXT NOT NULL, user_id INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, user_id) )" );
+		// Indexes of schema 6 (Install::INDEXES_6).
+		$this->pdo->exec( "CREATE INDEX {$p}runs_created ON {$p}runs (created_at)" );
+		foreach ( array( 'tags', 'notes' ) as $table ) {
+			$this->pdo->exec( "CREATE INDEX {$p}{$table}_subj ON {$p}{$table} (subject_type, subject_id)" );
+			$this->pdo->exec( "CREATE INDEX {$p}{$table}_created ON {$p}{$table} (created_at)" );
+		}
 	}
 
 	public function suppress_errors( $suppress = true ) {
